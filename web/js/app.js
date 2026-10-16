@@ -31,47 +31,47 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   const state = {
     datos_generales: {
-      nombre: "Varak Tanuk",
-      raza: "Dúnedain",
-      profesion: "Montaraz",
+      nombre: "",
+      raza: "Campesinos",
+      profesion: "Guerrero",
       nivel: 1,
-      puntos_experiencia: 10000,
-      estatura: "1,90 m",
-      peso: "110 kg",
-      pelo: "Negro",
-      ojos: "Grises",
-      actitud: "Severa",
-      especial: "Muy observador (+10 a Percepción y Rastrear)"
+      puntos_experiencia: 0,
+      estatura: "",
+      peso: "75 kg",
+      pelo: "",
+      ojos: "",
+      actitud: "",
+      especial: ""
     },
-    raza: "Dúnedain",
-    profesion: "Montaraz",
+    raza: "Campesinos",
+    profesion: "Guerrero",
     dominio_magia: "Canalización",
 
     // Paso 2: Características y Tiradas
-    tiradas_disponibles: [98, 91, 28, 44, 85, 63],
+    tiradas_disponibles: [],
     asignacion_dados: {
-      fuerza: 0,
-      agilidad: 1,
-      constitucion: 2,
-      inteligencia: 3,
-      intuicion: 4,
-      presencia: 5
+      fuerza: null,
+      agilidad: null,
+      constitucion: null,
+      inteligencia: null,
+      intuicion: null,
+      presencia: null
     },
     caracteristicas: {
-      fuerza: { valor: 98, bono_normal: 20, mod_raza: 5, bono_total: 25 },
-      agilidad: { valor: 91, bono_normal: 10, mod_raza: 0, bono_total: 10 },
-      constitucion: { valor: 90, bono_normal: 10, mod_raza: 10, bono_total: 20, cp_sustituido_90: true },
-      inteligencia: { valor: 44, bono_normal: 0, mod_raza: 0, bono_total: 0 },
-      intuicion: { valor: 85, bono_normal: 5, mod_raza: 0, bono_total: 5 },
-      presencia: { valor: 63, bono_normal: 0, mod_raza: 5, bono_total: 5 },
-      apariencia: { valor: 77, bono_presencia: 5, total: 82 }
+      fuerza: { valor: 50, bono_normal: 0, mod_raza: 0, bono_total: 0 },
+      agilidad: { valor: 50, bono_normal: 0, mod_raza: 0, bono_total: 0 },
+      constitucion: { valor: 50, bono_normal: 0, mod_raza: 0, bono_total: 0 },
+      inteligencia: { valor: 50, bono_normal: 0, mod_raza: 0, bono_total: 0 },
+      intuicion: { valor: 50, bono_normal: 0, mod_raza: 0, bono_total: 0 },
+      presencia: { valor: 50, bono_normal: 0, mod_raza: 0, bono_total: 0 },
+      apariencia: { valor: 50, bono_presencia: 0, total: 50 }
     },
 
     // Paso 6: Grados de adolescencia fijos (CGT-5)
     grados_adolescencia: {},
-    prob_sortilegios_raza: 10,
-    grados_idiomas_adolescencia: 6,
-    puntos_historial_total: 3,
+    prob_sortilegios_raza: 0,
+    grados_idiomas_adolescencia: 0,
+    puntos_historial_total: 0,
 
     // Paso 7: Bonificaciones por profesión (BT-6)
     bonificaciones_profesion: {},
@@ -84,60 +84,42 @@ document.addEventListener('DOMContentLoaded', () => {
     // Paso 9: Opciones de historial (CGT-2)
     elecciones_historial: [],
     historial_grados_primaria: {},
-    habilidades_secundarias: [
-      { id: "conocimiento_cuevas", nombre: "Conocimiento de las cuevas", carac: "inteligencia", abr: "INT", grados: 5, obj: 0, esp: 0 }
-    ],
+    habilidades_secundarias: [],
     historial_bonos_carac: { fuerza: 0, agilidad: 0, constitucion: 0, inteligencia: 0, intuicion: 0, presencia: 0 },
     historial_puntos_idiomas: 0,
-    historial_capacidades_texto: "Muy observador (+10 a Percepción y Rastrear)",
-    historial_objetos_texto: "Espada ancha mágica de calidad (+15 BO, peso 1,5 kg)",
-    bonos_objeto: { de_filo: 15, rastrear: 10, percepcion: 5 },
+    historial_capacidades_texto: "",
+    historial_objetos_texto: "",
+    bonos_objeto: {},
     dinero_mo_extra: 0,
 
     // Paso 10: Idiomas (ST-1)
-    idiomas: [
-      { nombre: "Adunaico", grado: 4, min_grado: 4, materna: false },
-      { nombre: "Oestron", grado: 5, min_grado: 5, materna: true },
-      { nombre: "Sindarin", grado: 5, min_grado: 4, materna: false },
-      { nombre: "Quenya", grado: 2, min_grado: 1, materna: false },
-      { nombre: "Rohírrico", grado: 3, min_grado: 0, materna: false },
-      { nombre: "Hobbítico", grado: 1, min_grado: 0, materna: false },
-      { nombre: "Silvano", grado: 1, min_grado: 0, materna: false }
-    ],
-    usar_idioma_profesion: true,
+    idiomas: [],
+    usar_idioma_profesion: false,
 
     // Paso 11: Sortilegios (CGT-5 + CGT-4)
-    sortilegio_prob_total: 30,
-    sortilegio_tirada: 4,
-    sortilegio_exito: true,
-    listas_sortilegios: ["Vías del Movimiento"],
+    sortilegio_prob_total: 0,
+    sortilegio_tirada: null,
+    sortilegio_exito: false,
+    listas_sortilegios: [],
 
     // Combate y Vida
     combate: {
-      puntos_vida: 49,
-      tiradas_pv: [5, 8, 4, 3, 4],
-      puntos_poder: 1,
-      peso_equipo: 35.7,
-      penalizacion_peso: 25,
+      puntos_vida: 20,
+      tiradas_pv: [5],
+      puntos_poder: 0,
+      peso_equipo: 0,
+      penalizacion_peso: 0,
       penalizacion_carga: 0
     },
     equipo_protector: {
-      armadura: "Cuero endurecido",
+      armadura: "Sin armadura",
       escudo: false,
-      yelmo: true,
+      yelmo: false,
       brazales: false,
       grebas: false
     },
-    monedas: { mc: 0, mb: 0, mp: 15, mo: 0, mm: 0, gemas: 2 },
-    equipo_texto: `Espada ancha mágica de calidad (+15 BO, peso 1,5 kg)
-Armadura de cuero endurecido
-Yelmo de cuero (-5 a Percepción)
-Hacha (peso 1,5 kg)
-Arco compuesto (peso 1,5 kg)
-Carcaj con 20 flechas (peso 1,0 kg)
-Mochila con suministros y raciones
-Cuerda de 15 m con garfio
-2 gemas de oro y 15 monedas de plata`
+    monedas: { mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 },
+    equipo_texto: ""
   };
 
   const CARACS_KEYS = [
@@ -568,6 +550,10 @@ Cuerda de 15 m con garfio
     const cont = document.getElementById('dice-pool-container');
     if (!cont) return;
     cont.innerHTML = '';
+    if (state.tiradas_disponibles.length === 0) {
+      cont.innerHTML = '<p class="small-text" style="color: #6b7280; font-style: italic; margin: 8px 0; grid-column: 1 / -1;">Pulsa el botón "🎲 Tirar 6 Dados" para generar las tiradas de características (mínimo 20 según regla oficial 3.4).</p>';
+      return;
+    }
     state.tiradas_disponibles.forEach((val, idx) => {
       const card = document.createElement('div');
       card.className = 'dice-card';
@@ -751,11 +737,15 @@ Cuerda de 15 m con garfio
     });
 
     if (elStatus) {
-      const libres = state.tiradas_disponibles.length - asignadosCount;
-      if (libres === 0) {
-        elStatus.innerHTML = `<span style="color:#1b5e20;">✓ Todos los dados asignados (6/6)</span>`;
+      if (state.tiradas_disponibles.length === 0) {
+        elStatus.innerHTML = `<span style="color:#6b7280; font-style:italic;">Sin dados tirados en reserva (ve al Paso 2 o introduce valores directamente)</span>`;
       } else {
-        elStatus.innerHTML = `<span>${libres} de 6 disponibles en reserva</span>`;
+        const libres = state.tiradas_disponibles.length - asignadosCount;
+        if (libres === 0) {
+          elStatus.innerHTML = `<span style="color:#1b5e20;">✓ Todos los dados asignados (6/6)</span>`;
+        } else {
+          elStatus.innerHTML = `<span>${libres} de 6 disponibles en reserva</span>`;
+        }
       }
     }
   }
@@ -2591,7 +2581,7 @@ Cuerda de 15 m con garfio
     state.dominio_magia = "Canalización";
 
     CARACS_KEYS.forEach(c => {
-      state.caracteristicas[c.key] = { valor: 50, bono_normal: 0, mod_raza: 0, bono_total: 0 };
+      state.caracteristicas[c.key] = { valor: 50, bono_normal: 0, mod_raza: 0, bono_total: 0, cp_sustituido_90: false };
     });
     state.caracteristicas.apariencia = { valor: 50, bono_presencia: 0, total: 50 };
 
@@ -2613,7 +2603,16 @@ Cuerda de 15 m con garfio
     document.getElementById('pj-ojos').value = "";
     document.getElementById('pj-actitud').value = "";
     document.getElementById('pj-especial').value = "";
+    const inpNivel = document.getElementById('pj-nivel');
+    if (inpNivel) inpNivel.value = "1";
+    const inpExp = document.getElementById('pj-exp');
+    if (inpExp) inpExp.value = "0";
     document.getElementById('select-raza').value = "Campesinos";
+
+    // Reiniciar Apariencia (APA) en DOM
+    const inpAp = document.getElementById('input-ap-val');
+    if (inpAp) inpAp.value = "50";
+
     const selGuard = document.getElementById('select-guardados');
     if (selGuard) selGuard.value = "";
     const bCGT3 = document.getElementById('cgt3-roll-display');
@@ -2745,7 +2744,7 @@ ${nomVar} = {
           opt.value = p.archivo;
           const display = p.nombre ? `${p.nombre} (${p.archivo})` : p.archivo;
           opt.textContent = display;
-          if (actualVal === p.archivo || (!actualVal && p.archivo === 'varak_tanuk.py')) {
+          if (actualVal && actualVal === p.archivo) {
             opt.selected = true;
           }
           sel.appendChild(opt);
@@ -2824,12 +2823,23 @@ ${nomVar} = {
         // Actualizar inputs del DOM
         document.getElementById('pj-nombre').value = state.datos_generales.nombre || "";
         document.getElementById('pj-estatura').value = state.datos_generales.estatura || "";
-        document.getElementById('pj-peso').value = state.datos_generales.peso || "";
+        document.getElementById('pj-peso').value = state.datos_generales.peso || "75 kg";
         document.getElementById('pj-pelo').value = state.datos_generales.pelo || "";
         document.getElementById('pj-ojos').value = state.datos_generales.ojos || "";
         document.getElementById('pj-actitud').value = state.datos_generales.actitud || "";
         document.getElementById('pj-especial').value = state.datos_generales.especial || "";
-        document.getElementById('select-raza').value = state.raza || "Dúnedain";
+        const inpNivel = document.getElementById('pj-nivel');
+        if (inpNivel) inpNivel.value = state.datos_generales.nivel || 1;
+        const inpExp = document.getElementById('pj-exp');
+        if (inpExp) inpExp.value = state.datos_generales.puntos_experiencia || 0;
+        document.getElementById('select-raza').value = state.raza || "Campesinos";
+
+        // Apariencia (APA) en DOM
+        const inpAp = document.getElementById('input-ap-val');
+        if (inpAp) {
+          const apVal = (state.caracteristicas.apariencia && state.caracteristicas.apariencia.valor) || 50;
+          inpAp.value = apVal;
+        }
 
         if (pj.tiradas_disponibles && Array.isArray(pj.tiradas_disponibles)) {
           state.tiradas_disponibles = pj.tiradas_disponibles;

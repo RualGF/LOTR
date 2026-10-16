@@ -30,8 +30,8 @@
         <div class="character-selector">
           <label for="select-guardados">Personaje:</label>
           <select id="select-guardados" aria-label="Seleccionar personaje guardado">
-            <option value="">-- Cargar guardado --</option>
-            <option value="varak_tanuk.py" selected>Varak Tanuk (varak_tanuk.py)</option>
+            <option value="" selected>-- Cargar guardado --</option>
+            <option value="varak_tanuk.py">Varak Tanuk (varak_tanuk.py)</option>
             <option value="aragorn.py">Aragorn (aragorn.py)</option>
           </select>
           <button id="btn-cargar-pj" class="btn btn-sm btn-secondary">Cargar</button>
@@ -73,35 +73,35 @@
           <h3 class="card-title">Datos Personales del Personaje</h3>
           <div class="form-row">
             <label for="pj-nombre">Nombre:</label>
-            <input type="text" id="pj-nombre" value="Varak Tanuk" placeholder="Ej. Varak Tanuk">
+            <input type="text" id="pj-nombre" value="" placeholder="Ej. Aragorn, Varak, etc.">
           </div>
           <div class="form-grid-2">
             <div class="form-row">
               <label for="pj-estatura">Estatura:</label>
-              <input type="text" id="pj-estatura" value="1,90 m">
+              <input type="text" id="pj-estatura" value="" placeholder="Ej. 1,75 m">
             </div>
             <div class="form-row">
               <label for="pj-peso">Peso corporal:</label>
-              <input type="text" id="pj-peso" value="110 kg">
+              <input type="text" id="pj-peso" value="75 kg">
             </div>
           </div>
           <div class="form-grid-2">
             <div class="form-row">
               <label for="pj-pelo">Pelo / Cabellos:</label>
-              <input type="text" id="pj-pelo" value="Negro">
+              <input type="text" id="pj-pelo" value="" placeholder="Ej. Castaño">
             </div>
             <div class="form-row">
               <label for="pj-ojos">Ojos:</label>
-              <input type="text" id="pj-ojos" value="Grises">
+              <input type="text" id="pj-ojos" value="" placeholder="Ej. Marrones">
             </div>
           </div>
           <div class="form-row">
             <label for="pj-actitud">Actitud:</label>
-            <input type="text" id="pj-actitud" value="Severa">
+            <input type="text" id="pj-actitud" value="" placeholder="Ej. Decidido, Prudente">
           </div>
           <div class="form-row">
             <label for="pj-especial">Rasgos o Rasgo Especial:</label>
-            <input type="text" id="pj-especial" value="Muy observador (+10 a Percepción y Rastrear)">
+            <input type="text" id="pj-especial" value="" placeholder="Ej. Ninguno de momento">
           </div>
           <div class="form-grid-2">
             <div class="form-row">
@@ -110,7 +110,7 @@
             </div>
             <div class="form-row">
               <label for="pj-exp">Puntos de Experiencia:</label>
-              <input type="number" id="pj-exp" min="0" step="500" value="10000" class="num-box" style="width: 100%; text-align: left;">
+              <input type="number" id="pj-exp" min="0" step="500" value="0" class="num-box" style="width: 100%; text-align: left;">
             </div>
           </div>
         </div>
@@ -295,12 +295,12 @@
             <div class="vital-card-body">
               <div class="vital-control-row">
                 <span>Tirada 1d100:</span>
-                <input type="number" id="input-ap-val" min="1" max="100" value="77" class="num-box" style="width: 65px;">
+                <input type="number" id="input-ap-val" min="1" max="100" value="50" class="num-box" style="width: 65px;">
                 <button id="btn-roll-ap" class="btn btn-sm btn-secondary" type="button">🎲 Tirar</button>
               </div>
               <div class="vital-calc-row">
                 <span>Bono Presencia: <strong id="ap-bono-pre-val">+0</strong></span>
-                <span class="calc-highlight" style="padding: 3px 8px; border-radius: 4px;">Total APA: <strong id="ap-total-val">77</strong></span>
+                <span class="calc-highlight" style="padding: 3px 8px; border-radius: 4px;">Total APA: <strong id="ap-total-val">50</strong></span>
               </div>
             </div>
           </div>
@@ -680,18 +680,18 @@ Cuerda de 15 m con garfio
           
           <!-- Bloque Izquierdo: Identidad -->
           <div class="rs1-block rs1-bio-box">
-            <div class="rs1-line"><span class="rs1-tag">NOMBRE:</span> <span id="rs1-val-nombre" class="rs1-editable-val">Varak Tanuk</span></div>
-            <div class="rs1-line"><span class="rs1-tag">RAZA:</span> <span id="rs1-val-raza" class="rs1-editable-val">Dúnedain</span></div>
+            <div class="rs1-line"><span class="rs1-tag">NOMBRE:</span> <span id="rs1-val-nombre" class="rs1-editable-val">—</span></div>
+            <div class="rs1-line"><span class="rs1-tag">RAZA:</span> <span id="rs1-val-raza" class="rs1-editable-val">Campesinos</span></div>
             <div class="rs1-line">
-              <span class="rs1-tag">ESTATURA:</span> <span id="rs1-val-estatura" class="rs1-editable-val">1,90 m</span>
-              <span class="rs1-tag ml">PESO:</span> <span id="rs1-val-peso" class="rs1-editable-val">110 kg</span>
+              <span class="rs1-tag">ESTATURA:</span> <span id="rs1-val-estatura" class="rs1-editable-val">—</span>
+              <span class="rs1-tag ml">PESO:</span> <span id="rs1-val-peso" class="rs1-editable-val">75 kg</span>
             </div>
             <div class="rs1-line">
-              <span class="rs1-tag">PELO:</span> <span id="rs1-val-pelo" class="rs1-editable-val">Negro</span>
-              <span class="rs1-tag ml">OJOS:</span> <span id="rs1-val-ojos" class="rs1-editable-val">Grises</span>
+              <span class="rs1-tag">PELO:</span> <span id="rs1-val-pelo" class="rs1-editable-val">—</span>
+              <span class="rs1-tag ml">OJOS:</span> <span id="rs1-val-ojos" class="rs1-editable-val">—</span>
             </div>
-            <div class="rs1-line"><span class="rs1-tag">ACTITUD:</span> <span id="rs1-val-actitud" class="rs1-editable-val">Severa</span></div>
-            <div class="rs1-line"><span class="rs1-tag">ESPECIAL:</span> <span id="rs1-val-especial" class="rs1-editable-val">Muy observador (+10 a Percepción y Rastrear)</span></div>
+            <div class="rs1-line"><span class="rs1-tag">ACTITUD:</span> <span id="rs1-val-actitud" class="rs1-editable-val">—</span></div>
+            <div class="rs1-line"><span class="rs1-tag">ESPECIAL:</span> <span id="rs1-val-especial" class="rs1-editable-val">—</span></div>
           </div>
 
           <!-- Bloque Central: Idiomas (1 a 8) -->
@@ -860,8 +860,8 @@ Cuerda de 15 m con garfio
 
   </main>
 
-  <script src="js/reglas.js?v=20261016j"></script>
-  <script src="js/dados.js?v=20261016j"></script>
-  <script src="js/app.js?v=20261016j"></script>
+  <script src="js/reglas.js?v=20261016k"></script>
+  <script src="js/dados.js?v=20261016k"></script>
+  <script src="js/app.js?v=20261016k"></script>
 </body>
 </html>
