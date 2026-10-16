@@ -208,6 +208,11 @@ document.addEventListener('DOMContentLoaded', () => {
       p.classList.toggle('active', p.id === `step-${stepNum}`);
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (stepNum === 4) {
+      renderizarInputsCaracteristicas();
+    } else if (stepNum === 5) {
+      renderizarRanurasHistorial();
+    }
     recalcularTodo();
   }
 
@@ -611,7 +616,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     state.asignacion_dados[caracKey] = dieIdx;
     const val = state.tiradas_disponibles[dieIdx];
-    state.caracteristicas[caracKey].valor = val;
+    state.caracteristicas[caracKey].tirada_base = val;
+    state.caracteristicas[caracKey].valor = val + (state.caracteristicas[caracKey].inc_historial || 0);
     state.caracteristicas[caracKey].cp_sustituido_90 = false;
 
     renderizarPoolDadosMini();
@@ -666,7 +672,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ordenados.length > 0) {
       const top = ordenados.shift();
       state.asignacion_dados[cpKey] = top.index;
-      state.caracteristicas[cpKey].valor = top.valor;
+      state.caracteristicas[cpKey].tirada_base = top.valor;
+      state.caracteristicas[cpKey].valor = top.valor + (state.caracteristicas[cpKey].inc_historial || 0);
       state.caracteristicas[cpKey].cp_sustituido_90 = false;
     }
 
@@ -675,7 +682,8 @@ document.addEventListener('DOMContentLoaded', () => {
       if (c.key !== cpKey && ordenados.length > 0) {
         const item = ordenados.shift();
         state.asignacion_dados[c.key] = item.index;
-        state.caracteristicas[c.key].valor = item.valor;
+        state.caracteristicas[c.key].tirada_base = item.valor;
+        state.caracteristicas[c.key].valor = item.valor + (state.caracteristicas[c.key].inc_historial || 0);
         state.caracteristicas[c.key].cp_sustituido_90 = false;
       }
     });
@@ -1042,7 +1050,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-aplicar-90').addEventListener('click', () => {
       const prof = REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[state.profesion];
       const cpKey = prof ? prof.carac_principal : "constitucion";
-      state.caracteristicas[cpKey].valor = 90;
+      state.caracteristicas[cpKey].tirada_base = 90;
+      state.caracteristicas[cpKey].valor = 90 + (state.caracteristicas[cpKey].inc_historial || 0);
       state.caracteristicas[cpKey].cp_sustituido_90 = true;
       renderizarInputsCaracteristicas();
       recalcularTodo();
@@ -1121,8 +1130,9 @@ document.addEventListener('DOMContentLoaded', () => {
         </td>
         <td><strong>${c.abr}</strong></td>
         <td>
-          <input type="number" min="1" max="100" class="num-box input-carac-val" data-carac="${c.key}" value="${stat.valor}" style="width: 70px;">
+          <input type="number" min="1" max="102" class="num-box input-carac-val" data-carac="${c.key}" value="${stat.tirada_base !== undefined ? stat.tirada_base : stat.valor}" style="width: 70px;">
           ${stat.cp_sustituido_90 ? '<span class="badge-tag" style="font-size: 9px; display: block; margin-top: 3px; background: #e0f2fe; color: #0369a1;">Sustituido por 90</span>' : ''}
+          ${stat.inc_historial > 0 ? `<span class="badge-tag" style="font-size: 9px; display: block; margin-top: 3px; background: #ecfdf5; color: #065f46;" title="Incremento de valor por historial CGT-2">+${stat.inc_historial} Historial (Total: ${stat.valor})</span>` : ''}
         </td>
         <td>
           <div class="assign-cell-controls">
@@ -1143,7 +1153,8 @@ document.addEventListener('DOMContentLoaded', () => {
       inp.addEventListener('input', e => {
         const caracKey = e.target.dataset.carac;
         const val = parseInt(e.target.value, 10) || 50;
-        state.caracteristicas[caracKey].valor = val;
+        state.caracteristicas[caracKey].tirada_base = val;
+        state.caracteristicas[caracKey].valor = val + (state.caracteristicas[caracKey].inc_historial || 0);
         const dado = getDadoAsignado(caracKey);
         if (dado && dado.valor !== val && !state.caracteristicas[caracKey].cp_sustituido_90) {
           state.asignacion_dados[caracKey] = null;
@@ -1315,23 +1326,128 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
     } else if (slot.tipo === 'incremento_caracteristicas') {
+      if (!slot.submodo) slot.submodo = 'una_carac_2';
+      if (!slot.carac_1) slot.carac_1 = slot.hab || 'fuerza';
+      if (!slot.carac_2) slot.carac_2 = 'agilidad';
+      if (!slot.carac_3) slot.carac_3 = 'constitucion';
+
+      const esUnaCarac = slot.submodo === 'una_carac_2';
+
+      let controlesHtml = '';
+      if (esUnaCarac) {
+        controlesHtml = `
+          <div class="form-row">
+            <label>Característica a incrementar (+2 al valor base):</label>
+            <select class="sel-inc-carac-1" data-slot="${idx}">
+              ${CARACS_KEYS.map(c => {
+                const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
+                return `<option value="${c.key}" ${slot.carac_1 === c.key ? 'selected' : ''}>+2 a ${c.label} (${c.abr}) — [Base: ${base} ➔ Nuevo: ${base + 2}]</option>`;
+              }).join('')}
+            </select>
+          </div>
+        `;
+      } else {
+        controlesHtml = `
+          <div class="form-row">
+            <label>Selecciona 3 características distintas (+1 al valor base a cada una):</label>
+            <div class="form-grid-3" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 8px;">
+              <div>
+                <label class="small-text">1ª Carac. (+1):</label>
+                <select class="sel-inc-carac-1" data-slot="${idx}">
+                  ${CARACS_KEYS.map(c => {
+                    const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
+                    return `<option value="${c.key}" ${slot.carac_1 === c.key ? 'selected' : ''}>${c.label} (${base} ➔ ${base + 1})</option>`;
+                  }).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="small-text">2ª Carac. (+1):</label>
+                <select class="sel-inc-carac-2" data-slot="${idx}">
+                  ${CARACS_KEYS.map(c => {
+                    const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
+                    return `<option value="${c.key}" ${slot.carac_2 === c.key ? 'selected' : ''}>${c.label} (${base} ➔ ${base + 1})</option>`;
+                  }).join('')}
+                </select>
+              </div>
+              <div>
+                <label class="small-text">3ª Carac. (+1):</label>
+                <select class="sel-inc-carac-3" data-slot="${idx}">
+                  ${CARACS_KEYS.map(c => {
+                    const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
+                    return `<option value="${c.key}" ${slot.carac_3 === c.key ? 'selected' : ''}>${c.label} (${base} ➔ ${base + 1})</option>`;
+                  }).join('')}
+                </select>
+              </div>
+            </div>
+            ${(slot.carac_1 === slot.carac_2 || slot.carac_1 === slot.carac_3 || slot.carac_2 === slot.carac_3)
+              ? '<p class="small-text" style="color: #b91c1c; font-weight: 600; margin-top: 4px;">⚠️ Debes elegir 3 características diferentes para repartir el +1 a cada una.</p>'
+              : ''}
+          </div>
+        `;
+      }
+
       body.innerHTML = `
-        <div class="form-row">
-          <label>Incremento de Características (BT-1/BT-3):</label>
-          <select class="sel-sub-carac" data-slot="${idx}">
-            <option value="fuerza" ${slot.hab === 'fuerza' ? 'selected' : ''}>+2 a Fuerza</option>
-            <option value="agilidad" ${slot.hab === 'agilidad' ? 'selected' : ''}>+2 a Agilidad</option>
-            <option value="constitucion" ${slot.hab === 'constitucion' ? 'selected' : ''}>+2 a Constitución</option>
-            <option value="inteligencia" ${slot.hab === 'inteligencia' ? 'selected' : ''}>+2 a Inteligencia</option>
-            <option value="intuicion" ${slot.hab === 'intuicion' ? 'selected' : ''}>+2 a Intuición</option>
-            <option value="presencia" ${slot.hab === 'presencia' ? 'selected' : ''}>+2 a Presencia</option>
-          </select>
+        <div class="form-grid-2">
+          <div class="form-row">
+            <label>Modalidad de incremento (Tabla CGT-2, Pág. 34):</label>
+            <select class="sel-submodo-inc" data-slot="${idx}">
+              <option value="una_carac_2" ${esUnaCarac ? 'selected' : ''}>Subir +2 a UNA característica</option>
+              <option value="tres_caracs_1" ${!esUnaCarac ? 'selected' : ''}>Subir +1 a TRES características</option>
+            </select>
+          </div>
+          <div>
+            ${controlesHtml}
+          </div>
         </div>
+        <p class="small-text" style="margin: 6px 0 0 0; color: #5c4a32; font-style: italic;">
+          ℹ️ <strong>Regla oficial CGT-2:</strong> Este incremento aumenta directamente el <strong>valor numérico</strong> de la característica (siendo la única forma de alcanzar <strong>101</strong> o <strong>102</strong> en la tabla BT-1), recalculando automáticamente sus bonificaciones normales y Puntos de Poder.
+        </p>
       `;
-      const subCarac = body.querySelector('.sel-sub-carac');
-      if (subCarac) {
-        subCarac.addEventListener('change', e => {
+
+      function actualizarAvisoDuplicados() {
+        const warnEl = body.querySelector('.warn-duplicados');
+        const esDup = (slot.carac_1 === slot.carac_2 || slot.carac_1 === slot.carac_3 || slot.carac_2 === slot.carac_3);
+        if (warnEl) {
+          warnEl.style.display = esDup ? 'block' : 'none';
+        }
+      }
+
+      const selSubmodo = body.querySelector('.sel-submodo-inc');
+      if (selSubmodo) {
+        selSubmodo.addEventListener('change', e => {
+          slot.submodo = e.target.value;
+          recalcularHistorialEfectos();
+          recalcularTodo();
+          renderizarSubopcionHistorial(idx);
+        });
+      }
+
+      const selC1 = body.querySelector('.sel-inc-carac-1');
+      if (selC1) {
+        selC1.addEventListener('change', e => {
+          slot.carac_1 = e.target.value;
           slot.hab = e.target.value;
+          actualizarAvisoDuplicados();
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
+
+      const selC2 = body.querySelector('.sel-inc-carac-2');
+      if (selC2) {
+        selC2.addEventListener('change', e => {
+          slot.carac_2 = e.target.value;
+          actualizarAvisoDuplicados();
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
+
+      const selC3 = body.querySelector('.sel-inc-carac-3');
+      if (selC3) {
+        selC3.addEventListener('change', e => {
+          slot.carac_3 = e.target.value;
+          actualizarAvisoDuplicados();
           recalcularHistorialEfectos();
           recalcularTodo();
         });
@@ -1485,6 +1601,14 @@ document.addEventListener('DOMContentLoaded', () => {
     state.habilidades_secundarias = [];
     state.historial_puntos_idiomas = 0;
     state.dinero_mo_extra = 0;
+    state.historial_bonos_carac = {
+      fuerza: 0,
+      agilidad: 0,
+      constitucion: 0,
+      inteligencia: 0,
+      intuicion: 0,
+      presencia: 0
+    };
 
     state.elecciones_historial.forEach(slot => {
       if (slot.tipo === 'grados_no_profesionales') {
@@ -1502,6 +1626,22 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
           const hId = slot.hab || 'de_filo';
           state.historial_grados_primaria[hId] = (state.historial_grados_primaria[hId] || 0) + 2;
+        }
+      } else if (slot.tipo === 'incremento_caracteristicas') {
+        if (!slot.submodo || slot.submodo === 'una_carac_2') {
+          const c1 = slot.carac_1 || slot.hab || 'fuerza';
+          if (state.historial_bonos_carac[c1] !== undefined) {
+            state.historial_bonos_carac[c1] += 2;
+          }
+        } else if (slot.submodo === 'tres_caracs_1') {
+          const c1 = slot.carac_1 || 'fuerza';
+          const c2 = slot.carac_2 || 'agilidad';
+          const c3 = slot.carac_3 || 'constitucion';
+          [c1, c2, c3].forEach(k => {
+            if (state.historial_bonos_carac[k] !== undefined) {
+              state.historial_bonos_carac[k] += 1;
+            }
+          });
         }
       } else if (slot.tipo === 'idiomas') {
         state.historial_puntos_idiomas += 5;
@@ -2209,9 +2349,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // CÁLCULO GENERAL Y RECALCULAR TODO
   // =========================================================================
   function recalcularTodo() {
+    // 0. Recalcular efectos de historial (incrementos de características, grados, idiomas, dinero)
+    recalcularHistorialEfectos();
+
     // 1. Calcular bonificaciones de características según BT-1 y BT-3
     CARACS_KEYS.forEach(c => {
       const stat = state.caracteristicas[c.key];
+      const incHist = (state.historial_bonos_carac && state.historial_bonos_carac[c.key]) || 0;
+      stat.inc_historial = incHist;
+      if (stat.tirada_base === undefined) {
+        stat.tirada_base = stat.valor !== undefined ? stat.valor : 50;
+      }
+      // Regla oficial CGT-2: el incremento aumenta directamente el valor de la característica
+      // (única vía para alcanzar 101 o 102 en BT-1)
+      stat.valor = stat.tirada_base + incHist;
+
       const bonoBT1 = REGLAS_MERP.obtenerBonoBT1(stat.valor);
       stat.bono_normal = bonoBT1.bono;
       
@@ -2545,7 +2697,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const histCont = document.getElementById('rs1-history-summary-box');
     const histSummary = [];
     state.elecciones_historial.forEach(e => {
-      if (e.tipo === 'capacidades_especiales') histSummary.push(`Cap. Especial: ${e.detalle || e.rango}`);
+      if (e.tipo === 'incremento_caracteristicas') {
+        if (!e.submodo || e.submodo === 'una_carac_2') {
+          const c1 = e.carac_1 || e.hab || 'fuerza';
+          const abr = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c1]) || c1.toUpperCase();
+          histSummary.push(`Incremento Carac: +2 a ${abr}`);
+        } else {
+          const c1 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[e.carac_1]) || e.carac_1;
+          const c2 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[e.carac_2]) || e.carac_2;
+          const c3 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[e.carac_3]) || e.carac_3;
+          histSummary.push(`Incremento Carac: +1 a ${c1}, ${c2}, ${c3}`);
+        }
+      } else if (e.tipo === 'capacidades_especiales') histSummary.push(`Cap. Especial: ${e.detalle || e.rango}`);
       else if (e.tipo === 'objetos_especiales') histSummary.push(`Objeto: ${e.nombre_obj || 'Mágico'}`);
       else if (e.tipo === 'grados_no_profesionales') histSummary.push(`Grados: +${e.subopcion === 'secundaria' ? '5 sec' : '2 prim'} en ${formatearNombreHab(e.hab)}`);
       else if (e.tipo === 'idiomas') histSummary.push(`Idiomas: +5 grados aprendidos`);
@@ -2581,7 +2744,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.dominio_magia = "Canalización";
 
     CARACS_KEYS.forEach(c => {
-      state.caracteristicas[c.key] = { valor: 50, bono_normal: 0, mod_raza: 0, bono_total: 0, cp_sustituido_90: false };
+      state.caracteristicas[c.key] = { valor: 50, tirada_base: 50, inc_historial: 0, bono_normal: 0, mod_raza: 0, bono_total: 0, cp_sustituido_90: false };
     });
     state.caracteristicas.apariencia = { valor: 50, bono_presencia: 0, total: 50 };
 
@@ -2864,6 +3027,7 @@ ${nomVar} = {
         renderizarInputsCaracteristicas();
         renderizarHabilidadesInteractivas();
         renderizarWizardSecundarias();
+        inicializarRanurasHistorial();
         recalcularTodo();
 
         const selG = document.getElementById('select-guardados');
