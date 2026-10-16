@@ -49,6 +49,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Paso 2: Características y Tiradas
     tiradas_disponibles: [98, 91, 28, 44, 85, 63],
+    asignacion_dados: {
+      fuerza: 0,
+      agilidad: 1,
+      constitucion: 2,
+      inteligencia: 3,
+      intuicion: 4,
+      presencia: 5
+    },
     caracteristicas: {
       fuerza: { valor: 98, bono_normal: 20, mod_raza: 5, bono_total: 25 },
       agilidad: { valor: 91, bono_normal: 10, mod_raza: 0, bono_total: 10 },
@@ -535,6 +543,14 @@ Cuerda de 15 m con garfio
 
     document.getElementById('btn-tirar-caracs').addEventListener('click', () => {
       state.tiradas_disponibles = [];
+      state.asignacion_dados = {
+        fuerza: null,
+        agilidad: null,
+        constitucion: null,
+        inteligencia: null,
+        intuicion: null,
+        presencia: null
+      };
       for (let i = 0; i < 6; i++) {
         let r;
         do {
@@ -555,22 +571,193 @@ Cuerda de 15 m con garfio
     state.tiradas_disponibles.forEach((val, idx) => {
       const card = document.createElement('div');
       card.className = 'dice-card';
-      card.innerHTML = `<span class="dice-label">Dado ${idx + 1}</span><strong class="dice-val">${val}</strong>`;
+      card.innerHTML = `
+        <span class="dice-icon">🎲</span>
+        <span class="dice-label">Dado ${idx + 1}</span>
+        <strong class="dice-val">${val}</strong>
+      `;
       cont.appendChild(card);
     });
   }
 
+  // -------------------------------------------------------------------------
+  // Helpers para asignación de dados 1 a 1 sin duplicados
+  // -------------------------------------------------------------------------
+  function getDadoAsignado(caracKey) {
+    if (!state.asignacion_dados) return null;
+    const idx = state.asignacion_dados[caracKey];
+    if (idx !== null && idx !== undefined && idx >= 0 && idx < state.tiradas_disponibles.length) {
+      return { index: idx, valor: state.tiradas_disponibles[idx] };
+    }
+    return null;
+  }
+
+  function getCaracDeDado(dieIdx) {
+    if (!state.asignacion_dados) return null;
+    return Object.keys(state.asignacion_dados).find(k => state.asignacion_dados[k] === dieIdx) || null;
+  }
+
+  function getDadosDisponibles(excluirCaracKey = null) {
+    const res = [];
+    state.tiradas_disponibles.forEach((val, idx) => {
+      const asignadoA = getCaracDeDado(idx);
+      if (!asignadoA || (excluirCaracKey && asignadoA === excluirCaracKey)) {
+        res.push({ index: idx, valor: val });
+      }
+    });
+    return res;
+  }
+
+  function getMayorDadoDisponible(excluirCaracKey = null) {
+    const disp = getDadosDisponibles(excluirCaracKey);
+    if (disp.length === 0) return null;
+    return disp.slice().sort((a, b) => b.valor - a.valor)[0];
+  }
+
+  function asignarDadoACarac(dieIdx, caracKey) {
+    if (!state.asignacion_dados) state.asignacion_dados = {};
+    // Si este dado ya estaba asignado a otra carac, quitarlo de ella
+    Object.keys(state.asignacion_dados).forEach(k => {
+      if (state.asignacion_dados[k] === dieIdx && k !== caracKey) {
+        state.asignacion_dados[k] = null;
+      }
+    });
+
+    state.asignacion_dados[caracKey] = dieIdx;
+    const val = state.tiradas_disponibles[dieIdx];
+    state.caracteristicas[caracKey].valor = val;
+    state.caracteristicas[caracKey].cp_sustituido_90 = false;
+
+    renderizarPoolDadosMini();
+    renderizarInputsCaracteristicas();
+    recalcularTodo();
+  }
+
+  function desasignarDadoDeCarac(caracKey) {
+    if (!state.asignacion_dados) return;
+    state.asignacion_dados[caracKey] = null;
+    state.caracteristicas[caracKey].cp_sustituido_90 = false;
+    renderizarPoolDadosMini();
+    renderizarInputsCaracteristicas();
+    recalcularTodo();
+  }
+
+  function asignarMayorACarac(caracKey) {
+    // Buscar la tirada más alta entre las disponibles (incluyendo la que ya tuviera caracKey)
+    const mayor = getMayorDadoDisponible(caracKey);
+    if (mayor) {
+      asignarDadoACarac(mayor.index, caracKey);
+    }
+  }
+
+  function asignarDadoAPrimerHueco(dieIdx) {
+    const prof = REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[state.profesion];
+    const cpKey = prof ? prof.carac_principal : "constitucion";
+
+    if (state.asignacion_dados[cpKey] === null || state.asignacion_dados[cpKey] === undefined) {
+      asignarDadoACarac(dieIdx, cpKey);
+      return;
+    }
+    const vacia = CARACS_KEYS.find(c => state.asignacion_dados[c.key] === null || state.asignacion_dados[c.key] === undefined);
+    if (vacia) {
+      asignarDadoACarac(dieIdx, vacia.key);
+    }
+  }
+
+  function autoAsignarTodosMayorAMenor() {
+    CARACS_KEYS.forEach(c => {
+      state.asignacion_dados[c.key] = null;
+    });
+
+    const prof = REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[state.profesion];
+    const cpKey = prof ? prof.carac_principal : "constitucion";
+
+    const ordenados = state.tiradas_disponibles
+      .map((val, idx) => ({ index: idx, valor: val }))
+      .sort((a, b) => b.valor - a.valor);
+
+    // 1. Asignar el más alto a la Característica Principal
+    if (ordenados.length > 0) {
+      const top = ordenados.shift();
+      state.asignacion_dados[cpKey] = top.index;
+      state.caracteristicas[cpKey].valor = top.valor;
+      state.caracteristicas[cpKey].cp_sustituido_90 = false;
+    }
+
+    // 2. Repartir los restantes en orden estándar
+    CARACS_KEYS.forEach(c => {
+      if (c.key !== cpKey && ordenados.length > 0) {
+        const item = ordenados.shift();
+        state.asignacion_dados[c.key] = item.index;
+        state.caracteristicas[c.key].valor = item.valor;
+        state.caracteristicas[c.key].cp_sustituido_90 = false;
+      }
+    });
+
+    renderizarPoolDadosMini();
+    renderizarInputsCaracteristicas();
+    recalcularTodo();
+  }
+
+  function liberarTodosLosDados() {
+    CARACS_KEYS.forEach(c => {
+      state.asignacion_dados[c.key] = null;
+    });
+    renderizarPoolDadosMini();
+    renderizarInputsCaracteristicas();
+    recalcularTodo();
+  }
+
   function renderizarPoolDadosMini() {
     const cont = document.getElementById('dice-pool-mini-container');
+    const elStatus = document.getElementById('dice-pool-status-text');
     if (!cont) return;
     cont.innerHTML = '';
+
+    let asignadosCount = 0;
+
     state.tiradas_disponibles.forEach((val, idx) => {
+      const asignadoA = getCaracDeDado(idx);
       const card = document.createElement('div');
-      card.className = 'badge-tag';
-      card.style.fontSize = '13px';
-      card.innerHTML = `Dado ${idx + 1}: <strong>${val}</strong>`;
+
+      if (asignadoA) {
+        asignadosCount++;
+        const caracObj = CARACS_KEYS.find(k => k.key === asignadoA);
+        const abr = caracObj ? caracObj.abr : asignadoA.toUpperCase();
+        card.className = 'dice-chip assigned';
+        card.innerHTML = `
+          <span class="chip-label">Dado ${idx + 1}:</span>
+          <strong class="chip-val">${val}</strong>
+          <span class="chip-target">➔ ${abr}</span>
+          <button type="button" class="btn-free-die" data-carac="${asignadoA}" title="Liberar tirada de ${caracObj ? caracObj.label : asignadoA}">✕</button>
+        `;
+        card.querySelector('.btn-free-die').addEventListener('click', (e) => {
+          e.stopPropagation();
+          desasignarDadoDeCarac(asignadoA);
+        });
+      } else {
+        card.className = 'dice-chip available';
+        card.title = `Dado ${idx + 1}: ${val} (Disponible). Haz clic para asignar a la siguiente característica libre.`;
+        card.innerHTML = `
+          <span class="chip-label">Dado ${idx + 1}:</span>
+          <strong class="chip-val">${val}</strong>
+          <span style="font-size: 10px; color: #1e7e34; font-weight: bold; background: #e8f5e9; padding: 2px 6px; border-radius: 4px;">Libre</span>
+        `;
+        card.addEventListener('click', () => {
+          asignarDadoAPrimerHueco(idx);
+        });
+      }
       cont.appendChild(card);
     });
+
+    if (elStatus) {
+      const libres = state.tiradas_disponibles.length - asignadosCount;
+      if (libres === 0) {
+        elStatus.innerHTML = `<span style="color:#1b5e20;">✓ Todos los dados asignados (6/6)</span>`;
+      } else {
+        elStatus.innerHTML = `<span>${libres} de 6 disponibles en reserva</span>`;
+      }
+    }
   }
 
   // =========================================================================
@@ -674,6 +861,16 @@ Cuerda de 15 m con garfio
   function initPaso4Asignacion() {
     renderizarPoolDadosMini();
 
+    const btnAuto = document.getElementById('btn-auto-assign-all');
+    if (btnAuto) {
+      btnAuto.addEventListener('click', autoAsignarTodosMayorAMenor);
+    }
+
+    const btnFreeAll = document.getElementById('btn-free-all-dice');
+    if (btnFreeAll) {
+      btnFreeAll.addEventListener('click', liberarTodosLosDados);
+    }
+
     document.getElementById('btn-aplicar-90').addEventListener('click', () => {
       const prof = REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[state.profesion];
       const cpKey = prof ? prof.carac_principal : "constitucion";
@@ -715,21 +912,53 @@ Cuerda de 15 m con garfio
     CARACS_KEYS.forEach(c => {
       const stat = state.caracteristicas[c.key];
       const esCP = c.key === cpKey;
+      const dadoAsignado = getDadoAsignado(c.key);
+      const dadosDisponibles = getDadosDisponibles(c.key);
+      const mayorDisponible = getMayorDadoDisponible(c.key);
 
       const tr = document.createElement('tr');
       if (esCP) tr.classList.add('highlight-row');
+
+      // Opciones para el selector:
+      let selectHtml = `<select class="select-pool-carac" data-carac="${c.key}" style="font-size: 12px; padding: 4px 6px;">`;
+      if (dadoAsignado) {
+        selectHtml += `<option value="${dadoAsignado.index}" selected>Dado ${dadoAsignado.index + 1}: ${dadoAsignado.valor} (Asignado)</option>`;
+        selectHtml += `<option value="unassign">-- Desasignar dado --</option>`;
+      } else {
+        selectHtml += `<option value="" selected>-- Elegir tirada --</option>`;
+      }
+      dadosDisponibles.forEach(d => {
+        if (!dadoAsignado || d.index !== dadoAsignado.index) {
+          selectHtml += `<option value="${d.index}">Dado ${d.index + 1}: ${d.valor}</option>`;
+        }
+      });
+      selectHtml += `</select>`;
+
+      const btnMayorHtml = `
+        <button type="button" class="btn-assign-highest" data-carac="${c.key}" ${mayorDisponible ? '' : 'disabled'} title="${mayorDisponible ? `Asignar tirada más alta disponible (${mayorDisponible.valor})` : 'No hay tiradas disponibles'}">
+          ⚡ Más alta ${mayorDisponible ? `(${mayorDisponible.valor})` : ''}
+        </button>
+      `;
+
+      const btnQuitarHtml = dadoAsignado ? `
+        <button type="button" class="btn-unassign-row" data-carac="${c.key}" title="Liberar tirada y devolverla a la reserva">
+          ✕
+        </button>
+      ` : '';
 
       tr.innerHTML = `
         <td><strong>${c.label}</strong> ${esCP ? '<span class="badge-tag" style="font-size:10px; background:var(--c-gold); color:#111;">★ Principal</span>' : ''}</td>
         <td><strong>${c.abr}</strong></td>
         <td>
           <input type="number" min="1" max="100" class="num-box input-carac-val" data-carac="${c.key}" value="${stat.valor}" style="width: 70px;">
+          ${stat.cp_sustituido_90 ? '<span class="badge-tag" style="font-size: 9px; display: block; margin-top: 3px; background: #e0f2fe; color: #0369a1;">Sustituido por 90</span>' : ''}
         </td>
         <td>
-          <select class="select-pool-carac" data-carac="${c.key}" style="font-size: 13px; padding: 4px;">
-            <option value="">-- Asignar tirada --</option>
-            ${state.tiradas_disponibles.map((t, idx) => `<option value="${t}" ${stat.valor === t ? 'selected' : ''}>Dado ${idx + 1}: ${t}</option>`).join('')}
-          </select>
+          <div class="assign-cell-controls">
+            ${btnMayorHtml}
+            ${selectHtml}
+            ${btnQuitarHtml}
+          </div>
         </td>
         <td><strong id="disp-bn-${c.key}">+0</strong></td>
         <td><span id="disp-mr-${c.key}">+0</span></td>
@@ -743,7 +972,13 @@ Cuerda de 15 m con garfio
     tbody.querySelectorAll('.input-carac-val').forEach(inp => {
       inp.addEventListener('input', e => {
         const caracKey = e.target.dataset.carac;
-        state.caracteristicas[caracKey].valor = parseInt(e.target.value, 10) || 50;
+        const val = parseInt(e.target.value, 10) || 50;
+        state.caracteristicas[caracKey].valor = val;
+        const dado = getDadoAsignado(caracKey);
+        if (dado && dado.valor !== val && !state.caracteristicas[caracKey].cp_sustituido_90) {
+          state.asignacion_dados[caracKey] = null;
+          renderizarPoolDadosMini();
+        }
         recalcularTodo();
       });
     });
@@ -751,13 +986,27 @@ Cuerda de 15 m con garfio
     tbody.querySelectorAll('.select-pool-carac').forEach(sel => {
       sel.addEventListener('change', e => {
         const caracKey = e.target.dataset.carac;
-        if (e.target.value) {
-          const val = parseInt(e.target.value, 10);
-          state.caracteristicas[caracKey].valor = val;
-          const inp = tbody.querySelector(`.input-carac-val[data-carac="${caracKey}"]`);
-          if (inp) inp.value = val;
-          recalcularTodo();
+        const v = e.target.value;
+        if (v === 'unassign') {
+          desasignarDadoDeCarac(caracKey);
+        } else if (v !== '') {
+          const dieIdx = parseInt(v, 10);
+          asignarDadoACarac(dieIdx, caracKey);
         }
+      });
+    });
+
+    tbody.querySelectorAll('.btn-assign-highest').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const caracKey = e.currentTarget.dataset.carac;
+        asignarMayorACarac(caracKey);
+      });
+    });
+
+    tbody.querySelectorAll('.btn-unassign-row').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const caracKey = e.currentTarget.dataset.carac;
+        desasignarDadoDeCarac(caracKey);
       });
     });
 
@@ -2069,6 +2318,11 @@ Cuerda de 15 m con garfio
     const bCGT3 = document.getElementById('cgt3-roll-display');
     if (bCGT3) bCGT3.style.display = 'none';
 
+    state.tiradas_disponibles = [];
+    state.asignacion_dados = { fuerza: null, agilidad: null, constitucion: null, inteligencia: null, intuicion: null, presencia: null };
+    renderizarPoolDados();
+    renderizarPoolDadosMini();
+
     aplicarRaza("Campesinos", false);
     aplicarProfesion("Guerrero");
     renderizarTablaIdiomas();
@@ -2123,6 +2377,8 @@ ${nomVar} = {
         "presencia": ${JSON.stringify(s.caracteristicas.presencia)},
         "apariencia": ${JSON.stringify(s.caracteristicas.apariencia)}
     },
+    "tiradas_disponibles": ${JSON.stringify(s.tiradas_disponibles)},
+    "asignacion_dados": ${JSON.stringify(s.asignacion_dados)},
     "combate": {
         "dominio": "${s.dominio_magia}",
         "puntos_vida": ${s.combate.puntos_vida},
@@ -2273,6 +2529,23 @@ ${nomVar} = {
         document.getElementById('pj-actitud').value = state.datos_generales.actitud || "";
         document.getElementById('pj-especial').value = state.datos_generales.especial || "";
         document.getElementById('select-raza').value = state.raza || "Dúnedain";
+
+        if (pj.tiradas_disponibles && Array.isArray(pj.tiradas_disponibles)) {
+          state.tiradas_disponibles = pj.tiradas_disponibles;
+          if (pj.asignacion_dados && typeof pj.asignacion_dados === 'object') {
+            state.asignacion_dados = Object.assign({}, pj.asignacion_dados);
+          }
+        } else if (nombreArch.includes('varak')) {
+          state.tiradas_disponibles = [98, 91, 28, 44, 85, 63];
+          state.asignacion_dados = { fuerza: 0, agilidad: 1, constitucion: 2, inteligencia: 3, intuicion: 4, presencia: 5 };
+        } else {
+          state.tiradas_disponibles = CARACS_KEYS.map(c => (state.caracteristicas[c.key] && state.caracteristicas[c.key].valor) || 50);
+          state.asignacion_dados = {};
+          CARACS_KEYS.forEach((c, idx) => { state.asignacion_dados[c.key] = idx; });
+        }
+
+        renderizarPoolDados();
+        renderizarPoolDadosMini();
 
         aplicarRaza(state.raza, false);
         aplicarProfesion(state.profesion);

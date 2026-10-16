@@ -544,32 +544,199 @@ textarea:focus {
 .dice-pool-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 10px;
-  margin: 10px 0;
+  gap: 14px;
+  margin: 14px 0;
+  align-items: center;
 }
 
-.dice-val-box {
-  background: #fff;
-  border: 2px solid var(--c-gold);
-  border-radius: 4px;
-  width: 50px;
-  height: 50px;
-  display: flex;
+/* Tarjeta de dado grande (Paso 2) */
+.dice-card {
+  display: inline-flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  font-family: var(--font-serif);
-  font-size: 20px;
+  background: linear-gradient(135deg, #fffef9 0%, #f6edd9 100%);
+  border: 2px solid var(--c-gold, #c69c3a);
+  border-radius: 8px;
+  padding: 12px 18px;
+  min-width: 95px;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  user-select: none;
+}
+
+.dice-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.18);
+  border-color: #e5b338;
+}
+
+.dice-card .dice-icon {
+  font-size: 16px;
+  margin-bottom: 2px;
+  opacity: 0.85;
+}
+
+.dice-card .dice-label {
+  font-family: var(--font-sans, system-ui, sans-serif);
+  font-size: 11px;
   font-weight: 700;
-  color: var(--c-crimson);
-  box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: #7a6a58;
+  margin-bottom: 4px;
+}
+
+.dice-card .dice-val {
+  font-family: var(--font-serif, "Cinzel", Georgia, serif);
+  font-size: 30px;
+  font-weight: 800;
+  color: var(--c-blood, #8b1e1e);
+  line-height: 1;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.08);
+}
+
+/* Fichas / Chips de la reserva (Paso 4) */
+.dice-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fffdf9;
+  border: 1.5px solid var(--c-gold, #c69c3a);
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 13px;
+  color: #2b1f16;
+  box-shadow: 0 2px 5px rgba(0, 0, 0, 0.08);
+  transition: all 0.15s ease;
+}
+
+.dice-chip.available {
+  background: #fffefb;
   cursor: pointer;
 }
 
-.dice-val-box span.dtag {
-  font-family: var(--font-sans);
-  font-size: 8px;
-  color: #7a6a58;
+.dice-chip.available:hover {
+  border-color: #8b1e1e;
+  background: #fff5ea;
+  transform: translateY(-1px);
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.12);
+}
+
+.dice-chip.assigned {
+  background: #f1ede4;
+  border-color: #c4b9a7;
+  color: #6d6254;
+  opacity: 0.9;
+}
+
+.dice-chip .chip-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #8a7863;
+  text-transform: uppercase;
+}
+
+.dice-chip .chip-val {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 18px;
+  font-weight: 800;
+  color: var(--c-blood, #8b1e1e);
+}
+
+.dice-chip.assigned .chip-val {
+  color: #555;
+}
+
+.dice-chip .chip-target {
+  font-size: 11px;
+  font-weight: 700;
+  background: var(--c-gold, #c69c3a);
+  color: #2b1f16;
+  padding: 2px 7px;
+  border-radius: 4px;
+  letter-spacing: 0.5px;
+}
+
+.dice-chip .btn-free-die {
+  background: none;
+  border: none;
+  color: #a02020;
+  cursor: pointer;
+  font-weight: bold;
+  padding: 0 4px;
+  font-size: 14px;
+  line-height: 1;
+  transition: color 0.15s ease;
+}
+
+.dice-chip .btn-free-die:hover {
+  color: #ff0000;
+}
+
+/* Controles de la celda de asignación en la tabla */
+.assign-cell-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.btn-assign-highest {
+  background: linear-gradient(180deg, #d4af37 0%, #aa8214 100%);
+  color: #1a120b;
+  border: 1px solid #8c6a0c;
+  border-radius: 4px;
+  padding: 5px 9px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
+  transition: all 0.15s ease;
+}
+
+.btn-assign-highest:hover:not(:disabled) {
+  filter: brightness(1.1);
+  transform: translateY(-1px);
+}
+
+.btn-assign-highest:disabled {
+  background: #e2ddd5;
+  color: #999;
+  border-color: #ccc;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.btn-unassign-row {
+  background: transparent;
+  border: 1px solid #c9bea9;
+  border-radius: 4px;
+  color: #8b1e1e;
+  padding: 4px 7px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-unassign-row:hover {
+  background: #fdf2f2;
+  border-color: #8b1e1e;
+}
+
+.assigned-die-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background: #fff8e7;
+  border: 1px solid var(--c-gold, #c69c3a);
+  border-radius: 4px;
+  padding: 4px 7px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #2b1f16;
 }
 
 .rule-box {
