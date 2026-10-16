@@ -20,6 +20,13 @@
 document.addEventListener('DOMContentLoaded', () => {
 
   // =========================================================================
+  // FUNCIONES AUXILIARES GLOBALES
+  // =========================================================================
+  function rollD100() {
+    return Math.floor(Math.random() * 100) + 1;
+  }
+
+  // =========================================================================
   // ESTADO GLOBAL DEL PERSONAJE
   // =========================================================================
   const state = {
@@ -138,24 +145,41 @@ Cuerda de 15 m con garfio
   // INICIALIZACIÓN
   // =========================================================================
   async function init() {
-    await REGLAS_MERP.cargarDesdeServidor();
-    initTabs();
-    initPaso1Raza();
-    initPaso2Caracteristicas();
-    initPaso3Profesion();
-    initPaso4Asignacion();
-    initPaso5Historial();
-    initPaso6Idiomas();
-    initPaso7Sortilegios();
-    initPaso8Desarrollo();
-    initPaso9Combate();
-    initPaso10RS1();
-    cargarListaGuardados();
+    try {
+      await REGLAS_MERP.cargarDesdeServidor();
+    } catch (e) {
+      console.error("Error al cargar reglas:", e);
+    }
 
-    // Cargar datos iniciales basados en Varak Tanuk
-    aplicarRaza(state.raza, false);
-    aplicarProfesion(state.profesion, false);
-    recalcularTodo();
+    try {
+      initTabs();
+      initPaso1Raza();
+      initPaso2Caracteristicas();
+      initPaso3Profesion();
+      initPaso4Asignacion();
+      initPaso5Historial();
+      initPaso6Idiomas();
+      initPaso7Sortilegios();
+      initPaso8Desarrollo();
+      initPaso9Combate();
+      initPaso10RS1();
+    } catch (e) {
+      console.error("Error inicializando pasos del generador:", e);
+    }
+
+    try {
+      await cargarListaGuardados();
+    } catch (e) {
+      console.error("Error cargando lista de guardados:", e);
+    }
+
+    try {
+      aplicarRaza(state.raza, false);
+      aplicarProfesion(state.profesion, false);
+      recalcularTodo();
+    } catch (e) {
+      console.error("Error calculando estado inicial:", e);
+    }
   }
 
   // =========================================================================
@@ -715,19 +739,25 @@ Cuerda de 15 m con garfio
         </div>
       `;
 
-      body.querySelector('.sel-sub-hab').addEventListener('change', e => {
-        slot.subopcion = e.target.value;
-        slot.hab = e.target.value === 'secundaria' ? (secundarias[0] ? secundarias[0].id : '') : 'de_filo';
-        renderizarSubopcionHistorial(idx);
-        recalcularHistorialEfectos();
-        recalcularTodo();
-      });
+      const subHab = body.querySelector('.sel-sub-hab');
+      if (subHab) {
+        subHab.addEventListener('change', e => {
+          slot.subopcion = e.target.value;
+          slot.hab = e.target.value === 'secundaria' ? (secundarias[0] ? secundarias[0].id : '') : 'de_filo';
+          renderizarSubopcionHistorial(idx);
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
 
-      body.querySelector('.sel-hab-elegida').addEventListener('change', e => {
-        slot.hab = e.target.value;
-        recalcularHistorialEfectos();
-        recalcularTodo();
-      });
+      const habElegida = body.querySelector('.sel-hab-elegida');
+      if (habElegida) {
+        habElegida.addEventListener('change', e => {
+          slot.hab = e.target.value;
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
 
     } else if (slot.tipo === 'incremento_caracteristicas') {
       body.innerHTML = `
@@ -743,11 +773,14 @@ Cuerda de 15 m con garfio
           </select>
         </div>
       `;
-      body.querySelector('.sel-sub-carac').addEventListener('change', e => {
-        slot.hab = e.target.value;
-        recalcularHistorialEfectos();
-        recalcularTodo();
-      });
+      const subCarac = body.querySelector('.sel-sub-carac');
+      if (subCarac) {
+        subCarac.addEventListener('change', e => {
+          slot.hab = e.target.value;
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
 
     } else if (slot.tipo === 'idiomas') {
       body.innerHTML = `
@@ -775,6 +808,7 @@ Cuerda de 15 m con garfio
       const desc = body.querySelector(`#desc-cap-${idx}`);
 
       function actualizarDesc() {
+        if (!sel || !desc) return;
         const selVal = sel.value;
         const item = tablaCap.find(c => c.rango === selVal);
         if (item) {
@@ -784,20 +818,25 @@ Cuerda de 15 m con garfio
         }
       }
 
-      sel.addEventListener('change', () => {
-        actualizarDesc();
-        recalcularHistorialEfectos();
-        recalcularTodo();
-      });
+      if (sel) {
+        sel.addEventListener('change', () => {
+          actualizarDesc();
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
 
-      body.querySelector('.btn-roll-cap').addEventListener('click', () => {
-        const d = rollD100();
-        const item = tablaCap.find(c => d >= c.tirada_min && d <= c.tirada_max) || tablaCap[0];
-        sel.value = item.rango;
-        actualizarDesc();
-        recalcularHistorialEfectos();
-        recalcularTodo();
-      });
+      const btnCap = body.querySelector('.btn-roll-cap');
+      if (btnCap) {
+        btnCap.addEventListener('click', () => {
+          const d = rollD100();
+          const item = tablaCap.find(c => d >= c.tirada_min && d <= c.tirada_max) || tablaCap[0];
+          if (sel) sel.value = item.rango;
+          actualizarDesc();
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
 
       actualizarDesc();
 
@@ -820,26 +859,34 @@ Cuerda de 15 m con garfio
       `;
 
       const sel = body.querySelector('.sel-obj-esp');
-      sel.addEventListener('change', () => {
-        slot.rango = sel.value;
-        recalcularHistorialEfectos();
-        recalcularTodo();
-      });
+      if (sel) {
+        sel.addEventListener('change', () => {
+          slot.rango = sel.value;
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
 
-      body.querySelector('.inp-obj-nombre').addEventListener('input', e => {
-        slot.nombre_obj = e.target.value;
-        recalcularHistorialEfectos();
-        recalcularTodo();
-      });
+      const inpObj = body.querySelector('.inp-obj-nombre');
+      if (inpObj) {
+        inpObj.addEventListener('input', e => {
+          slot.nombre_obj = e.target.value;
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
 
-      body.querySelector('.btn-roll-obj').addEventListener('click', () => {
-        const d = rollD100();
-        const item = tablaObj.find(o => d >= o.tirada_min && d <= o.tirada_max) || tablaObj[0];
-        sel.value = item.rango;
-        slot.rango = item.rango;
-        recalcularHistorialEfectos();
-        recalcularTodo();
-      });
+      const btnObj = body.querySelector('.btn-roll-obj');
+      if (btnObj) {
+        btnObj.addEventListener('click', () => {
+          const d = rollD100();
+          const item = tablaObj.find(o => d >= o.tirada_min && d <= o.tirada_max) || tablaObj[0];
+          if (sel) sel.value = item.rango;
+          slot.rango = item.rango;
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
 
     } else if (slot.tipo === 'opcion_monetaria') {
       const tablaMon = (REGLAS_MERP.tablaCGT2 && REGLAS_MERP.tablaCGT2.opcion_monetaria && REGLAS_MERP.tablaCGT2.opcion_monetaria.tabla) || [];
@@ -853,14 +900,18 @@ Cuerda de 15 m con garfio
         </div>
       `;
 
-      body.querySelector('.btn-roll-mon').addEventListener('click', () => {
-        const d = rollD100();
-        const item = tablaMon.find(m => d >= m.tirada_min && d <= m.tirada_max) || tablaMon[3];
-        slot.mo = item.mo;
-        body.querySelector(`#disp-monedas-${idx}`).textContent = `Tirada: ${d} ➔ ${item.mo} mo`;
-        recalcularHistorialEfectos();
-        recalcularTodo();
-      });
+      const btnMon = body.querySelector('.btn-roll-mon');
+      if (btnMon) {
+        btnMon.addEventListener('click', () => {
+          const d = rollD100();
+          const item = tablaMon.find(m => d >= m.tirada_min && d <= m.tirada_max) || tablaMon[3];
+          slot.mo = item.mo;
+          const disp = body.querySelector(`#disp-monedas-${idx}`);
+          if (disp) disp.textContent = `Tirada: ${d} ➔ ${item.mo} mo`;
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
     }
   }
 
@@ -1168,14 +1219,17 @@ Cuerda de 15 m con garfio
         <span>${nombre}</span>
       `;
 
-      label.querySelector('input').addEventListener('change', e => {
-        if (e.target.checked) {
-          if (!state.listas_sortilegios.includes(nombre)) state.listas_sortilegios.push(nombre);
-        } else {
-          state.listas_sortilegios = state.listas_sortilegios.filter(l => l !== nombre);
-        }
-        recalcularTodo();
-      });
+      const inp = label.querySelector('input');
+      if (inp) {
+        inp.addEventListener('change', e => {
+          if (e.target.checked) {
+            if (!state.listas_sortilegios.includes(nombre)) state.listas_sortilegios.push(nombre);
+          } else {
+            state.listas_sortilegios = state.listas_sortilegios.filter(l => l !== nombre);
+          }
+          recalcularTodo();
+        });
+      }
 
       cont.appendChild(label);
     });
@@ -1258,7 +1312,7 @@ Cuerda de 15 m con garfio
           <td style="text-align: center;"><strong id="disp-btot-${item.id}" class="calc-highlight">+0</strong></td>
         `;
 
-        tbody.appendChild(tr);
+        if (tbody) tbody.appendChild(tr);
       });
     });
 
@@ -1482,10 +1536,27 @@ Cuerda de 15 m con garfio
       document.getElementById('python-code-modal').style.display = 'none';
     });
 
-    document.getElementById('btn-cargar-pj').addEventListener('click', () => {
-      const arch = document.getElementById('select-guardados').value;
-      if (arch) cargarPersonajeDesdeServidor(arch);
-    });
+    const selGuardados = document.getElementById('select-guardados');
+    if (selGuardados) {
+      selGuardados.addEventListener('change', e => {
+        if (e.target.value) {
+          cargarPersonajeDesdeServidor(e.target.value);
+        }
+      });
+    }
+
+    const btnCargar = document.getElementById('btn-cargar-pj');
+    if (btnCargar) {
+      btnCargar.addEventListener('click', () => {
+        const sel = document.getElementById('select-guardados');
+        const arch = sel ? sel.value : "";
+        if (arch) {
+          cargarPersonajeDesdeServidor(arch);
+        } else {
+          alert("Selecciona un personaje guardado del desplegable para cargarlo.");
+        }
+      });
+    }
   }
 
   // =========================================================================
@@ -1857,11 +1928,18 @@ Cuerda de 15 m con garfio
     document.getElementById('pj-actitud').value = "";
     document.getElementById('pj-especial').value = "";
     document.getElementById('select-raza').value = "Humano";
+    const selGuard = document.getElementById('select-guardados');
+    if (selGuard) selGuard.value = "";
     const bCGT3 = document.getElementById('cgt3-roll-display');
     if (bCGT3) bCGT3.style.display = 'none';
 
-    aplicarRaza("Humano");
+    aplicarRaza("Humano", false);
     aplicarProfesion("Guerrero");
+    renderizarTablaIdiomas();
+    renderizarInputsCaracteristicas();
+    renderizarHabilidadesInteractivas();
+    renderizarWizardSecundarias();
+    inicializarRanurasHistorial();
     activarPaso(1);
     recalcularTodo();
   }
@@ -1966,11 +2044,17 @@ ${nomVar} = {
       if (resp.ok) {
         const data = await resp.json();
         const sel = document.getElementById('select-guardados');
+        if (!sel) return;
+        const actualVal = sel.value;
         sel.innerHTML = '<option value="">-- Cargar guardado --</option>';
         (data.personajes || []).forEach(p => {
           const opt = document.createElement('option');
           opt.value = p.archivo;
-          opt.textContent = p.archivo;
+          const display = p.nombre ? `${p.nombre} (${p.archivo})` : p.archivo;
+          opt.textContent = display;
+          if (actualVal === p.archivo || (!actualVal && p.archivo === 'varak_tanuk.py')) {
+            opt.selected = true;
+          }
           sel.appendChild(opt);
         });
       }
@@ -2061,6 +2145,10 @@ ${nomVar} = {
         renderizarHabilidadesInteractivas();
         renderizarWizardSecundarias();
         recalcularTodo();
+
+        const selG = document.getElementById('select-guardados');
+        if (selG) selG.value = nombreArch;
+
         alert(`¡Personaje ${state.datos_generales.nombre || nombreArch} cargado con éxito!`);
       }
     } catch (e) {

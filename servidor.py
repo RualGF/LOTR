@@ -62,6 +62,12 @@ class MERPHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(WEB_DIR), **kwargs)
 
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
+        self.send_header("Pragma", "no-cache")
+        self.send_header("Expires", "0")
+        super().end_headers()
+
     def do_GET(self):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
@@ -101,10 +107,20 @@ class MERPHandler(SimpleHTTPRequestHandler):
         if path == "/api/personajes":
             # Listar archivos .py en personajes/
             pjs = []
-            for f in PERSONAJES_DIR.glob("*.py"):
+            import re
+            for f in sorted(PERSONAJES_DIR.glob("*.py")):
                 if f.name.startswith("__"):
                     continue
-                pjs.append({"archivo": f.name, "nombre_archivo": f.stem})
+                nombre_pj = f.stem.replace("_", " ").title()
+                try:
+                    with open(f, "r", encoding="utf-8") as pf:
+                        content = pf.read()
+                        m = re.search(r'["\']nombre["\']:\s*["\']([^"\']+)["\']', content)
+                        if m:
+                            nombre_pj = m.group(1)
+                except Exception:
+                    pass
+                pjs.append({"archivo": f.name, "nombre_archivo": f.stem, "nombre": nombre_pj})
             self.send_json_response({"personajes": pjs})
             return
 

@@ -84,6 +84,10 @@ const REGLAS_MERP = {
     return 70 + (g - 20) * 1;
   },
 
+  obtenerBonoGrado(grados, admiteGrados = true) {
+    return this.obtenerBonoGradoBT4(grados, admiteGrados);
+  },
+
   // BT-5: Tabla de penalización por carga (Pág. 37)
   obtenerPenalizacionCargaBT5(pesoPersonaje, pesoEquipo) {
     const pPj = parseFloat(pesoPersonaje) || 75;
@@ -128,5 +132,9 @@ const REGLAS_MERP = {
       pen += Math.floor((pEq - 80) / 5) * 5;
     }
     return pen;
+  },
+
+  obtenerPenalizacionCarga(pesoPersonaje, pesoEquipo) {
+    return this.obtenerPenalizacionCargaBT5(pesoPersonaje, pesoEquipo);
   }
 };
