@@ -76,6 +76,10 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
         else:
             val, bono_norm, mod, bono_tot, pp = 50, 0, 0, 0, 0
 
+        # En MERP, solo Inteligencia (Esencia) o Intuición (Canalización) otorgan PP
+        if c_nombre not in ("inteligencia", "intuicion"):
+            pp = 0
+
         pp_comentario = f', {pp} PP/nivel' if pp > 0 else ''
         lineas.append(
             f'        "{c_nombre}": {{"valor": {val}, "bono_normal": {bono_norm}, "mod_raza": {mod}, "bono_total": {bono_tot}}},  # BT-1: {bono_norm:+d}, Raza: {mod:+d} -> Total: {bono_tot:+d}{pp_comentario}'

@@ -277,7 +277,6 @@
               <th>Bono Normal (BT-1)</th>
               <th>Bono Raza (BT-3)</th>
               <th>Bono Total</th>
-              <th>Puntos Poder / Nivel</th>
             </tr>
           </thead>
           <tbody id="caracteristicas-inputs-tbody">
@@ -285,14 +284,48 @@
           </tbody>
         </table>
 
-        <!-- Apariencia APA -->
-        <div class="apariencia-row margin-top">
-          <label for="input-ap-val"><strong>Apariencia (APA):</strong></label>
-          <span>Tirada 1d100:</span>
-          <input type="number" id="input-ap-val" min="1" max="100" value="77" class="num-box">
-          <button id="btn-roll-ap" class="btn btn-sm btn-secondary">🎲 Tirar 1d100</button>
-          <span>+ Bono Presencia: <span id="ap-bono-pre-val">+0</span></span>
-          <span>= Total APA: <strong id="ap-total-val" class="calc-highlight">77</strong></span>
+        <!-- Resumen complementario: Apariencia (APA) y Puntos de Poder (PP) -->
+        <div class="step4-vitals-grid margin-top">
+          <!-- Tarjeta Apariencia -->
+          <div class="step4-vital-card">
+            <div class="vital-card-header">
+              <strong>Apariencia (APA)</strong>
+              <span class="small-text">(Carac. secundaria)</span>
+            </div>
+            <div class="vital-card-body">
+              <div class="vital-control-row">
+                <span>Tirada 1d100:</span>
+                <input type="number" id="input-ap-val" min="1" max="100" value="77" class="num-box" style="width: 65px;">
+                <button id="btn-roll-ap" class="btn btn-sm btn-secondary" type="button">🎲 Tirar</button>
+              </div>
+              <div class="vital-calc-row">
+                <span>Bono Presencia: <strong id="ap-bono-pre-val">+0</strong></span>
+                <span class="calc-highlight" style="padding: 3px 8px; border-radius: 4px;">Total APA: <strong id="ap-total-val">77</strong></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Tarjeta Puntos de Poder (PP) -->
+          <div class="step4-vital-card" id="step4-pp-card">
+            <div class="vital-card-header">
+              <strong>Puntos de Poder (PP)</strong>
+              <span class="badge-tag" id="step4-pp-dominio-badge" style="background: var(--c-gold); color: #111;">Canalización</span>
+            </div>
+            <div class="vital-card-body">
+              <div class="vital-control-row">
+                <span>Característica Rectora:</span>
+                <strong id="step4-pp-rectora-name">Intuición (I)</strong>
+                <span id="step4-pp-rectora-val" class="small-text">(Valor: 85)</span>
+              </div>
+              <div class="vital-calc-row">
+                <span>Tasa BT-1: <strong id="step4-pp-rate-disp">+1 PP / nivel</strong></span>
+                <span class="calc-highlight" style="padding: 3px 8px; border-radius: 4px;">Total a Nivel <span id="step4-pp-nivel-num">1</span>: <strong id="step4-pp-total-disp">1 PP</strong></span>
+              </div>
+            </div>
+            <p class="small-text" style="margin: 6px 0 0 0; color: #5c4a32; font-style: italic;">
+              En MERP, solo la característica rectora de magia (INT o I) otorga Puntos de Poder.
+            </p>
+          </div>
         </div>
       </div>
 
@@ -827,8 +860,8 @@ Cuerda de 15 m con garfio
 
   </main>
 
-  <script src="js/reglas.js?v=20261016h"></script>
-  <script src="js/dados.js?v=20261016h"></script>
-  <script src="js/app.js?v=20261016h"></script>
+  <script src="js/reglas.js?v=20261016i"></script>
+  <script src="js/dados.js?v=20261016i"></script>
+  <script src="js/app.js?v=20261016i"></script>
 </body>
 </html>

@@ -1124,8 +1124,19 @@ Cuerda de 15 m con garfio
         </button>
       ` : '';
 
+      let badgePP = '';
+      if (c.key === 'inteligencia') {
+        badgePP = `<span id="badge-pp-int" class="badge-tag pp-badge-subtle" style="font-size: 10px; margin-left: 4px; vertical-align: middle;">Esencia</span>`;
+      } else if (c.key === 'intuicion') {
+        badgePP = `<span id="badge-pp-intuicion" class="badge-tag pp-badge-subtle" style="font-size: 10px; margin-left: 4px; vertical-align: middle;">Canalización</span>`;
+      }
+
       tr.innerHTML = `
-        <td><strong>${c.label}</strong> ${esCP ? '<span class="badge-tag" style="font-size:10px; background:var(--c-gold); color:#111;">★ Principal</span>' : ''}</td>
+        <td>
+          <strong>${c.label}</strong>
+          ${esCP ? '<span class="badge-tag" style="font-size:10px; background:var(--c-gold); color:#111; margin-left:4px;">★ Principal</span>' : ''}
+          ${badgePP}
+        </td>
         <td><strong>${c.abr}</strong></td>
         <td>
           <input type="number" min="1" max="100" class="num-box input-carac-val" data-carac="${c.key}" value="${stat.valor}" style="width: 70px;">
@@ -1141,7 +1152,6 @@ Cuerda de 15 m con garfio
         <td><strong id="disp-bn-${c.key}">+0</strong></td>
         <td><span id="disp-mr-${c.key}">+0</span></td>
         <td><strong id="disp-bt-${c.key}" class="calc-highlight">+0</strong></td>
-        <td><span id="disp-pp-${c.key}">0</span></td>
       `;
 
       tbody.appendChild(tr);
@@ -2222,19 +2232,79 @@ Cuerda de 15 m con garfio
       const stat = state.caracteristicas[c.key];
       const bonoBT1 = REGLAS_MERP.obtenerBonoBT1(stat.valor);
       stat.bono_normal = bonoBT1.bono;
-      stat.pp = bonoBT1.pp;
+      
+      // REGLAS MERP (Pág. 28, BT-1):
+      // Solo Inteligencia (Esencia) o Intuición (Canalización) otorgan Puntos de Poder por nivel.
+      // Fuerza, Agilidad, Constitución y Presencia NUNCA otorgan PP.
+      if (c.key === 'inteligencia' || c.key === 'intuicion') {
+        stat.pp = bonoBT1.pp;
+      } else {
+        stat.pp = 0;
+      }
+
       stat.bono_total = stat.bono_normal + (stat.mod_raza || 0);
 
       const dBN = document.getElementById(`disp-bn-${c.key}`);
       const dMR = document.getElementById(`disp-mr-${c.key}`);
       const dBT = document.getElementById(`disp-bt-${c.key}`);
-      const dPP = document.getElementById(`disp-pp-${c.key}`);
 
       if (dBN) dBN.textContent = `${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}`;
       if (dMR) dMR.textContent = `${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}`;
       if (dBT) dBT.textContent = `${stat.bono_total >= 0 ? '+' : ''}${stat.bono_total}`;
-      if (dPP) dPP.textContent = stat.pp;
     });
+
+    // Actualizar distintivos de Puntos de Poder en Inteligencia e Intuición (Paso 4)
+    const domMagia = state.dominio_magia || "Canalización";
+    const esEsencia = domMagia === "Esencia";
+    const ppInt = (state.caracteristicas.inteligencia && state.caracteristicas.inteligencia.pp) || 0;
+    const ppI = (state.caracteristicas.intuicion && state.caracteristicas.intuicion.pp) || 0;
+
+    const badgeInt = document.getElementById('badge-pp-int');
+    if (badgeInt) {
+      if (esEsencia) {
+        badgeInt.className = "badge-tag pp-badge-active";
+        badgeInt.textContent = `✦ Esencia: +${ppInt} PP/nv`;
+        badgeInt.title = "Reino activo: otorga Puntos de Poder según BT-1";
+      } else {
+        badgeInt.className = "badge-tag pp-badge-subtle";
+        badgeInt.textContent = `Esencia: +${ppInt} PP/nv`;
+        badgeInt.title = "Reino inactivo para este personaje";
+      }
+    }
+
+    const badgeI = document.getElementById('badge-pp-intuicion');
+    if (badgeI) {
+      if (!esEsencia) {
+        badgeI.className = "badge-tag pp-badge-active";
+        badgeI.textContent = `✦ Canalización: +${ppI} PP/nv`;
+        badgeI.title = "Reino activo: otorga Puntos de Poder según BT-1";
+      } else {
+        badgeI.className = "badge-tag pp-badge-subtle";
+        badgeI.textContent = `Canalización: +${ppI} PP/nv`;
+        badgeI.title = "Reino inactivo para este personaje";
+      }
+    }
+
+    // Actualizar tarjeta dedicada de Puntos de Poder en Paso 4
+    const s4DomBadge = document.getElementById('step4-pp-dominio-badge');
+    const s4RectoraName = document.getElementById('step4-pp-rectora-name');
+    const s4RectoraVal = document.getElementById('step4-pp-rectora-val');
+    const s4RateDisp = document.getElementById('step4-pp-rate-disp');
+    const s4NivelNum = document.getElementById('step4-pp-nivel-num');
+    const s4TotalDisp = document.getElementById('step4-pp-total-disp');
+
+    const caracRectoraKey = esEsencia ? "inteligencia" : "intuicion";
+    const statRectora = state.caracteristicas[caracRectoraKey] || { valor: 50, pp: 0 };
+    const nivelPJ = state.datos_generales.nivel || 1;
+    const ppTasa = statRectora.pp || 0;
+    const ppTotalLvl = ppTasa * nivelPJ;
+
+    if (s4DomBadge) s4DomBadge.textContent = domMagia;
+    if (s4RectoraName) s4RectoraName.textContent = esEsencia ? "Inteligencia (INT)" : "Intuición (I)";
+    if (s4RectoraVal) s4RectoraVal.textContent = `(Valor: ${statRectora.valor})`;
+    if (s4RateDisp) s4RateDisp.textContent = `+${ppTasa} PP / nivel`;
+    if (s4NivelNum) s4NivelNum.textContent = nivelPJ;
+    if (s4TotalDisp) s4TotalDisp.textContent = `${ppTotalLvl} PP`;
 
     // Apariencia APA
     const bonoPre = state.caracteristicas.presencia.bono_total;
