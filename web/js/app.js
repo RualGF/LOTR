@@ -2234,11 +2234,10 @@ document.addEventListener('DOMContentLoaded', () => {
             <tr>
               <th>Habilidad</th>
               <th style="width: 85px; text-align: center;" title="Bono total de la característica asociada (Normal + Raza + Historial)">Bono Carac.</th>
-              <th style="width: 75px; text-align: center;" title="Grados asignados en la adolescencia (CGT-5)">Adolescencia</th>
-              <th style="width: 95px; text-align: center;" title="Grados adquiridos con puntos de desarrollo">Desarrollo</th>
+              <th style="width: 110px; text-align: center;" title="Grados de la habilidad (la adolescencia establece el mínimo inicial no reducible; se incrementan asignando puntos de desarrollo)">Grados</th>
               <th style="width: 65px; text-align: center;" title="Grados adicionales por opciones de historial">Historial</th>
-              <th style="width: 85px; text-align: center;" title="Total de grados (Adolescencia + Desarrollo + Historial)">Total Grados</th>
-              <th style="width: 75px; text-align: center;" title="Bono por grados según la tabla de bonificación (BT-4)">Bono Grado</th>
+              <th style="width: 85px; text-align: center;" title="Total de grados acumulados (Grados + Historial)">Total Grados</th>
+              <th style="width: 75px; text-align: center;" title="Bono por grados según la tabla BT-4 (+5 por grado hasta 10, luego +2 por grado)">Bono Grado</th>
               <th style="width: 75px; text-align: center;" title="Penalización fija por armadura o especial 1 (reflejado en ESP. 1 de RS-1)">Penal. / Esp.</th>
               <th style="width: 75px; text-align: center;" title="Bonificación por nivel de profesión según tabla BT-6 y equipo (reflejado en ESP. 2 de RS-1)">Bono Prof.</th>
               <th style="width: 80px; text-align: center;" title="Bono final total = Bono Carac. + Bono Grado + Penal./Esp. + Bono Prof.">Bono Total</th>
@@ -2257,6 +2256,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const gDes = state.grados_desarrollo[item.id] || 0;
         const gHist = state.historial_grados_primaria[item.id] || 0;
         const gTot = gAdol + gDes + gHist;
+        const gradosHabilidad = gAdol + gDes;
 
         const maxRango = obtenerLimiteRango(item);
         const alcanzaMax = maxRango !== undefined && gTot >= maxRango;
@@ -2294,19 +2294,19 @@ document.addEventListener('DOMContentLoaded', () => {
           totalGradosHtml = `<strong id="disp-gtot-${item.id}" ${alcanzaMax ? 'style="color: #b91c1c;"' : ''}>${gTot} / ${maxRango}</strong>`;
         }
 
+        const gradosCellHtml = item.admiteGrados ? `
+          <div style="display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
+            <button class="btn-point btn-des-minus" data-id="${item.id}" data-cat="${catKey}" ${gDes <= 0 ? `disabled title="Mínimo de adolescencia: ${gAdol} (no se puede bajar)"` : ''}>-</button>
+            <strong id="disp-grados-${item.id}" style="min-width: 22px; text-align: center;">${gradosHabilidad}</strong>
+            <button class="btn-point btn-des-plus" data-id="${item.id}" data-cat="${catKey}" ${alcanzaMax ? `disabled title="Límite máximo de ${maxRango} rangos alcanzado"` : ''}>+</button>
+          </div>
+          ${gAdol > 0 ? `<small style="display: block; font-size: 10px; color: #785834; margin-top: 2px;">(mín. ${gAdol})</small>` : ''}
+        ` : '<span class="small-text" style="color: #9ca3af;">xx</span>';
+
         tr.innerHTML = `
           <td><strong>${item.nombre}</strong>${maxRango !== undefined ? ` <small style="color: #6b7280; font-weight: normal;">(máx ${maxRango})</small>` : ''}</td>
           <td style="text-align: center;">${caracCellHtml}</td>
-          <td style="text-align: center;">${gAdol}</td>
-          <td style="text-align: center;">
-            ${item.admiteGrados ? `
-              <div style="display: inline-flex; align-items: center; gap: 4px;">
-                <button class="btn-point btn-des-minus" data-id="${item.id}" data-cat="${catKey}" ${gDes <= 0 ? 'disabled' : ''}>-</button>
-                <strong style="min-width: 18px; text-align: center;">${gDes}</strong>
-                <button class="btn-point btn-des-plus" data-id="${item.id}" data-cat="${catKey}" ${alcanzaMax ? 'disabled title="Límite máximo de ' + maxRango + ' rangos alcanzado"' : ''}>+</button>
-              </div>
-            ` : '<span class="small-text">xx</span>'}
-          </td>
+          <td style="text-align: center;">${gradosCellHtml}</td>
           <td style="text-align: center;">${gHist > 0 ? `+${gHist}` : '0'}</td>
           <td style="text-align: center;">${totalGradosHtml}</td>
           <td style="text-align: center;"><span id="disp-bgrado-${item.id}">+0</span></td>
@@ -2824,6 +2824,23 @@ document.addEventListener('DOMContentLoaded', () => {
         }
 
         if (dBTot) dBTot.textContent = `${total >= 0 ? '+' : ''}${total}`;
+
+        // Actualizar el valor del stepper integrado de grados (Adolescencia + Desarrollo)
+        const dGrados = document.getElementById(`disp-grados-${item.id}`);
+        if (dGrados) {
+          dGrados.textContent = item.admiteGrados ? (gAdol + gDes) : 'xx';
+        }
+
+        // Controlar estado del botón minus (no puede bajar del mínimo fijado por adolescencia)
+        const btnMinus = document.querySelector(`.btn-des-minus[data-id="${item.id}"]`);
+        if (btnMinus) {
+          btnMinus.disabled = gDes <= 0;
+          if (gDes <= 0 && gAdol > 0) {
+            btnMinus.title = `Mínimo fijado por adolescencia: ${gAdol} (no se puede bajar)`;
+          } else {
+            btnMinus.removeAttribute('title');
+          }
+        }
 
         // Controlar estado del botón plus si alcanzó el rango máximo
         if (maxRango !== undefined) {
