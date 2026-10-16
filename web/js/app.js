@@ -761,40 +761,216 @@ Cuerda de 15 m con garfio
   }
 
   // =========================================================================
-  // PASO 3: ELECCIÓN DE PROFESIÓN (BT-6)
+  // PASO 3: ELECCIÓN DE PROFESIÓN (BT-6) Y DOMINIO DE LA MAGIA (4.5)
   // =========================================================================
+  const REGLAS_MAGIA_PROFESION = {
+    "Mago": {
+      dominio_fijo: "Esencia",
+      carac_pp: "inteligencia",
+      carac_pp_abr: "INT",
+      carac_principal_nombre: "Inteligencia",
+      resumen_listas: "Listas propias de Mago (Niv. 1-10) y Abiertas de Esencia (Niv. 1-10)",
+      listas_propias_prof: "Mago",
+      propias_max_nivel: 10,
+      abiertas_dominio: "Esencia",
+      abiertas_max_nivel: 10,
+      permite_cambio_dominio: false,
+      explicacion: "Como <strong>Mago</strong>, tu dominio está fijado en la <strong>Esencia</strong> (basada en Inteligencia). Tienes abiertas todas tus listas propias de Mago y las listas abiertas de la Esencia (hasta nivel 10)."
+    },
+    "Animista": {
+      dominio_fijo: "Canalización",
+      carac_pp: "intuicion",
+      carac_pp_abr: "I",
+      carac_principal_nombre: "Intuición",
+      resumen_listas: "Listas propias de Animista (Niv. 1-10) y Abiertas de Canalización (Niv. 1-10)",
+      listas_propias_prof: "Animista",
+      propias_max_nivel: 10,
+      abiertas_dominio: "Canalización",
+      abiertas_max_nivel: 10,
+      permite_cambio_dominio: false,
+      explicacion: "Como <strong>Animista</strong>, tu dominio está fijado en la <strong>Canalización</strong> (basada en Intuición). Tienes abiertas todas tus listas propias de Animista y las listas abiertas de Canalización (hasta nivel 10)."
+    },
+    "Bardo": {
+      dominio_fijo: "Esencia",
+      carac_pp: "inteligencia",
+      carac_pp_abr: "INT",
+      carac_principal_nombre: "Presencia",
+      resumen_listas: "Listas propias de Bardo (Niv. 1-10) y Abiertas de Esencia hasta nivel 5",
+      listas_propias_prof: "Bardo",
+      propias_max_nivel: 10,
+      abiertas_dominio: "Esencia",
+      abiertas_max_nivel: 5,
+      permite_cambio_dominio: false,
+      explicacion: "Como <strong>Bardo</strong>, tu dominio está fijado en la <strong>Esencia</strong> (tus Puntos de Poder se calculan por Inteligencia, aunque tu Característica Principal sea Presencia). Tienes abiertas tus propias listas de Bardo y las listas abiertas de Esencia <strong>hasta nivel 5</strong>."
+    },
+    "Montaraz": {
+      dominio_fijo: "Canalización",
+      carac_pp: "intuicion",
+      carac_pp_abr: "I",
+      carac_principal_nombre: "Constitución",
+      resumen_listas: "Listas propias de Montaraz (Niv. 1-10) y Abiertas de Canalización hasta nivel 5",
+      listas_propias_prof: "Montaraz",
+      propias_max_nivel: 10,
+      abiertas_dominio: "Canalización",
+      abiertas_max_nivel: 5,
+      permite_cambio_dominio: false,
+      explicacion: "Como <strong>Montaraz</strong>, tu dominio está fijado en la <strong>Canalización</strong> (tus Puntos de Poder se calculan por Intuición, aunque tu Característica Principal sea Constitución). Tienes abiertas tus propias listas de Montaraz y las listas abiertas de Canalización <strong>hasta nivel 5</strong>."
+    },
+    "Guerrero": {
+      dominio_fijo: null,
+      carac_principal_nombre: "Fuerza",
+      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 3 (según dominio elegido, si tiene Puntos de Poder)",
+      listas_propias_prof: null,
+      propias_max_nivel: 0,
+      abiertas_max_nivel: 3,
+      permite_cambio_dominio: true,
+      explicacion: "Como <strong>Guerrero</strong>, puedes elegir libremente tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición). Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 3</strong>. Normalmente se elige una lista si el personaje dispone de Puntos de Poder para ello."
+    },
+    "Explorador": {
+      dominio_fijo: null,
+      carac_principal_nombre: "Agilidad",
+      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 3 (según dominio elegido, si tiene Puntos de Poder)",
+      listas_propias_prof: null,
+      propias_max_nivel: 0,
+      abiertas_max_nivel: 3,
+      permite_cambio_dominio: true,
+      explicacion: "Como <strong>Explorador</strong>, puedes elegir libremente tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición). Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 3</strong>. Normalmente se elige una lista si el personaje dispone de Puntos de Poder para ello."
+    }
+  };
+
   function initPaso3Profesion() {
     renderizarProfesiones();
+    actualizarDominioMagiaUI();
 
     document.querySelectorAll('input[name="dominio-magia"]').forEach(radio => {
       radio.addEventListener('change', e => {
         state.dominio_magia = e.target.value;
+        actualizarDominioMagiaUI();
+        renderizarProfesiones();
+        actualizarFormulaSortilegios();
+        poblarListasSortilegiosCheckboxes();
         recalcularTodo();
       });
     });
   }
 
+  function actualizarDominioMagiaUI() {
+    const regla = REGLAS_MAGIA_PROFESION[state.profesion] || REGLAS_MAGIA_PROFESION["Guerrero"];
+    const elBadge = document.getElementById('dominio-active-badge');
+    const elExp = document.getElementById('dominio-explicacion-prof');
+    const elPPBox = document.getElementById('dominio-pp-info-box');
+    const radCan = document.querySelector('input[name="dominio-magia"][value="Canalización"]');
+    const radEse = document.querySelector('input[name="dominio-magia"][value="Esencia"]');
+    const labelCan = document.getElementById('label-radio-canalizacion');
+    const labelEse = document.getElementById('label-radio-esencia');
+
+    if (regla.dominio_fijo) {
+      state.dominio_magia = regla.dominio_fijo;
+      if (radCan && radEse) {
+        radCan.checked = (state.dominio_magia === "Canalización");
+        radEse.checked = (state.dominio_magia === "Esencia");
+        radCan.disabled = (regla.dominio_fijo !== "Canalización");
+        radEse.disabled = (regla.dominio_fijo !== "Esencia");
+        if (labelCan) labelCan.classList.toggle('disabled', radCan.disabled);
+        if (labelEse) labelEse.classList.toggle('disabled', radEse.disabled);
+      }
+    } else {
+      if (radCan && radEse) {
+        radCan.disabled = false;
+        radEse.disabled = false;
+        radCan.checked = (state.dominio_magia === "Canalización");
+        radEse.checked = (state.dominio_magia === "Esencia");
+        if (labelCan) labelCan.classList.remove('disabled');
+        if (labelEse) labelEse.classList.remove('disabled');
+      }
+    }
+
+    if (elBadge) elBadge.textContent = state.dominio_magia;
+    if (elExp) elExp.innerHTML = regla.explicacion;
+
+    if (elPPBox) {
+      const caracPP = state.dominio_magia === "Esencia" ? "inteligencia" : "intuicion";
+      const caracPPAbr = state.dominio_magia === "Esencia" ? "INT" : "I";
+      const valCarac = (state.caracteristicas[caracPP] && state.caracteristicas[caracPP].valor) || 50;
+      const bt1 = REGLAS_MERP.obtenerBonoBT1(valCarac);
+      const pp = bt1.pp || 0;
+
+      if (pp > 0) {
+        elPPBox.innerHTML = `<strong>Puntos de Poder (PP):</strong> Tu valor en ${caracPPAbr} (${valCarac}) te otorga <strong>${pp} PP por nivel</strong> en ${state.dominio_magia}.`;
+      } else {
+        elPPBox.innerHTML = `<strong>Puntos de Poder (PP):</strong> Tu valor en ${caracPPAbr} (${valCarac}) es menor de 75, por lo que tienes <strong>0 PP por nivel</strong> (necesitas al menos 75 para disponer de Puntos de Poder naturales).`;
+      }
+    }
+  }
+
   function renderizarProfesiones() {
     const cont = document.getElementById('profesiones-cards-container');
+    const profs = REGLAS_MERP.profesiones || {};
+    const reglaActiva = REGLAS_MAGIA_PROFESION[state.profesion] || REGLAS_MAGIA_PROFESION["Guerrero"];
+    const cpKeyActiva = (profs[state.profesion] && profs[state.profesion].carac_principal) || "constitucion";
+    const cpAbrActiva = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[cpKeyActiva]) || "CON";
+
+    // Actualizar banner superior
+    const bName = document.getElementById('prof-banner-name');
+    const bDesc = document.getElementById('prof-banner-desc');
+    const bBadges = document.getElementById('prof-banner-badges');
+    if (bName) bName.textContent = state.profesion;
+    if (bDesc) {
+      bDesc.innerHTML = `<strong>CP:</strong> ${cpAbrActiva} (${reglaActiva.carac_principal_nombre}) • <strong>Dominio:</strong> ${state.dominio_magia} • <strong>Sortilegios:</strong> ${reglaActiva.resumen_listas}`;
+    }
+    if (bBadges) {
+      bBadges.innerHTML = `
+        <span class="prof-selected-badge">✓ SELECCIONADA</span>
+        <span class="badge-tag">CP: ${cpAbrActiva}</span>
+        <span class="badge-tag">Dominio: ${state.dominio_magia}</span>
+      `;
+    }
+
     if (!cont) return;
     cont.innerHTML = '';
-    const profs = REGLAS_MERP.profesiones || {};
 
     Object.entries(profs).forEach(([nombre, data]) => {
       const card = document.createElement('div');
-      card.className = `profesion-card ${nombre === state.profesion ? 'selected' : ''}`;
+      const isSelected = nombre === state.profesion;
+      card.className = `profesion-card ${isSelected ? 'selected' : ''}`;
       card.dataset.prof = nombre;
 
       const cpAbr = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[data.carac_principal]) || data.carac_principal;
-      const dominios = (data.dominio_magia || []).join(" o ");
+      const regla = REGLAS_MAGIA_PROFESION[nombre] || {};
+      const pd = data.puntos_desarrollo || {};
+      const domTexto = regla.permite_cambio_dominio ? 'Libre (Esencia o Canalización)' : regla.dominio_fijo;
 
       card.innerHTML = `
         <div class="prof-header">
-          <h4 class="prof-title">${nombre}</h4>
-          <span class="badge-tag">CP: ${cpAbr}</span>
+          <div>
+            <h3 class="prof-title">${nombre}</h3>
+            <span class="badge-tag" style="margin-top: 4px; font-size: 11px;">CP: <strong>${cpAbr}</strong> (${regla.carac_principal_nombre || cpAbr})</span>
+          </div>
+          ${isSelected ? '<span class="prof-selected-badge">✓ SELECCIONADA</span>' : '<span class="badge-tag" style="opacity: 0.7; font-size: 11px;">Clic para elegir</span>'}
         </div>
-        <p class="prof-dominio"><strong>Dominio:</strong> ${dominios}</p>
-        <p class="prof-bono"><strong>Bonificaciones por nivel:</strong> ${data.bonificaciones_nivel_texto || ''}</p>
+        
+        <div class="prof-meta-section">
+          <div class="prof-dominio">
+            <strong>Dominio:</strong> ${domTexto}
+          </div>
+          <div class="prof-magic-detail">
+            📜 <strong>Sortilegios:</strong> ${regla.resumen_listas || ''}
+          </div>
+          <p class="prof-bono">
+            <strong>Bonificaciones por nivel:</strong> ${data.bonificaciones_nivel_texto || ''}
+          </p>
+        </div>
+
+        <div class="prof-pd-pills" title="Puntos de desarrollo por nivel (Tabla CGT-4)">
+          <span class="pd-pill">MM: ${pd.mm||0}</span>
+          <span class="pd-pill">Armas: ${pd.armas||0}</span>
+          <span class="pd-pill">Gen: ${pd.generales||0}</span>
+          <span class="pd-pill">Subt: ${pd.subterfugio||0}</span>
+          <span class="pd-pill">Mág: ${pd.magicas||0}</span>
+          <span class="pd-pill">DF: ${pd.df||0}</span>
+          <span class="pd-pill">Id: ${pd.idiomas||0}</span>
+          <span class="pd-pill">Sort: ${pd.sortilegios||0}</span>
+        </div>
       `;
 
       card.addEventListener('click', () => {
@@ -810,11 +986,12 @@ Cuerda de 15 m con garfio
     state.datos_generales.profesion = nombreProf;
 
     const profData = (REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[nombreProf]) || {};
+    const reglaMagia = REGLAS_MAGIA_PROFESION[nombreProf] || REGLAS_MAGIA_PROFESION["Guerrero"];
 
-    if (profData.dominio_magia && profData.dominio_magia.length === 1) {
-      state.dominio_magia = profData.dominio_magia[0];
-      const rad = document.querySelector(`input[name="dominio-magia"][value="${state.dominio_magia}"]`);
-      if (rad) rad.checked = true;
+    if (reglaMagia.dominio_fijo) {
+      state.dominio_magia = reglaMagia.dominio_fijo;
+    } else {
+      if (!state.dominio_magia) state.dominio_magia = "Canalización";
     }
 
     if (profData.puntos_desarrollo) {
@@ -823,17 +1000,18 @@ Cuerda de 15 m con garfio
 
     state.bonificaciones_profesion = Object.assign({}, profData.bonificaciones_nivel || {});
 
-    document.querySelectorAll('.profesion-card').forEach(c => {
-      c.classList.toggle('selected', c.dataset.prof === nombreProf);
-    });
+    renderizarProfesiones();
+    actualizarDominioMagiaUI();
 
-    // Actualizar nombre de profesión en paneles informativos
     const elProfPaso78 = document.getElementById('disp-prof-paso78');
     if (elProfPaso78) elProfPaso78.textContent = nombreProf;
+    const elProfPD = document.getElementById('pd-profesion-badge');
+    if (elProfPD) elProfPD.textContent = nombreProf;
 
     renderizarResumenProfEspera();
     renderizarInputsCaracteristicas();
     actualizarFormulaSortilegios();
+    poblarListasSortilegiosCheckboxes();
     recalcularTodo();
   }
 
@@ -1592,32 +1770,123 @@ Cuerda de 15 m con garfio
     const cont = document.getElementById('spells-interactive-grid');
     if (!cont) return;
     cont.innerHTML = '';
-    const listas = REGLAS_MERP.listasSortilegios || [];
 
-    listas.forEach(nombre => {
+    const regla = REGLAS_MAGIA_PROFESION[state.profesion] || REGLAS_MAGIA_PROFESION["Guerrero"];
+    const dominioActivo = state.dominio_magia;
+
+    // Helper para crear checkbox de sortilegio
+    function crearItemSortilegio(nombre, badgeTexto, accesible = true) {
       const label = document.createElement('label');
-      label.className = 'spell-checkbox-item';
       const aprendida = state.listas_sortilegios.includes(nombre);
+      label.className = `spell-checkbox-item ${aprendida ? 'checked' : ''} ${accesible ? '' : 'disabled'}`;
 
       label.innerHTML = `
-        <input type="checkbox" class="check-spell-list" value="${nombre}" ${aprendida ? 'checked' : ''}>
-        <span>${nombre}</span>
+        <input type="checkbox" class="check-spell-list" value="${nombre}" ${aprendida ? 'checked' : ''} ${accesible ? '' : 'disabled'}>
+        <span style="font-weight: ${aprendida ? 'bold' : 'normal'};">${nombre}</span>
+        <span class="spell-level-badge">${badgeTexto}</span>
       `;
 
       const inp = label.querySelector('input');
-      if (inp) {
+      if (inp && accesible) {
         inp.addEventListener('change', e => {
           if (e.target.checked) {
             if (!state.listas_sortilegios.includes(nombre)) state.listas_sortilegios.push(nombre);
+            label.classList.add('checked');
           } else {
             state.listas_sortilegios = state.listas_sortilegios.filter(l => l !== nombre);
+            label.classList.remove('checked');
           }
           recalcularTodo();
         });
       }
 
-      cont.appendChild(label);
+      return label;
+    }
+
+    // Banner informativo superior
+    const bannerInfo = document.createElement('div');
+    bannerInfo.style.cssText = "margin-bottom: 12px; padding: 10px 14px; background: rgba(198, 156, 58, 0.12); border-left: 3px solid var(--c-gold); border-radius: 0 4px 4px 0; font-size: 13.5px; line-height: 1.45;";
+    bannerInfo.innerHTML = `
+      <strong>Acceso a Sortilegios para ${state.profesion} (${dominioActivo}):</strong><br>
+      ${regla.resumen_listas}.
+    `;
+    cont.appendChild(bannerInfo);
+
+    // 1. Listas Propias de la Profesión (Mago, Animista, Bardo, Montaraz)
+    if (regla.listas_propias_prof) {
+      let listasPropias = [];
+      if (regla.listas_propias_prof === "Mago") {
+        listasPropias = ["Ley de la tierra", "Ley del hielo", "Ley de la luz", "Ley del fuego", "Puente sublime", "Ley del agua", "Cambios vitales", "Ley del viento"];
+      } else if (regla.listas_propias_prof === "Animista") {
+        listasPropias = ["Dominio de las plantas", "Canalización directa", "Dominio de los animales", "Vías de los músculos y huesos", "Vías de la sangre", "Vías de los órganos", "Purificaciones", "Creaciones"];
+      } else if (regla.listas_propias_prof === "Bardo") {
+        listasPropias = ["Canciones de control", "Conocimiento de los objetos", "Sabiduría", "Control del sonido"];
+      } else if (regla.listas_propias_prof === "Montaraz") {
+        listasPropias = ["Dominio de las sendas", "Vías de movimiento", "Maneras de la naturaleza", "Vías de la naturaleza"];
+      }
+
+      const groupBox = document.createElement('div');
+      groupBox.className = 'spell-group-box';
+      groupBox.innerHTML = `
+        <div class="spell-group-header">
+          <span>⭐ Listas Propias de ${state.profesion}</span>
+          <span class="spell-level-badge" style="background:#fef3c7; color:#92400e; font-weight:bold;">Niv. 1 al ${regla.propias_max_nivel}</span>
+        </div>
+        <div class="spell-lists-grid"></div>
+      `;
+      const grid = groupBox.querySelector('.spell-lists-grid');
+      listasPropias.forEach(nombre => {
+        grid.appendChild(crearItemSortilegio(nombre, `Niv. 1-${regla.propias_max_nivel}`, true));
+      });
+      cont.appendChild(groupBox);
+    }
+
+    // 2. Listas Abiertas de su Dominio (Esencia o Canalización)
+    const maxNivelAbiertas = regla.abiertas_max_nivel;
+    const listasAbiertas = dominioActivo === "Esencia" ? [
+      "Enaltecimiento físico", "Mano de la Esencia", "Ilusiones", "Vías de apertura",
+      "Vías de los sortilegios", "Vías de la Esencia", "Dominio espiritual", "Percepciones de la Esencia"
+    ] : [
+      "Maestría en la detección", "Vías de la luz y del sonido", "Serenar espíritus", "Vías de la superficie",
+      "Protecciones", "Defensa de sortilegios", "Movimiento de la naturaleza", "Conocimiento de la naturaleza"
+    ];
+
+    const groupBoxAbiertas = document.createElement('div');
+    groupBoxAbiertas.className = 'spell-group-box';
+    groupBoxAbiertas.innerHTML = `
+      <div class="spell-group-header">
+        <span>✨ Listas Abiertas de ${dominioActivo}</span>
+        <span class="spell-level-badge" style="background:#dbeafe; color:#1e40af; font-weight:bold;">Hasta Niv. ${maxNivelAbiertas}</span>
+      </div>
+      <div class="spell-lists-grid"></div>
+    `;
+    const gridAbiertas = groupBoxAbiertas.querySelector('.spell-lists-grid');
+    listasAbiertas.forEach(nombre => {
+      gridAbiertas.appendChild(crearItemSortilegio(nombre, `Hasta Niv. ${maxNivelAbiertas}`, true));
     });
+    cont.appendChild(groupBoxAbiertas);
+
+    // 3. Acordeón / Bloque de otras listas de MERP (no accesibles para esta profesión)
+    const listasOtras = (REGLAS_MERP.listasSortilegios || []).filter(nombre => {
+      return !cont.querySelector(`input[value="${nombre}"]`);
+    });
+
+    if (listasOtras.length > 0) {
+      const details = document.createElement('details');
+      details.className = 'spell-group-box';
+      details.style.opacity = '0.75';
+      details.innerHTML = `
+        <summary style="cursor:pointer; font-weight:600; font-size:13.5px; color:#6b5a45;">
+          🔒 Ver otras listas de MERP no accesibles para ${state.profesion} (${listasOtras.length} listas)
+        </summary>
+        <div class="spell-lists-grid" style="margin-top: 10px;"></div>
+      `;
+      const gridOtras = details.querySelector('.spell-lists-grid');
+      listasOtras.forEach(nombre => {
+        gridOtras.appendChild(crearItemSortilegio(nombre, "No accesible", false));
+      });
+      cont.appendChild(details);
+    }
   }
 
   // =========================================================================

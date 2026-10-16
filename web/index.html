@@ -194,23 +194,37 @@
         <p>Elige tu profesión. Esto definirá tu Característica Principal (CP), tu Dominio de la Magia, tus bonificaciones por nivel (Paso 7) y tus puntos de desarrollo (Paso 8) que quedarán a la espera.</p>
       </div>
 
+      <!-- Banner de Profesión Activa -->
+      <div id="profesion-active-banner" class="active-selection-banner">
+        <div>
+          <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.8px; color: #7a6a58;">Profesión actualmente elegida:</span>
+          <h3 id="prof-banner-name" class="banner-title">Montaraz</h3>
+          <p id="prof-banner-desc" style="margin: 2px 0 0 0; font-size: 13.5px; color: #4a3928;"></p>
+        </div>
+        <div id="prof-banner-badges" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;"></div>
+      </div>
+
       <div class="profesiones-list" id="profesiones-cards-container">
         <!-- Tarjetas interactivas de las 6 profesiones oficiales -->
       </div>
 
-      <div class="vintage-card margin-top">
-        <h3 class="card-title">Dominio de la Magia (Sección 4.5)</h3>
-        <p>Los magos y bardos emplean la <strong>Esencia</strong> (basada en Inteligencia). Los montaraces y animistas emplean la <strong>Canalización</strong> (basada en Intuición). Los guerreros y exploradores pueden elegir libremente uno de los dos dominios.</p>
+      <div class="vintage-card margin-top" id="dominio-magia-card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+          <h3 class="card-title" style="margin: 0;">Dominio de la Magia y Acceso a Sortilegios (Sección 4.5)</h3>
+          <span id="dominio-active-badge" class="badge-tag" style="font-size: 13px; background: var(--c-gold); color: #1c1309; font-weight: bold;">Canalización</span>
+        </div>
+        <p id="dominio-explicacion-prof" style="font-size: 14px; margin-bottom: 12px; line-height: 1.5; color: #352518;"></p>
         <div class="dominio-radio-group">
-          <label class="radio-item">
+          <label class="radio-item" id="label-radio-canalizacion">
             <input type="radio" name="dominio-magia" value="Canalización" checked>
-            <span><strong>Canalización</strong> (Poder de la Naturaleza y los Valar — Característica: Intuición)</span>
+            <span id="text-radio-canalizacion"><strong>Canalización</strong> (Poder de la Naturaleza y los Valar — Característica: Intuición / I)</span>
           </label>
-          <label class="radio-item">
+          <label class="radio-item" id="label-radio-esencia">
             <input type="radio" name="dominio-magia" value="Esencia">
-            <span><strong>Esencia</strong> (Fuerzas místicas y arcanas — Característica: Inteligencia)</span>
+            <span id="text-radio-esencia"><strong>Esencia</strong> (Fuerzas místicas y arcanas — Característica: Inteligencia / INT)</span>
           </label>
         </div>
+        <div id="dominio-pp-info-box" style="margin-top: 10px; padding: 8px 12px; background: rgba(198, 156, 58, 0.12); border-left: 3px solid var(--c-gold); font-size: 13px; color: #3d2b17; border-radius: 0 4px 4px 0;"></div>
       </div>
 
       <div class="step-nav-footer">
@@ -813,8 +827,8 @@ Cuerda de 15 m con garfio
 
   </main>
 
-  <script src="js/reglas.js?v=20261016g"></script>
-  <script src="js/dados.js?v=20261016g"></script>
-  <script src="js/app.js?v=20261016g"></script>
+  <script src="js/reglas.js?v=20261016h"></script>
+  <script src="js/dados.js?v=20261016h"></script>
+  <script src="js/app.js?v=20261016h"></script>
 </body>
 </html>
