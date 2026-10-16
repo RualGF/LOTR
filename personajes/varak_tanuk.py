@@ -112,4 +112,6 @@ if __name__ == "__main__":
     print(f"PV: {varak_tanuk['combate']['puntos_vida']} | BD: {varak_tanuk['combate']['bonificacion_defensiva_bd']} | PP: {varak_tanuk['combate']['puntos_poder']}")
     print("Características:")
     for k, v in varak_tanuk["caracteristicas"].items():
-        print(f"  {k.upper()[:3]}: {v['total']} (Bono: {v['bono']:+d})")
+        val = v.get("total", v.get("valor", 0))
+        bono = v.get("bono", v.get("bono_total", 0))
+        print(f"  {k.upper()[:3]}: {val} (Bono: {bono:+d})")

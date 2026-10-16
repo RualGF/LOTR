@@ -228,19 +228,74 @@ Cuerda de 15 m con garfio
     const selectRaza = document.getElementById('select-raza');
     selectRaza.innerHTML = '';
 
-    const razasCgt5 = Object.keys(REGLAS_MERP.tablaCGT5 || {});
-    const listaRazas = razasCgt5.length > 0 ? razasCgt5 : [
-      "Dúnedain", "Humano", "Elfo Silvano", "Elfo Sindar", "Elfo Noldor",
-      "Medio elfo", "Enano", "Hobbit", "Umli", "Wose", "Medio orco",
-      "Orco", "Uruk-hai", "Medio troll", "Troll", "Olog-hai"
+    const grupos = [
+      {
+        label: "Elfos y Medio Elfos",
+        razas: [
+          { key: "Elfos Noldor", label: "Elfos Noldor (Altos Elfos)" },
+          { key: "Elfos Sindar", label: "Elfos Sindar (Elfos Grises)" },
+          { key: "Elfos Silvanos", label: "Elfos Silvanos (Elfos del Bosque)" },
+          { key: "Medio elfos", label: "Medio elfos" }
+        ]
+      },
+      {
+        label: "Dúnedain y Númenóreanos",
+        razas: [
+          { key: "Dúnedain", label: "Dúnedain (Hombres del Oeste)" },
+          { key: "Núm. Negros", label: "Númenóreanos Negros (Núm. Negros)" }
+        ]
+      },
+      {
+        label: "Culturas Humanas",
+        razas: [
+          { key: "Rohirrim", label: "Rohirrim (Jinetes de Rohan)" },
+          { key: "Beórnidas", label: "Beórnidas (Hombres oso del Anduin)" },
+          { key: "H. de los bosques", label: "Hombres de los bosques (H. de los bosques)" },
+          { key: "Dorwinrim", label: "Dorwinrim (Hombres del Mar de Rhûn)" },
+          { key: "Lossoth", label: "Lossoth (Hombres de las nieves)" },
+          { key: "Dunlendinos", label: "Dunlendinos (Pueblo de las colinas)" },
+          { key: "Hombres del Este", label: "Hombres del Este (Orientales)" },
+          { key: "Haradrim", label: "Haradrim (Hombres del Sur)" },
+          { key: "Corsarios", label: "Corsarios (Corsarios de Umbar)" },
+          { key: "Variags", label: "Variags (Jinetes de Khand)" },
+          { key: "Burgueses", label: "Burgueses (Hombres urbanos)" },
+          { key: "Campesinos", label: "Campesinos (Hombres rurales)" },
+          { key: "Humano", label: "Humano (Común / Genérico)" }
+        ]
+      },
+      {
+        label: "Enanos y Medianos",
+        razas: [
+          { key: "Enanos", label: "Enanos (Pueblo de Durin / Khazâd)" },
+          { key: "Hobbits", label: "Hobbits (Medianos de la Comarca)" },
+          { key: "Umli", label: "Umli (Medio enanos del norte)" },
+          { key: "Woses", label: "Woses (Hombres salvajes / Drúedain)" }
+        ]
+      },
+      {
+        label: "Pueblos Oscuros / PJs No Comunes",
+        razas: [
+          { key: "Orcos", label: "Orcos (Comunes)" },
+          { key: "Uruk-hai", label: "Uruk-hai (Grandes orcos)" },
+          { key: "Medio orcos", label: "Medio orcos" },
+          { key: "Trolls", label: "Trolls (Comunes)" },
+          { key: "Olog-hai", label: "Olog-hai (Grandes trolls)" },
+          { key: "Medio trolls", label: "Medio trolls" }
+        ]
+      }
     ];
 
-    listaRazas.forEach(r => {
-      const opt = document.createElement('option');
-      opt.value = r;
-      opt.textContent = r;
-      if (r === state.raza) opt.selected = true;
-      selectRaza.appendChild(opt);
+    grupos.forEach(g => {
+      const optGroup = document.createElement('optgroup');
+      optGroup.label = g.label;
+      g.razas.forEach(r => {
+        const opt = document.createElement('option');
+        opt.value = r.key;
+        opt.textContent = r.label;
+        if (r.key === state.raza) opt.selected = true;
+        optGroup.appendChild(opt);
+      });
+      selectRaza.appendChild(optGroup);
     });
 
     selectRaza.addEventListener('change', e => {
@@ -276,6 +331,19 @@ Cuerda de 15 m con garfio
       const banner = document.getElementById('cgt3-roll-display');
       banner.style.display = 'flex';
       document.getElementById('cgt3-roll-text').textContent = resTexto;
+
+      // Buscar si coincide directamente o mediante plural/singular con alguna opción
+      let matchedOpt = Array.from(selectRaza.options).find(o => o.value === razaElegida);
+      if (!matchedOpt) {
+        matchedOpt = Array.from(selectRaza.options).find(o => {
+          const v = o.value.toLowerCase();
+          const r = razaElegida.toLowerCase();
+          return v === r || v === r + 's' || r === v + 's' || v.includes(r) || r.includes(v);
+        });
+      }
+      if (matchedOpt) {
+        razaElegida = matchedOpt.value;
+      }
 
       selectRaza.value = razaElegida;
       aplicarRaza(razaElegida);
@@ -315,16 +383,16 @@ Cuerda de 15 m con garfio
     state.datos_generales.raza = nuevaRaza;
 
     const razaBt3Key = resolverClaveBt3(nuevaRaza);
-    const bt3Data = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaBt3Key]) || {
-      caracteristicas: { fuerza: 5, agilidad: 0, constitucion: 10, inteligencia: 0, intuicion: 0, presencia: 5 },
-      tr: { esencia: 0, canalizacion: 0, veneno: 5, enfermedad: 5 }
+    const bt3Data = (REGLAS_MERP.tablaBT3 && (REGLAS_MERP.tablaBT3[razaBt3Key] || REGLAS_MERP.tablaBT3[nuevaRaza])) || {
+      caracteristicas: { fuerza: 0, agilidad: 0, constitucion: 0, inteligencia: 0, intuicion: 0, presencia: 0 },
+      tr: { esencia: 0, canalizacion: 0, veneno: 0, enfermedad: 0 }
     };
 
     CARACS_KEYS.forEach(c => {
-      state.caracteristicas[c.key].mod_raza = bt3Data.caracteristicas[c.key] || 0;
+      state.caracteristicas[c.key].mod_raza = (bt3Data.caracteristicas && bt3Data.caracteristicas[c.key]) || 0;
     });
 
-    const cgt5Data = (REGLAS_MERP.tablaCGT5 && REGLAS_MERP.tablaCGT5[nuevaRaza]) || {};
+    const cgt5Data = (REGLAS_MERP.tablaCGT5 && (REGLAS_MERP.tablaCGT5[nuevaRaza] || REGLAS_MERP.tablaCGT5[razaBt3Key])) || {};
     state.prob_sortilegios_raza = cgt5Data.prob_sortilegios || 0;
     state.grados_idiomas_adolescencia = cgt5Data.grados_idiomas_adicionales || 0;
     state.puntos_historial_total = cgt5Data.puntos_historial || 3;
@@ -348,10 +416,75 @@ Cuerda de 15 m con garfio
   }
 
   function resolverClaveBt3(razaNombre) {
+    if (!razaNombre) return "Humano";
     if (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaNombre]) return razaNombre;
-    if (razaNombre === "Dúnedain" || razaNombre === "Núm. Negros") return "Dúnedain";
-    const humanos = ["Rohirrim", "Beórnidas", "H. de los bosques", "Dorwinrim", "Lossoth", "Campesinos", "Burgueses", "Dunlendinos", "Hombres del Este", "Haradrim", "Corsarios", "Variags"];
+
+    const MAPA_BT3 = {
+      "Elfos Noldor": "Elfo Noldor",
+      "Elfo Noldor": "Elfo Noldor",
+      "Elfos Sindar": "Elfo Sindar",
+      "Elfo Sindar": "Elfo Sindar",
+      "Elfos Silvanos": "Elfo Silvano",
+      "Elfo Silvano": "Elfo Silvano",
+      "Elfo silvano": "Elfo Silvano",
+      "Medio elfos": "Medio elfo",
+      "Medio elfo": "Medio elfo",
+      "Enanos": "Enano",
+      "Enano": "Enano",
+      "Hobbits": "Hobbit",
+      "Hobbit": "Hobbit",
+      "Umli": "Umli",
+      "Woses": "Wose",
+      "Wose": "Wose",
+      "Orcos": "Orco",
+      "Orco": "Orco",
+      "Medio orcos": "Medio orco",
+      "Medio orco": "Medio orco",
+      "Uruk-hai": "Uruk-hai",
+      "Trolls": "Troll",
+      "Troll": "Troll",
+      "Olog-hai": "Olog-hai",
+      "Medio trolls": "Medio troll",
+      "Medio troll": "Medio troll",
+      "Dúnedain": "Dúnedain",
+      "Dúnadan": "Dúnedain",
+      "Núm. Negros": "Dúnedain",
+      "Númenóreanos Negros": "Dúnedain",
+      "Númenóreano Negro": "Dúnedain",
+      "Humano": "Humano",
+      "Humanos": "Humano"
+    };
+
+    if (MAPA_BT3[razaNombre]) {
+      const target = MAPA_BT3[razaNombre];
+      if (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[target]) return target;
+    }
+
+    const humanos = [
+      "Rohirrim", "Rohîr", "Beórnidas", "Beórnida", "H. de los bosques", "Hombres de los bosques",
+      "Hombre de los bosques", "Dorwinrim", "Dorwinadan", "Lossoth", "Lossadan", "Dunlendinos",
+      "Dunlendino", "Hombres del Este", "Hombre del Este", "Haradrim", "Haradan", "Corsarios",
+      "Corsario", "Variags", "Variag", "Campesinos", "Campesino", "Burgueses", "Burgués"
+    ];
     if (humanos.includes(razaNombre)) return "Humano";
+
+    const lower = razaNombre.toLowerCase();
+    if (lower.includes("noldor")) return "Elfo Noldor";
+    if (lower.includes("sindar")) return "Elfo Sindar";
+    if (lower.includes("silvano")) return "Elfo Silvano";
+    if (lower.includes("medio elfo")) return "Medio elfo";
+    if (lower.includes("enano")) return "Enano";
+    if (lower.includes("hobbit")) return "Hobbit";
+    if (lower.includes("umli")) return "Umli";
+    if (lower.includes("wose")) return "Wose";
+    if (lower.includes("uruk")) return "Uruk-hai";
+    if (lower.includes("olog")) return "Olog-hai";
+    if (lower.includes("medio troll")) return "Medio troll";
+    if (lower.includes("troll")) return "Troll";
+    if (lower.includes("medio orco")) return "Medio orco";
+    if (lower.includes("orco")) return "Orco";
+    if (lower.includes("dúnedain") || lower.includes("dunedain") || lower.includes("núm") || lower.includes("numenor")) return "Dúnedain";
+
     return "Humano";
   }
 
