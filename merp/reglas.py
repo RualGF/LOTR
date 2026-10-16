@@ -1607,11 +1607,11 @@ HABILIDADES_RS1 = [
     {
         "categoria": "MOVIMIENTO Y MANIOBRA",
         "items": [
-            {"id": "sin_armadura", "nombre": "Sin armadura", "abr": "AGI", "carac": "agilidad", "max5": 1, "max2": 0, "sufijo": "MM", "esp1Fijo": 0, "nota": "máximo 1 grado", "admiteGrados": True},
-            {"id": "cuero", "nombre": "Cuero", "abr": "AGI", "carac": "agilidad", "max5": 2, "max2": 0, "sufijo": "MM", "esp1Fijo": -15, "nota": "máximo 2 grados", "admiteGrados": True},
-            {"id": "cuero_endurecido", "nombre": "Cuero endurecido", "abr": "AGI", "carac": "agilidad", "max5": 3, "max2": 0, "sufijo": "MM", "esp1Fijo": -30, "nota": "máximo 3 grados", "admiteGrados": True},
-            {"id": "cota_de_malla", "nombre": "Cota de malla", "abr": "FUE", "carac": "fuerza", "max5": 4, "max2": 0, "sufijo": "MM", "esp1Fijo": -45, "nota": "máximo 4 grados", "admiteGrados": True},
-            {"id": "coraza", "nombre": "Coraza", "abr": "FUE", "carac": "fuerza", "max5": 5, "max2": 0, "sufijo": "MM", "esp1Fijo": -60, "nota": "máximo 5 grados", "admiteGrados": True},
+            {"id": "sin_armadura", "nombre": "Sin armadura", "abr": "AGI", "carac": "agilidad", "max5": 2, "max2": 0, "sufijo": "MM", "esp1Fijo": 0, "nota": "máximo 2 rangos", "rangoMaximo": 2, "admiteGrados": True},
+            {"id": "cuero", "nombre": "Cuero", "abr": "AGI", "carac": "agilidad", "max5": 3, "max2": 0, "sufijo": "MM", "esp1Fijo": -15, "nota": "máximo 3 rangos", "rangoMaximo": 3, "admiteGrados": True},
+            {"id": "cuero_endurecido", "nombre": "Cuero endurecido", "abr": "AGI", "carac": "agilidad", "max5": 5, "max2": 0, "sufijo": "MM", "esp1Fijo": -30, "nota": "máximo 5 rangos", "rangoMaximo": 5, "admiteGrados": True},
+            {"id": "cota_de_malla", "nombre": "Cota de malla", "abr": "FUE", "carac": "fuerza", "max5": 7, "max2": 0, "sufijo": "MM", "esp1Fijo": -45, "nota": "máximo 7 rangos", "rangoMaximo": 7, "admiteGrados": True},
+            {"id": "coraza", "nombre": "Coraza", "abr": "FUE", "carac": "fuerza", "max5": 9, "max2": 0, "sufijo": "MM", "esp1Fijo": -60, "nota": "máximo 9 rangos", "rangoMaximo": 9, "admiteGrados": True},
         ],
     },
     {

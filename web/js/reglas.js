@@ -136,5 +136,24 @@ const REGLAS_MERP = {
 
   obtenerPenalizacionCarga(pesoPersonaje, pesoEquipo) {
     return this.obtenerPenalizacionCargaBT5(pesoPersonaje, pesoEquipo);
+  },
+
+  // Límites máximos absolutos de rangos (Adolescencia + Profesión + Historial)
+  limitesRangosMaximos: {
+    sin_armadura: 2,
+    cuero: 3,
+    cuero_endurecido: 5,
+    cota_de_malla: 7,
+    coraza: 9
+  },
+
+  obtenerLimiteRango(itemOrId) {
+    if (!itemOrId) return undefined;
+    if (typeof itemOrId === 'object') {
+      if (itemOrId.rangoMaximo !== undefined) return itemOrId.rangoMaximo;
+      if (itemOrId.id && this.limitesRangosMaximos[itemOrId.id] !== undefined) return this.limitesRangosMaximos[itemOrId.id];
+      return undefined;
+    }
+    return this.limitesRangosMaximos[itemOrId];
   }
 };

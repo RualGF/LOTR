@@ -2179,6 +2179,32 @@ document.addEventListener('DOMContentLoaded', () => {
     renderizarHabilidadesInteractivas();
   }
 
+  const LIMITES_RANGOS_MAXIMOS = {
+    sin_armadura: 2,
+    cuero: 3,
+    cuero_endurecido: 5,
+    cota_de_malla: 7,
+    coraza: 9
+  };
+
+  function obtenerLimiteRango(itemOrId) {
+    if (!itemOrId) return undefined;
+    if (typeof itemOrId === 'object') {
+      if (itemOrId.rangoMaximo !== undefined) return itemOrId.rangoMaximo;
+      if (itemOrId.id && LIMITES_RANGOS_MAXIMOS[itemOrId.id] !== undefined) return LIMITES_RANGOS_MAXIMOS[itemOrId.id];
+      return undefined;
+    }
+    return LIMITES_RANGOS_MAXIMOS[itemOrId];
+  }
+
+  function obtenerNombreHabilidad(id) {
+    for (const cat of (REGLAS_MERP.habilidadesRS1 || [])) {
+      const it = (cat.items || []).find(x => x.id === id);
+      if (it) return it.nombre;
+    }
+    return formatearNombreHab(id);
+  }
+
   function renderizarHabilidadesInteractivas() {
     const cont = document.getElementById('skills-interactive-container');
     if (!cont) return;
@@ -2207,13 +2233,15 @@ document.addEventListener('DOMContentLoaded', () => {
           <thead>
             <tr>
               <th>Habilidad</th>
-              <th style="width: 85px; text-align: center;">Bono Carac.</th>
-              <th style="width: 80px; text-align: center;">Adolescencia</th>
-              <th style="width: 100px; text-align: center;">Desarrollo</th>
-              <th style="width: 80px; text-align: center;">Historial</th>
-              <th style="width: 80px; text-align: center;">Total Grados</th>
-              <th style="width: 80px; text-align: center;">Bono Grado</th>
-              <th style="width: 80px; text-align: center;">Bono Total</th>
+              <th style="width: 85px; text-align: center;" title="Bono total de la característica asociada (Normal + Raza + Historial)">Bono Carac.</th>
+              <th style="width: 75px; text-align: center;" title="Grados asignados en la adolescencia (CGT-5)">Adolescencia</th>
+              <th style="width: 95px; text-align: center;" title="Grados adquiridos con puntos de desarrollo">Desarrollo</th>
+              <th style="width: 65px; text-align: center;" title="Grados adicionales por opciones de historial">Historial</th>
+              <th style="width: 85px; text-align: center;" title="Total de grados (Adolescencia + Desarrollo + Historial)">Total Grados</th>
+              <th style="width: 75px; text-align: center;" title="Bono por grados según la tabla de bonificación (BT-4)">Bono Grado</th>
+              <th style="width: 75px; text-align: center;" title="Penalización fija por armadura o especial 1 (reflejado en ESP. 1 de RS-1)">Penal. / Esp.</th>
+              <th style="width: 75px; text-align: center;" title="Bonificación por nivel de profesión según tabla BT-6 y equipo (reflejado en ESP. 2 de RS-1)">Bono Prof.</th>
+              <th style="width: 80px; text-align: center;" title="Bono final total = Bono Carac. + Bono Grado + Penal./Esp. + Bono Prof.">Bono Total</th>
             </tr>
           </thead>
           <tbody id="tbody-cat-${catKey}"></tbody>
@@ -2229,6 +2257,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const gDes = state.grados_desarrollo[item.id] || 0;
         const gHist = state.historial_grados_primaria[item.id] || 0;
         const gTot = gAdol + gDes + gHist;
+
+        const maxRango = obtenerLimiteRango(item);
+        const alcanzaMax = maxRango !== undefined && gTot >= maxRango;
 
         const caracKey = item.carac;
         const stat = caracKey ? state.caracteristicas[caracKey] : null;
@@ -2258,8 +2289,13 @@ document.addEventListener('DOMContentLoaded', () => {
           caracCellHtml = `<span class="small-text" style="color: #9ca3af;">—</span>`;
         }
 
+        let totalGradosHtml = `<strong id="disp-gtot-${item.id}">${item.admiteGrados ? gTot : 'xx'}</strong>`;
+        if (item.admiteGrados && maxRango !== undefined) {
+          totalGradosHtml = `<strong id="disp-gtot-${item.id}" ${alcanzaMax ? 'style="color: #b91c1c;"' : ''}>${gTot} / ${maxRango}</strong>`;
+        }
+
         tr.innerHTML = `
-          <td><strong>${item.nombre}</strong></td>
+          <td><strong>${item.nombre}</strong>${maxRango !== undefined ? ` <small style="color: #6b7280; font-weight: normal;">(máx ${maxRango})</small>` : ''}</td>
           <td style="text-align: center;">${caracCellHtml}</td>
           <td style="text-align: center;">${gAdol}</td>
           <td style="text-align: center;">
@@ -2267,13 +2303,15 @@ document.addEventListener('DOMContentLoaded', () => {
               <div style="display: inline-flex; align-items: center; gap: 4px;">
                 <button class="btn-point btn-des-minus" data-id="${item.id}" data-cat="${catKey}" ${gDes <= 0 ? 'disabled' : ''}>-</button>
                 <strong style="min-width: 18px; text-align: center;">${gDes}</strong>
-                <button class="btn-point btn-des-plus" data-id="${item.id}" data-cat="${catKey}">+</button>
+                <button class="btn-point btn-des-plus" data-id="${item.id}" data-cat="${catKey}" ${alcanzaMax ? 'disabled title="Límite máximo de ' + maxRango + ' rangos alcanzado"' : ''}>+</button>
               </div>
             ` : '<span class="small-text">xx</span>'}
           </td>
           <td style="text-align: center;">${gHist > 0 ? `+${gHist}` : '0'}</td>
-          <td style="text-align: center;"><strong id="disp-gtot-${item.id}">${gTot}</strong></td>
+          <td style="text-align: center;">${totalGradosHtml}</td>
           <td style="text-align: center;"><span id="disp-bgrado-${item.id}">+0</span></td>
+          <td style="text-align: center;"><span id="disp-pesp-${item.id}">—</span></td>
+          <td style="text-align: center;"><span id="disp-bprof-${item.id}">—</span></td>
           <td style="text-align: center;"><strong id="disp-btot-${item.id}" class="calc-highlight">+0</strong></td>
         `;
 
@@ -2296,10 +2334,25 @@ document.addEventListener('DOMContentLoaded', () => {
         asignarPuntoDesarrollo(hId, catKey, -1);
       });
     });
+
+    actualizarTotalesHabilidades();
   }
 
   function asignarPuntoDesarrollo(habId, catKey, delta) {
     if (delta > 0) {
+      // 1. Validar restricción estricta de rangos máximos (Adolescencia + Profesión + Historial)
+      const maxRango = obtenerLimiteRango(habId);
+      if (maxRango !== undefined) {
+        const gAdol = state.grados_adolescencia[habId] || 0;
+        const gDes = state.grados_desarrollo[habId] || 0;
+        const gHist = state.historial_grados_primaria[habId] || 0;
+        const gTot = gAdol + gDes + gHist;
+        if (gTot >= maxRango) {
+          alert(`La habilidad "${obtenerNombreHabilidad(habId)}" no puede superar el límite máximo de ${maxRango} rangos (actualmente tiene ${gTot} sumando adolescencia, desarrollo e historial).`);
+          return;
+        }
+      }
+
       if (habId === "percepcion") {
         // Regla especial de CGT-4: Percepción puede gastar de cualquier categoría
         const catsDisponibles = ["mm", "armas", "generales", "subterfugio", "magicas", "df"];
@@ -2700,6 +2753,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function actualizarTotalesHabilidades() {
     (REGLAS_MERP.habilidadesRS1 || []).forEach(cat => {
+      const catKey = mapearCategoriaKey(cat.categoria);
+      const bProf = state.bonificaciones_profesion || {};
+      const nivel = Math.max(1, (state.datos_generales && state.datos_generales.nivel) || 1);
+
       cat.items.forEach(item => {
         const gAdol = state.grados_adolescencia[item.id] || 0;
         const gDes = state.grados_desarrollo[item.id] || 0;
@@ -2710,15 +2767,13 @@ document.addEventListener('DOMContentLoaded', () => {
         const caracKey = item.carac;
         const bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
 
-        let esp1 = item.esp1Fijo !== null ? item.esp1Fijo : 0;
+        let esp1 = item.esp1Fijo !== null && item.esp1Fijo !== undefined ? item.esp1Fijo : 0;
         let esp2 = 0;
 
-        const bProf = state.bonificaciones_profesion || {};
-        const catKey = mapearCategoriaKey(cat.categoria);
-        if (bProf[item.id]) esp2 += bProf[item.id];
-        else if (bProf[catKey]) esp2 += bProf[catKey];
+        if (bProf[item.id]) esp2 += bProf[item.id] * nivel;
+        else if (bProf[catKey]) esp2 += bProf[catKey] * nivel;
 
-        if (state.bonos_objeto[item.id]) esp2 += state.bonos_objeto[item.id];
+        if (state.bonos_objeto && state.bonos_objeto[item.id]) esp2 += state.bonos_objeto[item.id];
 
         if (item.id === "percepcion" && state.equipo_protector.yelmo) esp2 -= 5;
         if (catKey === "armas" && state.equipo_protector.brazales) esp2 -= 5;
@@ -2729,13 +2784,59 @@ document.addEventListener('DOMContentLoaded', () => {
           total = state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0);
         }
 
+        const maxRango = obtenerLimiteRango(item);
+        const alcanzaMax = maxRango !== undefined && gTot >= maxRango;
+
         const dTotG = document.getElementById(`disp-gtot-${item.id}`);
         const dBG = document.getElementById(`disp-bgrado-${item.id}`);
+        const dPesp = document.getElementById(`disp-pesp-${item.id}`);
+        const dBprof = document.getElementById(`disp-bprof-${item.id}`);
         const dBTot = document.getElementById(`disp-btot-${item.id}`);
 
-        if (dTotG) dTotG.textContent = item.admiteGrados ? gTot : 'xx';
+        if (dTotG) {
+          if (!item.admiteGrados) {
+            dTotG.textContent = 'xx';
+          } else if (maxRango !== undefined) {
+            dTotG.textContent = `${gTot} / ${maxRango}`;
+            dTotG.style.color = alcanzaMax ? '#b91c1c' : '';
+          } else {
+            dTotG.textContent = gTot;
+            dTotG.style.color = '';
+          }
+        }
+
         if (dBG) dBG.textContent = item.admiteGrados ? `${bonoGrado >= 0 ? '+' : ''}${bonoGrado}` : 'xx';
+
+        if (dPesp) {
+          if (esp1 !== 0) {
+            dPesp.innerHTML = `<span style="color: ${esp1 < 0 ? '#b91c1c' : '#15803d'}; font-weight: 600;">${esp1 >= 0 ? '+' : ''}${esp1}</span>`;
+          } else {
+            dPesp.innerHTML = `<span style="color: #9ca3af;">—</span>`;
+          }
+        }
+
+        if (dBprof) {
+          if (esp2 !== 0) {
+            dBprof.innerHTML = `<span style="color: ${esp2 > 0 ? '#15803d' : '#b91c1c'}; font-weight: 600;">${esp2 >= 0 ? '+' : ''}${esp2}</span>`;
+          } else {
+            dBprof.innerHTML = `<span style="color: #9ca3af;">—</span>`;
+          }
+        }
+
         if (dBTot) dBTot.textContent = `${total >= 0 ? '+' : ''}${total}`;
+
+        // Controlar estado del botón plus si alcanzó el rango máximo
+        if (maxRango !== undefined) {
+          const btnPlus = document.querySelector(`.btn-des-plus[data-id="${item.id}"]`);
+          if (btnPlus) {
+            btnPlus.disabled = alcanzaMax;
+            if (alcanzaMax) {
+              btnPlus.title = `Límite máximo de ${maxRango} rangos alcanzado`;
+            } else {
+              btnPlus.removeAttribute('title');
+            }
+          }
+        }
 
         const badgeEl = document.getElementById(`disp-carac-badge-${item.id}`);
         if (badgeEl && caracKey && state.caracteristicas[caracKey]) {
@@ -2862,6 +2963,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const catKey = mapearCategoriaKey(cat.categoria);
       const bProf = state.bonificaciones_profesion || {};
+      const nivel = Math.max(1, (state.datos_generales && state.datos_generales.nivel) || 1);
 
       cat.items.forEach(item => {
         const gAdol = state.grados_adolescencia[item.id] || 0;
@@ -2876,8 +2978,8 @@ document.addEventListener('DOMContentLoaded', () => {
         let esp1 = item.esp1Fijo !== null ? item.esp1Fijo : 0;
         let esp2 = 0;
 
-        if (bProf[item.id]) esp2 += bProf[item.id];
-        else if (bProf[catKey]) esp2 += bProf[catKey];
+        if (bProf[item.id]) esp2 += bProf[item.id] * nivel;
+        else if (bProf[catKey]) esp2 += bProf[catKey] * nivel;
 
         if (state.bonos_objeto[item.id]) esp2 += state.bonos_objeto[item.id];
         if (item.id === "percepcion" && state.equipo_protector.yelmo) esp2 -= 5;
