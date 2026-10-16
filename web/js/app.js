@@ -391,10 +391,11 @@ document.addEventListener('DOMContentLoaded', () => {
       state.caracteristicas[c.key].mod_raza = (bt3Data.caracteristicas && bt3Data.caracteristicas[c.key]) || 0;
     });
 
-    const cgt5Data = (REGLAS_MERP.tablaCGT5 && (REGLAS_MERP.tablaCGT5[nuevaRaza] || REGLAS_MERP.tablaCGT5[razaBt3Key])) || {};
-    state.prob_sortilegios_raza = cgt5Data.prob_sortilegios || 0;
-    state.grados_idiomas_adolescencia = cgt5Data.grados_idiomas_adicionales || 0;
-    state.puntos_historial_total = cgt5Data.puntos_historial || 3;
+    const razaCgt5Key = resolverClaveCgt5(nuevaRaza);
+    const cgt5Data = (REGLAS_MERP.tablaCGT5 && (REGLAS_MERP.tablaCGT5[razaCgt5Key] || REGLAS_MERP.tablaCGT5[nuevaRaza])) || {};
+    state.prob_sortilegios_raza = cgt5Data.prob_sortilegios !== undefined ? cgt5Data.prob_sortilegios : 0;
+    state.grados_idiomas_adolescencia = cgt5Data.grados_idiomas_adicionales !== undefined ? cgt5Data.grados_idiomas_adicionales : 0;
+    state.puntos_historial_total = cgt5Data.puntos_historial !== undefined ? cgt5Data.puntos_historial : 3;
 
     state.grados_adolescencia = {};
     if (cgt5Data.mm) Object.assign(state.grados_adolescencia, cgt5Data.mm);
@@ -411,6 +412,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     renderizarSpecsRaza();
     renderizarResumenAdolescencia();
+    actualizarFormulaSortilegios();
     recalcularTodo();
   }
 
@@ -489,6 +491,55 @@ document.addEventListener('DOMContentLoaded', () => {
     if (lower.includes("dúnedain") || lower.includes("dunedain")) return "Dúnedain";
 
     return "Humano";
+  }
+
+  function normalizarNombreRaza(raza) {
+    if (!raza) return "Campesinos";
+    const r = raza.trim();
+    const MAPA = {
+      "Núm. Negros": "Númenóreanos Negros",
+      "Númenóreano Negro": "Númenóreanos Negros",
+      "Núm. negros": "Númenóreanos Negros",
+      "H. de los bosques": "Hombres de los bosques",
+      "Hombre de los bosques": "Hombres de los bosques",
+      "Rohîr": "Rohirrim",
+      "Beórnida": "Beórnidas",
+      "Dorwinadan": "Dorwinrim",
+      "Lossadan": "Lossoth",
+      "Dunlendino": "Dunlendinos",
+      "Hombre del Este": "Hombres del Este",
+      "Haradan": "Haradrim",
+      "Corsario": "Corsarios",
+      "Variag": "Variags",
+      "Campesino": "Campesinos",
+      "Burgués": "Burgueses",
+      "Dúnadan": "Dúnedain",
+      "Elfo Noldor": "Elfos Noldor",
+      "Elfo Sindar": "Elfos Sindar",
+      "Elfo Silvano": "Elfos Silvanos",
+      "Medio elfo": "Medio elfos",
+      "Enano": "Enanos",
+      "Hobbit": "Hobbits",
+      "Wose": "Woses",
+      "Orco": "Orcos",
+      "Medio orco": "Medio orcos",
+      "Troll": "Trolls",
+      "Medio troll": "Medio trolls"
+    };
+    return MAPA[r] || r;
+  }
+
+  function resolverClaveCgt5(razaNombre) {
+    if (!razaNombre) return "Campesinos";
+    if (REGLAS_MERP.tablaCGT5 && REGLAS_MERP.tablaCGT5[razaNombre]) return razaNombre;
+    const norm = normalizarNombreRaza(razaNombre);
+    if (REGLAS_MERP.tablaCGT5 && REGLAS_MERP.tablaCGT5[norm]) return norm;
+    if (REGLAS_MERP.tablaCGT5) {
+      const low = razaNombre.toLowerCase();
+      const match = Object.keys(REGLAS_MERP.tablaCGT5).find(k => k.toLowerCase() === low || k.toLowerCase().includes(low) || low.includes(k.toLowerCase()));
+      if (match) return match;
+    }
+    return "Campesinos";
   }
 
   function renderizarSpecsRaza() {
@@ -1070,19 +1121,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('input-ap-val').addEventListener('input', e => {
-      let val = parseInt(e.target.value, 10);
-      if (isNaN(val)) return;
-      if (val > 100) { val = 100; e.target.value = 100; }
-      else if (val < 1) { val = 1; }
-      state.caracteristicas.apariencia.valor = val;
-      recalcularTodo();
-    });
-
-    document.getElementById('input-ap-val').addEventListener('change', e => {
-      let val = parseInt(e.target.value, 10);
-      if (isNaN(val) || val < 1) { val = 1; e.target.value = 1; }
-      else if (val > 100) { val = 100; e.target.value = 100; }
-      state.caracteristicas.apariencia.valor = val;
+      state.caracteristicas.apariencia.valor = parseInt(e.target.value, 10) || 0;
       recalcularTodo();
     });
 
@@ -1776,23 +1815,54 @@ document.addEventListener('DOMContentLoaded', () => {
   function cargarIdiomasNativos(raza) {
     const st1 = REGLAS_MERP.tablaST1 || {};
     const nuevosIdiomas = [];
-    const razaLower = raza.toLowerCase();
+    const razaNorm = normalizarNombreRaza(raza);
+    const razaData = (REGLAS_MERP.razas && (REGLAS_MERP.razas[raza] || REGLAS_MERP.razas[razaNorm])) || {};
+    const inits = razaData.idiomas_inicio || razaData.idiomas;
 
-    Object.entries(st1).forEach(([nombreId, data]) => {
-      const hablante = (data.hablantes || []).find(h => {
-        const hRaza = h.raza.toLowerCase();
-        return razaLower.includes(hRaza) || hRaza.includes(razaLower);
-      });
+    if (inits && Object.keys(inits).length > 0) {
+      const normLower = razaNorm.toLowerCase();
+      Object.entries(inits).forEach(([idShort, grado]) => {
+        let st1Key = Object.keys(st1).find(k => k.toLowerCase() === idShort.toLowerCase() || k.toLowerCase().startsWith(idShort.toLowerCase()));
+        if (!st1Key) st1Key = idShort;
 
-      if (hablante) {
+        let materna = false;
+        const habs = (st1[st1Key] && st1[st1Key].hablantes) || [];
+        for (const h of habs) {
+          const hr = (h.raza || '').toLowerCase();
+          if (normLower === hr || hr.includes(normLower) || normLower.includes(hr)) {
+            materna = !!h.materna;
+            break;
+          }
+        }
+        if (!materna && grado === 5 && (Object.keys(inits).length === 1 || idShort.toLowerCase() !== 'oestron')) {
+          materna = true;
+        }
+
         nuevosIdiomas.push({
-          nombre: nombreId,
-          grado: hablante.grado,
-          min_grado: hablante.grado, // BLOQUEADO AL MÍNIMO
-          materna: hablante.materna
+          nombre: st1Key,
+          grado: grado,
+          min_grado: grado,
+          materna: materna
         });
-      }
-    });
+      });
+    } else {
+      const razaLower = razaNorm.toLowerCase();
+      Object.entries(st1).forEach(([nombreId, data]) => {
+        const hablante = (data.hablantes || []).find(h => {
+          const hRaza = (h.raza || '').toLowerCase();
+          return razaLower === hRaza || (razaLower.length > 4 && hRaza.includes(razaLower)) || (hRaza.length > 4 && razaLower.includes(hRaza));
+        });
+
+        if (hablante) {
+          nuevosIdiomas.push({
+            nombre: nombreId,
+            grado: hablante.grado,
+            min_grado: hablante.grado,
+            materna: hablante.materna
+          });
+        }
+      });
+    }
 
     if (nuevosIdiomas.length === 0) {
       nuevosIdiomas.push({ nombre: "Oestron (lengua común)", grado: 5, min_grado: 5, materna: true });
@@ -2622,7 +2692,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elBdEsc) elBdEsc.textContent = `${bonoEscudo >= 0 ? '+' : ''}${bonoEscudo}`;
     if (elBdTot) elBdTot.textContent = `${bdFinal >= 0 ? '+' : ''}${bdFinal}`;
 
-    // 6. Actualizar Habilidades interactivas y RS-1
+    // 6. Actualizar Habilidades interactivas, Sortilegios y RS-1
+    actualizarFormulaSortilegios();
     actualizarTotalesHabilidades();
     renderizarHojaRS1();
   }
