@@ -1,0 +1,20 @@
+# Entornos virtuales
+.venv/
+env/
+venv/
+ENV/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.pytest_cache/
+
+# IDE y sistema
+.DS_Store
+.idea/
+.vscode/
+
+# Manuales y archivos pesados
+*.pdf

@@ -1,0 +1,2076 @@
+/**
+ * APLICACIÓN GENERADOR DE PERSONAJES Y HOJA OFICIAL RS-1 (MERP)
+ * Basada EXCLUSIVAMENTE en el Libro de Reglas del Señor de los Anillos (Joc Internacional 1ª Edición).
+ * 
+ * Flujo Oficial de 12 Pasos:
+ * 1. Elegir la raza o tirar en tabla CGT-3 (Pág. 30).
+ * 2. Tirar características (6d100 descartando < 20).
+ * 3. Elegir profesión (BT-6).
+ * 4. Asignar tiradas y/o el 90 de profesión en Característica Principal (CP).
+ * 5. Asignar valores y bonificaciones de características según BT-1 y BT-3.
+ * 6. Asignar grados de adolescencia fijos por raza (CGT-5). Guardar contadores para sortilegios, idiomas e historial.
+ * 7. Asignar bonificaciones fijas por nivel de la profesión (BT-6).
+ * 8. Asignar puntos de desarrollo por profesión (CGT-4) a la espera de ser asignados.
+ * 9. Opciones de historial (CGT-2): elegir o tirar (primarias, secundarias sección 2.33, caracs, idiomas, capacidades, objetos, monedas).
+ * 10. Pestaña dedicada para idiomas (ST-1): idiomas nativos bloqueados al mínimo, ampliación con puntos guardados, fluidez CGT-1.
+ * 11. Lista de sortilegios: probabilidad = % Raza (CGT-5) + Grados profesión * 20% (CGT-4). Directa si 100%, tirada si < 100%.
+ * 12. Asignación final de puntos de desarrollo por categoría con Percepción comodín.
+ */
+
+document.addEventListener('DOMContentLoaded', () => {
+
+  // =========================================================================
+  // ESTADO GLOBAL DEL PERSONAJE
+  // =========================================================================
+  const state = {
+    datos_generales: {
+      nombre: "Varak Tanuk",
+      raza: "Dúnedain",
+      profesion: "Montaraz",
+      nivel: 1,
+      puntos_experiencia: 10000,
+      estatura: "1,90 m",
+      peso: "110 kg",
+      pelo: "Negro",
+      ojos: "Grises",
+      actitud: "Severa",
+      especial: "Muy observador (+10 a Percepción y Rastrear)"
+    },
+    raza: "Dúnedain",
+    profesion: "Montaraz",
+    dominio_magia: "Canalización",
+
+    // Paso 2: Características y Tiradas
+    tiradas_disponibles: [98, 91, 28, 44, 85, 63],
+    caracteristicas: {
+      fuerza: { valor: 98, bono_normal: 20, mod_raza: 5, bono_total: 25 },
+      agilidad: { valor: 91, bono_normal: 10, mod_raza: 0, bono_total: 10 },
+      constitucion: { valor: 90, bono_normal: 10, mod_raza: 10, bono_total: 20, cp_sustituido_90: true },
+      inteligencia: { valor: 44, bono_normal: 0, mod_raza: 0, bono_total: 0 },
+      intuicion: { valor: 85, bono_normal: 5, mod_raza: 0, bono_total: 5 },
+      presencia: { valor: 63, bono_normal: 0, mod_raza: 5, bono_total: 5 },
+      apariencia: { valor: 77, bono_presencia: 5, total: 82 }
+    },
+
+    // Paso 6: Grados de adolescencia fijos (CGT-5)
+    grados_adolescencia: {},
+    prob_sortilegios_raza: 10,
+    grados_idiomas_adolescencia: 6,
+    puntos_historial_total: 3,
+
+    // Paso 7: Bonificaciones por profesión (BT-6)
+    bonificaciones_profesion: {},
+
+    // Paso 8 & 12: Puntos de desarrollo por profesión (CGT-4)
+    puntos_desarrollo_profesion: { mm: 2, armas: 3, generales: 4, subterfugio: 2, magicas: 0, df: 2, idiomas: 1, sortilegios: 1 },
+    puntos_desarrollo_gastados: { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, comodin_idioma: 0, percepcion_origen: {} },
+    grados_desarrollo: {},
+
+    // Paso 9: Opciones de historial (CGT-2)
+    elecciones_historial: [],
+    historial_grados_primaria: {},
+    habilidades_secundarias: [
+      { id: "conocimiento_cuevas", nombre: "Conocimiento de las cuevas", carac: "inteligencia", abr: "INT", grados: 5, obj: 0, esp: 0 }
+    ],
+    historial_bonos_carac: { fuerza: 0, agilidad: 0, constitucion: 0, inteligencia: 0, intuicion: 0, presencia: 0 },
+    historial_puntos_idiomas: 0,
+    historial_capacidades_texto: "Muy observador (+10 a Percepción y Rastrear)",
+    historial_objetos_texto: "Espada ancha mágica de calidad (+15 BO, peso 1,5 kg)",
+    bonos_objeto: { de_filo: 15, rastrear: 10, percepcion: 5 },
+    dinero_mo_extra: 0,
+
+    // Paso 10: Idiomas (ST-1)
+    idiomas: [
+      { nombre: "Adunaico", grado: 4, min_grado: 4, materna: false },
+      { nombre: "Oestron", grado: 5, min_grado: 5, materna: true },
+      { nombre: "Sindarin", grado: 5, min_grado: 4, materna: false },
+      { nombre: "Quenya", grado: 2, min_grado: 1, materna: false },
+      { nombre: "Rohírrico", grado: 3, min_grado: 0, materna: false },
+      { nombre: "Hobbítico", grado: 1, min_grado: 0, materna: false },
+      { nombre: "Silvano", grado: 1, min_grado: 0, materna: false }
+    ],
+    usar_idioma_profesion: true,
+
+    // Paso 11: Sortilegios (CGT-5 + CGT-4)
+    sortilegio_prob_total: 30,
+    sortilegio_tirada: 4,
+    sortilegio_exito: true,
+    listas_sortilegios: ["Vías del Movimiento"],
+
+    // Combate y Vida
+    combate: {
+      puntos_vida: 49,
+      tiradas_pv: [5, 8, 4, 3, 4],
+      puntos_poder: 1,
+      peso_equipo: 35.7,
+      penalizacion_peso: 25,
+      penalizacion_carga: 0
+    },
+    equipo_protector: {
+      armadura: "Cuero endurecido",
+      escudo: false,
+      yelmo: true,
+      brazales: false,
+      grebas: false
+    },
+    monedas: { mc: 0, mb: 0, mp: 15, mo: 0, mm: 0, gemas: 2 },
+    equipo_texto: `Espada ancha mágica de calidad (+15 BO, peso 1,5 kg)
+Armadura de cuero endurecido
+Yelmo de cuero (-5 a Percepción)
+Hacha (peso 1,5 kg)
+Arco compuesto (peso 1,5 kg)
+Carcaj con 20 flechas (peso 1,0 kg)
+Mochila con suministros y raciones
+Cuerda de 15 m con garfio
+2 gemas de oro y 15 monedas de plata`
+  };
+
+  const CARACS_KEYS = [
+    { key: "fuerza", abr: "FUE", label: "Fuerza" },
+    { key: "agilidad", abr: "AGI", label: "Agilidad" },
+    { key: "constitucion", abr: "CON", label: "Constitución" },
+    { key: "inteligencia", abr: "INT", label: "Inteligencia" },
+    { key: "intuicion", abr: "I", label: "Intuición" },
+    { key: "presencia", abr: "PRE", label: "Presencia" }
+  ];
+
+  // =========================================================================
+  // INICIALIZACIÓN
+  // =========================================================================
+  async function init() {
+    await REGLAS_MERP.cargarDesdeServidor();
+    initTabs();
+    initPaso1Raza();
+    initPaso2Caracteristicas();
+    initPaso3Profesion();
+    initPaso4Asignacion();
+    initPaso5Historial();
+    initPaso6Idiomas();
+    initPaso7Sortilegios();
+    initPaso8Desarrollo();
+    initPaso9Combate();
+    initPaso10RS1();
+    cargarListaGuardados();
+
+    // Cargar datos iniciales basados en Varak Tanuk
+    aplicarRaza(state.raza, false);
+    aplicarProfesion(state.profesion, false);
+    recalcularTodo();
+  }
+
+  // =========================================================================
+  // CONTROL DE PESTAÑAS (WIZARD TABS)
+  // =========================================================================
+  function initTabs() {
+    const tabs = document.querySelectorAll('.wizard-tabs .tab-btn');
+
+    tabs.forEach(tab => {
+      tab.addEventListener('click', () => {
+        const stepNum = tab.dataset.step;
+        activarPaso(stepNum);
+      });
+    });
+
+    document.querySelectorAll('.btn-next').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activarPaso(btn.dataset.next);
+      });
+    });
+
+    document.querySelectorAll('.btn-prev').forEach(btn => {
+      btn.addEventListener('click', () => {
+        activarPaso(btn.dataset.prev);
+      });
+    });
+
+    document.getElementById('btn-nuevo-pj').addEventListener('click', nuevoPersonaje);
+  }
+
+  function activarPaso(stepNum) {
+    document.querySelectorAll('.wizard-tabs .tab-btn').forEach(t => {
+      t.classList.toggle('active', t.dataset.step === String(stepNum));
+    });
+    document.querySelectorAll('.wizard-panel').forEach(p => {
+      p.classList.toggle('active', p.id === `step-${stepNum}`);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    recalcularTodo();
+  }
+
+  // =========================================================================
+  // PASO 1: RAZA Y TIRADA CGT-3 (Pág. 30)
+  // =========================================================================
+  function initPaso1Raza() {
+    const selectRaza = document.getElementById('select-raza');
+    selectRaza.innerHTML = '';
+
+    const razasCgt5 = Object.keys(REGLAS_MERP.tablaCGT5 || {});
+    const listaRazas = razasCgt5.length > 0 ? razasCgt5 : [
+      "Dúnedain", "Humano", "Elfo Silvano", "Elfo Sindar", "Elfo Noldor",
+      "Medio elfo", "Enano", "Hobbit", "Umli", "Wose", "Medio orco",
+      "Orco", "Uruk-hai", "Medio troll", "Troll", "Olog-hai"
+    ];
+
+    listaRazas.forEach(r => {
+      const opt = document.createElement('option');
+      opt.value = r;
+      opt.textContent = r;
+      if (r === state.raza) opt.selected = true;
+      selectRaza.appendChild(opt);
+    });
+
+    selectRaza.addEventListener('change', e => {
+      aplicarRaza(e.target.value);
+    });
+
+    // Tirador en tabla CGT-3
+    document.getElementById('btn-tirar-raza-cgt3').addEventListener('click', () => {
+      const d1 = rollD100();
+      let resTexto = "";
+      let razaElegida = "Humano";
+
+      const cgt3 = REGLAS_MERP.tablaCGT3;
+      if (cgt3 && cgt3.primera_tirada) {
+        let entry1 = cgt3.primera_tirada.find(r => d1 >= r.min && d1 <= r.max);
+        if (!entry1) entry1 = cgt3.primera_tirada[4];
+
+        if (entry1.es_humano) {
+          const d2 = rollD100();
+          let entry2 = cgt3.segunda_tirada_humanos.find(c => d2 >= c.min && d2 <= c.max);
+          if (!entry2) entry2 = cgt3.segunda_tirada_humanos[0];
+          razaElegida = entry2.cultura;
+          resTexto = `1ª Tirada: ${d1} (Humano) ➔ 2ª Tirada: ${d2} (${entry2.singular} / ${entry2.cultura})`;
+        } else {
+          razaElegida = entry1.raza;
+          resTexto = `Tirada: ${d1} ➔ ${entry1.raza}`;
+        }
+      } else {
+        razaElegida = "Dúnedain";
+        resTexto = `Tirada: ${d1} ➔ Dúnedain`;
+      }
+
+      const banner = document.getElementById('cgt3-roll-display');
+      banner.style.display = 'flex';
+      document.getElementById('cgt3-roll-text').textContent = resTexto;
+
+      selectRaza.value = razaElegida;
+      aplicarRaza(razaElegida);
+    });
+
+    // Inputs de datos personales
+    ['pj-nombre', 'pj-estatura', 'pj-peso', 'pj-pelo', 'pj-ojos', 'pj-actitud', 'pj-especial'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('input', e => {
+          const campo = id.replace('pj-', '');
+          state.datos_generales[campo] = e.target.value;
+          recalcularTodo();
+        });
+      }
+    });
+
+    const elNivel = document.getElementById('pj-nivel');
+    if (elNivel) {
+      elNivel.addEventListener('input', e => {
+        state.datos_generales.nivel = parseInt(e.target.value, 10) || 1;
+        recalcularTodo();
+      });
+    }
+
+    const elExp = document.getElementById('pj-exp');
+    if (elExp) {
+      elExp.addEventListener('input', e => {
+        state.datos_generales.puntos_experiencia = parseInt(e.target.value, 10) || 0;
+        recalcularTodo();
+      });
+    }
+  }
+
+  function aplicarRaza(nuevaRaza, reiniciarOpciones = true) {
+    state.raza = nuevaRaza;
+    state.datos_generales.raza = nuevaRaza;
+
+    const razaBt3Key = resolverClaveBt3(nuevaRaza);
+    const bt3Data = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaBt3Key]) || {
+      caracteristicas: { fuerza: 5, agilidad: 0, constitucion: 10, inteligencia: 0, intuicion: 0, presencia: 5 },
+      tr: { esencia: 0, canalizacion: 0, veneno: 5, enfermedad: 5 }
+    };
+
+    CARACS_KEYS.forEach(c => {
+      state.caracteristicas[c.key].mod_raza = bt3Data.caracteristicas[c.key] || 0;
+    });
+
+    const cgt5Data = (REGLAS_MERP.tablaCGT5 && REGLAS_MERP.tablaCGT5[nuevaRaza]) || {};
+    state.prob_sortilegios_raza = cgt5Data.prob_sortilegios || 0;
+    state.grados_idiomas_adolescencia = cgt5Data.grados_idiomas_adicionales || 0;
+    state.puntos_historial_total = cgt5Data.puntos_historial || 3;
+
+    state.grados_adolescencia = {};
+    if (cgt5Data.mm) Object.assign(state.grados_adolescencia, cgt5Data.mm);
+    if (cgt5Data.armas) Object.assign(state.grados_adolescencia, cgt5Data.armas);
+    if (cgt5Data.generales) Object.assign(state.grados_adolescencia, cgt5Data.generales);
+    if (cgt5Data.subterfugio) Object.assign(state.grados_adolescencia, cgt5Data.subterfugio);
+    if (cgt5Data.magicas) Object.assign(state.grados_adolescencia, cgt5Data.magicas);
+    if (cgt5Data.otras) Object.assign(state.grados_adolescencia, cgt5Data.otras);
+
+    if (reiniciarOpciones) {
+      cargarIdiomasNativos(nuevaRaza);
+      inicializarRanurasHistorial();
+    }
+
+    renderizarSpecsRaza();
+    renderizarResumenAdolescencia();
+    recalcularTodo();
+  }
+
+  function resolverClaveBt3(razaNombre) {
+    if (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaNombre]) return razaNombre;
+    if (razaNombre === "Dúnedain" || razaNombre === "Núm. Negros") return "Dúnedain";
+    const humanos = ["Rohirrim", "Beórnidas", "H. de los bosques", "Dorwinrim", "Lossoth", "Campesinos", "Burgueses", "Dunlendinos", "Hombres del Este", "Haradrim", "Corsarios", "Variags"];
+    if (humanos.includes(razaNombre)) return "Humano";
+    return "Humano";
+  }
+
+  function renderizarSpecsRaza() {
+    document.getElementById('raza-nombre-display').textContent = state.raza;
+    const modsCont = document.getElementById('raza-mods-container');
+    const trCont = document.getElementById('raza-tr-container');
+    modsCont.innerHTML = '';
+    trCont.innerHTML = '';
+
+    CARACS_KEYS.forEach(c => {
+      const bono = state.caracteristicas[c.key].mod_raza;
+      const b = document.createElement('span');
+      b.className = 'badge-tag';
+      b.innerHTML = `<strong>${c.abr}:</strong> ${bono >= 0 ? '+' : ''}${bono}`;
+      modsCont.appendChild(b);
+    });
+
+    const razaBt3Key = resolverClaveBt3(state.raza);
+    const trData = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaBt3Key] && REGLAS_MERP.tablaBT3[razaBt3Key].tr) || {};
+    const trs = [
+      { id: "esencia", abr: "ESE", label: "Esencia" },
+      { id: "canalizacion", abr: "CAN", label: "Canalización" },
+      { id: "veneno", abr: "VE", label: "Veneno" },
+      { id: "enfermedad", abr: "ENF", label: "Enfermedad" }
+    ];
+    trs.forEach(tr => {
+      const val = trData[tr.id] || 0;
+      const b = document.createElement('span');
+      b.className = 'badge-tag';
+      b.innerHTML = `<strong>${tr.abr}:</strong> ${val >= 0 ? '+' : ''}${val}`;
+      trCont.appendChild(b);
+    });
+
+    document.getElementById('raza-disp-prob-sort').textContent = `${state.prob_sortilegios_raza}%`;
+    document.getElementById('raza-disp-grados-id').textContent = state.grados_idiomas_adolescencia;
+    document.getElementById('raza-disp-puntos-hist').textContent = state.puntos_historial_total;
+  }
+
+  // =========================================================================
+  // PASO 2: TIRADA DE CARACTERÍSTICAS (SECCIÓN 3.4)
+  // =========================================================================
+  function initPaso2Caracteristicas() {
+    renderizarPoolDados();
+
+    document.getElementById('btn-tirar-caracs').addEventListener('click', () => {
+      state.tiradas_disponibles = [];
+      for (let i = 0; i < 6; i++) {
+        let r;
+        do {
+          r = rollD100();
+        } while (r < 20); // Regla oficial sección 3.4
+        state.tiradas_disponibles.push(r);
+      }
+      renderizarPoolDados();
+      renderizarPoolDadosMini();
+      renderizarInputsCaracteristicas();
+    });
+  }
+
+  function renderizarPoolDados() {
+    const cont = document.getElementById('dice-pool-container');
+    if (!cont) return;
+    cont.innerHTML = '';
+    state.tiradas_disponibles.forEach((val, idx) => {
+      const card = document.createElement('div');
+      card.className = 'dice-card';
+      card.innerHTML = `<span class="dice-label">Dado ${idx + 1}</span><strong class="dice-val">${val}</strong>`;
+      cont.appendChild(card);
+    });
+  }
+
+  function renderizarPoolDadosMini() {
+    const cont = document.getElementById('dice-pool-mini-container');
+    if (!cont) return;
+    cont.innerHTML = '';
+    state.tiradas_disponibles.forEach((val, idx) => {
+      const card = document.createElement('div');
+      card.className = 'badge-tag';
+      card.style.fontSize = '13px';
+      card.innerHTML = `Dado ${idx + 1}: <strong>${val}</strong>`;
+      cont.appendChild(card);
+    });
+  }
+
+  // =========================================================================
+  // PASO 3: ELECCIÓN DE PROFESIÓN (BT-6)
+  // =========================================================================
+  function initPaso3Profesion() {
+    renderizarProfesiones();
+
+    document.querySelectorAll('input[name="dominio-magia"]').forEach(radio => {
+      radio.addEventListener('change', e => {
+        state.dominio_magia = e.target.value;
+        recalcularTodo();
+      });
+    });
+  }
+
+  function renderizarProfesiones() {
+    const cont = document.getElementById('profesiones-cards-container');
+    if (!cont) return;
+    cont.innerHTML = '';
+    const profs = REGLAS_MERP.profesiones || {};
+
+    Object.entries(profs).forEach(([nombre, data]) => {
+      const card = document.createElement('div');
+      card.className = `profesion-card ${nombre === state.profesion ? 'selected' : ''}`;
+      card.dataset.prof = nombre;
+
+      const cpAbr = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[data.carac_principal]) || data.carac_principal;
+      const dominios = (data.dominio_magia || []).join(" o ");
+
+      card.innerHTML = `
+        <div class="prof-header">
+          <h4 class="prof-title">${nombre}</h4>
+          <span class="badge-tag">CP: ${cpAbr}</span>
+        </div>
+        <p class="prof-dominio"><strong>Dominio:</strong> ${dominios}</p>
+        <p class="prof-bono"><strong>Bonificaciones por nivel:</strong> ${data.bonificaciones_nivel_texto || ''}</p>
+      `;
+
+      card.addEventListener('click', () => {
+        aplicarProfesion(nombre);
+      });
+
+      cont.appendChild(card);
+    });
+  }
+
+  function aplicarProfesion(nombreProf) {
+    state.profesion = nombreProf;
+    state.datos_generales.profesion = nombreProf;
+
+    const profData = (REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[nombreProf]) || {};
+
+    if (profData.dominio_magia && profData.dominio_magia.length === 1) {
+      state.dominio_magia = profData.dominio_magia[0];
+      const rad = document.querySelector(`input[name="dominio-magia"][value="${state.dominio_magia}"]`);
+      if (rad) rad.checked = true;
+    }
+
+    if (profData.puntos_desarrollo) {
+      state.puntos_desarrollo_profesion = Object.assign({}, profData.puntos_desarrollo);
+    }
+
+    state.bonificaciones_profesion = Object.assign({}, profData.bonificaciones_nivel || {});
+
+    document.querySelectorAll('.profesion-card').forEach(c => {
+      c.classList.toggle('selected', c.dataset.prof === nombreProf);
+    });
+
+    // Actualizar nombre de profesión en paneles informativos
+    const elProfPaso78 = document.getElementById('disp-prof-paso78');
+    if (elProfPaso78) elProfPaso78.textContent = nombreProf;
+
+    renderizarResumenProfEspera();
+    renderizarInputsCaracteristicas();
+    actualizarFormulaSortilegios();
+    recalcularTodo();
+  }
+
+  function renderizarResumenProfEspera() {
+    const cont = document.getElementById('disp-resumen-prof-espera');
+    if (!cont) return;
+    cont.innerHTML = '';
+    const profData = (REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[state.profesion]) || {};
+
+    const b = document.createElement('span');
+    b.className = 'badge-tag';
+    b.innerHTML = `Bonos nivel: <strong>${profData.bonificaciones_nivel_texto || 'Estándar'}</strong>`;
+    cont.appendChild(b);
+
+    const pd = state.puntos_desarrollo_profesion || {};
+    const bPD = document.createElement('span');
+    bPD.className = 'badge-tag';
+    bPD.innerHTML = `Puntos CGT-4: <strong>MM ${pd.mm||0}, Armas ${pd.armas||0}, Gen ${pd.generales||0}, Subt ${pd.subterfugio||0}, Mág ${pd.magicas||0}, DF ${pd.df||0}, Id ${pd.idiomas||0}, Sort ${pd.sortilegios||0}</strong>`;
+    cont.appendChild(bPD);
+  }
+
+  // =========================================================================
+  // PASOS 4 Y 5: ASIGNACIÓN DE TIRADAS, 90 Y BONIFICACIONES (BT-1 Y BT-3)
+  // =========================================================================
+  function initPaso4Asignacion() {
+    renderizarPoolDadosMini();
+
+    document.getElementById('btn-aplicar-90').addEventListener('click', () => {
+      const prof = REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[state.profesion];
+      const cpKey = prof ? prof.carac_principal : "constitucion";
+      state.caracteristicas[cpKey].valor = 90;
+      state.caracteristicas[cpKey].cp_sustituido_90 = true;
+      renderizarInputsCaracteristicas();
+      recalcularTodo();
+    });
+
+    document.getElementById('btn-roll-ap').addEventListener('click', () => {
+      const r = rollD100();
+      document.getElementById('input-ap-val').value = r;
+      state.caracteristicas.apariencia.valor = r;
+      recalcularTodo();
+    });
+
+    document.getElementById('input-ap-val').addEventListener('input', e => {
+      state.caracteristicas.apariencia.valor = parseInt(e.target.value, 10) || 50;
+      recalcularTodo();
+    });
+
+    renderizarInputsCaracteristicas();
+  }
+
+  function renderizarInputsCaracteristicas() {
+    const tbody = document.getElementById('caracteristicas-inputs-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+
+    const prof = REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[state.profesion];
+    const cpKey = prof ? prof.carac_principal : "constitucion";
+    const cpBadge = document.getElementById('cp-nombre-badge');
+    if (cpBadge) {
+      cpBadge.textContent = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[cpKey]) || "CON";
+    }
+
+    renderizarPoolDadosMini();
+
+    CARACS_KEYS.forEach(c => {
+      const stat = state.caracteristicas[c.key];
+      const esCP = c.key === cpKey;
+
+      const tr = document.createElement('tr');
+      if (esCP) tr.classList.add('highlight-row');
+
+      tr.innerHTML = `
+        <td><strong>${c.label}</strong> ${esCP ? '<span class="badge-tag" style="font-size:10px; background:var(--c-gold); color:#111;">★ Principal</span>' : ''}</td>
+        <td><strong>${c.abr}</strong></td>
+        <td>
+          <input type="number" min="1" max="100" class="num-box input-carac-val" data-carac="${c.key}" value="${stat.valor}" style="width: 70px;">
+        </td>
+        <td>
+          <select class="select-pool-carac" data-carac="${c.key}" style="font-size: 13px; padding: 4px;">
+            <option value="">-- Asignar tirada --</option>
+            ${state.tiradas_disponibles.map((t, idx) => `<option value="${t}" ${stat.valor === t ? 'selected' : ''}>Dado ${idx + 1}: ${t}</option>`).join('')}
+          </select>
+        </td>
+        <td><strong id="disp-bn-${c.key}">+0</strong></td>
+        <td><span id="disp-mr-${c.key}">+0</span></td>
+        <td><strong id="disp-bt-${c.key}" class="calc-highlight">+0</strong></td>
+        <td><span id="disp-pp-${c.key}">0</span></td>
+      `;
+
+      tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll('.input-carac-val').forEach(inp => {
+      inp.addEventListener('input', e => {
+        const caracKey = e.target.dataset.carac;
+        state.caracteristicas[caracKey].valor = parseInt(e.target.value, 10) || 50;
+        recalcularTodo();
+      });
+    });
+
+    tbody.querySelectorAll('.select-pool-carac').forEach(sel => {
+      sel.addEventListener('change', e => {
+        const caracKey = e.target.dataset.carac;
+        if (e.target.value) {
+          const val = parseInt(e.target.value, 10);
+          state.caracteristicas[caracKey].valor = val;
+          const inp = tbody.querySelector(`.input-carac-val[data-carac="${caracKey}"]`);
+          if (inp) inp.value = val;
+          recalcularTodo();
+        }
+      });
+    });
+
+    recalcularTodo();
+  }
+
+  // =========================================================================
+  // PASOS 6 A 9: ADOLESCENCIA (CGT-5) E HISTORIAL (CGT-2)
+  // =========================================================================
+  function initPaso5Historial() {
+    inicializarRanurasHistorial();
+  }
+
+  function renderizarResumenAdolescencia() {
+    const elRaza = document.getElementById('cgt5-raza-nombre');
+    if (elRaza) elRaza.textContent = state.raza;
+    const cont = document.getElementById('cgt5-resumen-grados');
+    if (!cont) return;
+    cont.innerHTML = '';
+
+    const entries = Object.entries(state.grados_adolescencia).filter(([k, v]) => v > 0);
+    if (entries.length === 0) {
+      cont.innerHTML = '<em>Sin grados específicos en la adolescencia.</em>';
+      return;
+    }
+
+    entries.forEach(([habId, grados]) => {
+      const nombreHab = formatearNombreHab(habId);
+      const span = document.createElement('span');
+      span.className = 'badge-tag';
+      span.innerHTML = `${nombreHab}: <strong>+${grados}</strong>`;
+      cont.appendChild(span);
+    });
+  }
+
+  function inicializarRanurasHistorial() {
+    const totalSlots = state.puntos_historial_total || 3;
+    const elTotDisp = document.getElementById('historial-puntos-total-disp');
+    if (elTotDisp) elTotDisp.textContent = totalSlots;
+
+    while (state.elecciones_historial.length < totalSlots) {
+      state.elecciones_historial.push({ tipo: "grados_no_profesionales", subopcion: "primaria", hab: "de_filo", detalle: "" });
+    }
+    state.elecciones_historial = state.elecciones_historial.slice(0, totalSlots);
+
+    renderizarRanurasHistorial();
+  }
+
+  function renderizarRanurasHistorial() {
+    const cont = document.getElementById('historial-slots-container');
+    if (!cont) return;
+    cont.innerHTML = '';
+
+    state.elecciones_historial.forEach((slot, idx) => {
+      const div = document.createElement('div');
+      div.className = 'history-card-slot';
+
+      div.innerHTML = `
+        <div class="history-slot-header">
+          <span class="history-slot-title">Opción de Historial ${idx + 1} de ${state.puntos_historial_total}</span>
+          <select class="select-tipo-historial select-prominent" data-slot="${idx}" style="max-width: 320px; font-size: 13px;">
+            <option value="grados_no_profesionales" ${slot.tipo === 'grados_no_profesionales' ? 'selected' : ''}>1. Grados no profesionales (+2 prim / +5 sec)</option>
+            <option value="incremento_caracteristicas" ${slot.tipo === 'incremento_caracteristicas' ? 'selected' : ''}>2. Incremento de características (+2 o +1 a tres)</option>
+            <option value="idiomas" ${slot.tipo === 'idiomas' ? 'selected' : ''}>3. Idiomas (+5 grados de idiomas)</option>
+            <option value="capacidades_especiales" ${slot.tipo === 'capacidades_especiales' ? 'selected' : ''}>4. Capacidades especiales (Tabla 01-00)</option>
+            <option value="objetos_especiales" ${slot.tipo === 'objetos_especiales' ? 'selected' : ''}>5. Objetos especiales (Tabla 01-00)</option>
+            <option value="opcion_monetaria" ${slot.tipo === 'opcion_monetaria' ? 'selected' : ''}>6. Opción monetaria (Tabla 01-00)</option>
+          </select>
+        </div>
+        <div class="history-slot-body" id="slot-body-${idx}"></div>
+      `;
+
+      cont.appendChild(div);
+      renderizarSubopcionHistorial(idx);
+    });
+
+    cont.querySelectorAll('.select-tipo-historial').forEach(sel => {
+      sel.addEventListener('change', e => {
+        const slotIdx = parseInt(e.target.dataset.slot, 10);
+        state.elecciones_historial[slotIdx].tipo = e.target.value;
+        renderizarSubopcionHistorial(slotIdx);
+        recalcularHistorialEfectos();
+        recalcularTodo();
+      });
+    });
+
+    const elRest = document.getElementById('historial-puntos-restantes');
+    if (elRest) elRest.textContent = "0 (Todas asignadas)";
+  }
+
+  function renderizarSubopcionHistorial(idx) {
+    const slot = state.elecciones_historial[idx];
+    const body = document.getElementById(`slot-body-${idx}`);
+    if (!body) return;
+
+    if (slot.tipo === 'grados_no_profesionales') {
+      const secundarias = REGLAS_MERP.habilidadesSecundarias || [];
+      body.innerHTML = `
+        <div class="form-grid-2">
+          <div>
+            <label>Tipo de Habilidad:</label>
+            <select class="sel-sub-hab" data-slot="${idx}">
+              <option value="primaria" ${slot.subopcion !== 'secundaria' ? 'selected' : ''}>+2 grados en Habilidad Primaria (se guardan para el Paso 12)</option>
+              <option value="secundaria" ${slot.subopcion === 'secundaria' ? 'selected' : ''}>+5 grados en Habilidad Secundaria (Pág. 18, Sec. 2.33)</option>
+            </select>
+          </div>
+          <div>
+            <label>Habilidad Elegida:</label>
+            <select class="sel-hab-elegida" data-slot="${idx}">
+              ${slot.subopcion === 'secundaria' 
+                ? secundarias.map(s => `<option value="${s.id}" ${slot.hab === s.id ? 'selected' : ''}>${s.nombre} (${s.abr})</option>`).join('')
+                : obtenerHabilidadesPrimariasDesarrollables().map(h => `<option value="${h.id}" ${slot.hab === h.id ? 'selected' : ''}>${h.nombre}</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      `;
+
+      body.querySelector('.sel-sub-hab').addEventListener('change', e => {
+        slot.subopcion = e.target.value;
+        slot.hab = e.target.value === 'secundaria' ? (secundarias[0] ? secundarias[0].id : '') : 'de_filo';
+        renderizarSubopcionHistorial(idx);
+        recalcularHistorialEfectos();
+        recalcularTodo();
+      });
+
+      body.querySelector('.sel-hab-elegida').addEventListener('change', e => {
+        slot.hab = e.target.value;
+        recalcularHistorialEfectos();
+        recalcularTodo();
+      });
+
+    } else if (slot.tipo === 'incremento_caracteristicas') {
+      body.innerHTML = `
+        <div class="form-row">
+          <label>Incremento de Características (BT-1/BT-3):</label>
+          <select class="sel-sub-carac" data-slot="${idx}">
+            <option value="fuerza" ${slot.hab === 'fuerza' ? 'selected' : ''}>+2 a Fuerza</option>
+            <option value="agilidad" ${slot.hab === 'agilidad' ? 'selected' : ''}>+2 a Agilidad</option>
+            <option value="constitucion" ${slot.hab === 'constitucion' ? 'selected' : ''}>+2 a Constitución</option>
+            <option value="inteligencia" ${slot.hab === 'inteligencia' ? 'selected' : ''}>+2 a Inteligencia</option>
+            <option value="intuicion" ${slot.hab === 'intuicion' ? 'selected' : ''}>+2 a Intuición</option>
+            <option value="presencia" ${slot.hab === 'presencia' ? 'selected' : ''}>+2 a Presencia</option>
+          </select>
+        </div>
+      `;
+      body.querySelector('.sel-sub-carac').addEventListener('change', e => {
+        slot.hab = e.target.value;
+        recalcularHistorialEfectos();
+        recalcularTodo();
+      });
+
+    } else if (slot.tipo === 'idiomas') {
+      body.innerHTML = `
+        <div class="calc-strip" style="margin: 0; background: #fbf8f0;">
+          <span>Esta opción otorga <strong>+5 puntos</strong> que se guardan para la pestaña de Idiomas (Paso 10).</span>
+        </div>
+      `;
+
+    } else if (slot.tipo === 'capacidades_especiales') {
+      const tablaCap = (REGLAS_MERP.tablaCGT2 && REGLAS_MERP.tablaCGT2.capacidades_especiales && REGLAS_MERP.tablaCGT2.capacidades_especiales.tabla) || [];
+      body.innerHTML = `
+        <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 8px;">
+          <div style="flex: 1;">
+            <label>Capacidad Especial (Tabla CGT-2):</label>
+            <select class="sel-cap-esp" data-slot="${idx}">
+              ${tablaCap.map(c => `<option value="${c.rango}" ${slot.rango === c.rango ? 'selected' : ''}>${c.rango}: ${c.capacidad.substring(0, 75)}...</option>`).join('')}
+            </select>
+          </div>
+          <button class="btn btn-sm btn-secondary btn-roll-cap" data-slot="${idx}">🎲 Tirar 1d100</button>
+        </div>
+        <p class="small-text" id="desc-cap-${idx}" style="color: var(--c-crimson); font-weight: 600;"></p>
+      `;
+
+      const sel = body.querySelector('.sel-cap-esp');
+      const desc = body.querySelector(`#desc-cap-${idx}`);
+
+      function actualizarDesc() {
+        const selVal = sel.value;
+        const item = tablaCap.find(c => c.rango === selVal);
+        if (item) {
+          desc.textContent = item.capacidad;
+          slot.rango = item.rango;
+          slot.detalle = item.capacidad;
+        }
+      }
+
+      sel.addEventListener('change', () => {
+        actualizarDesc();
+        recalcularHistorialEfectos();
+        recalcularTodo();
+      });
+
+      body.querySelector('.btn-roll-cap').addEventListener('click', () => {
+        const d = rollD100();
+        const item = tablaCap.find(c => d >= c.tirada_min && d <= c.tirada_max) || tablaCap[0];
+        sel.value = item.rango;
+        actualizarDesc();
+        recalcularHistorialEfectos();
+        recalcularTodo();
+      });
+
+      actualizarDesc();
+
+    } else if (slot.tipo === 'objetos_especiales') {
+      const tablaObj = (REGLAS_MERP.tablaCGT2 && REGLAS_MERP.tablaCGT2.objetos_especiales && REGLAS_MERP.tablaCGT2.objetos_especiales.tabla) || [];
+      body.innerHTML = `
+        <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 8px;">
+          <div style="flex: 1;">
+            <label>Objeto Especial (Tabla CGT-2):</label>
+            <select class="sel-obj-esp" data-slot="${idx}">
+              ${tablaObj.map(o => `<option value="${o.rango}" ${slot.rango === o.rango ? 'selected' : ''}>${o.rango}: ${o.objeto.substring(0, 75)}...</option>`).join('')}
+            </select>
+          </div>
+          <button class="btn btn-sm btn-secondary btn-roll-obj" data-slot="${idx}">🎲 Tirar 1d100</button>
+        </div>
+        <div class="form-row">
+          <label>Descripción / Nombre del Objeto:</label>
+          <input type="text" class="inp-obj-nombre" data-slot="${idx}" value="${slot.nombre_obj || 'Espada ancha mágica (+15 BO)'}">
+        </div>
+      `;
+
+      const sel = body.querySelector('.sel-obj-esp');
+      sel.addEventListener('change', () => {
+        slot.rango = sel.value;
+        recalcularHistorialEfectos();
+        recalcularTodo();
+      });
+
+      body.querySelector('.inp-obj-nombre').addEventListener('input', e => {
+        slot.nombre_obj = e.target.value;
+        recalcularHistorialEfectos();
+        recalcularTodo();
+      });
+
+      body.querySelector('.btn-roll-obj').addEventListener('click', () => {
+        const d = rollD100();
+        const item = tablaObj.find(o => d >= o.tirada_min && d <= o.tirada_max) || tablaObj[0];
+        sel.value = item.rango;
+        slot.rango = item.rango;
+        recalcularHistorialEfectos();
+        recalcularTodo();
+      });
+
+    } else if (slot.tipo === 'opcion_monetaria') {
+      const tablaMon = (REGLAS_MERP.tablaCGT2 && REGLAS_MERP.tablaCGT2.opcion_monetaria && REGLAS_MERP.tablaCGT2.opcion_monetaria.tabla) || [];
+      body.innerHTML = `
+        <div style="display: flex; gap: 10px; align-items: flex-end;">
+          <div style="flex: 1;">
+            <label>Monedas de Oro Iniciales (CGT-2):</label>
+            <span class="calc-highlight" id="disp-monedas-${idx}">10 mo</span>
+          </div>
+          <button class="btn btn-sm btn-secondary btn-roll-mon" data-slot="${idx}">🎲 Tirar 1d100 (Monedas de Oro)</button>
+        </div>
+      `;
+
+      body.querySelector('.btn-roll-mon').addEventListener('click', () => {
+        const d = rollD100();
+        const item = tablaMon.find(m => d >= m.tirada_min && d <= m.tirada_max) || tablaMon[3];
+        slot.mo = item.mo;
+        body.querySelector(`#disp-monedas-${idx}`).textContent = `Tirada: ${d} ➔ ${item.mo} mo`;
+        recalcularHistorialEfectos();
+        recalcularTodo();
+      });
+    }
+  }
+
+  function obtenerHabilidadesPrimariasDesarrollables() {
+    const res = [];
+    (REGLAS_MERP.habilidadesRS1 || []).forEach(cat => {
+      cat.items.forEach(item => {
+        if (item.admiteGrados) res.push(item);
+      });
+    });
+    return res;
+  }
+
+  function recalcularHistorialEfectos() {
+    state.historial_grados_primaria = {};
+    state.habilidades_secundarias = [];
+    state.historial_puntos_idiomas = 0;
+    state.dinero_mo_extra = 0;
+
+    state.elecciones_historial.forEach(slot => {
+      if (slot.tipo === 'grados_no_profesionales') {
+        if (slot.subopcion === 'secundaria') {
+          const secItem = (REGLAS_MERP.habilidadesSecundarias || []).find(s => s.id === slot.hab) || { id: slot.hab, nombre: slot.hab, abr: "INT", carac: "inteligencia" };
+          state.habilidades_secundarias.push({
+            id: secItem.id,
+            nombre: secItem.nombre,
+            carac: secItem.carac,
+            abr: secItem.abr,
+            grados: 5,
+            obj: 0,
+            esp: 0
+          });
+        } else {
+          const hId = slot.hab || 'de_filo';
+          state.historial_grados_primaria[hId] = (state.historial_grados_primaria[hId] || 0) + 2;
+        }
+      } else if (slot.tipo === 'idiomas') {
+        state.historial_puntos_idiomas += 5;
+      } else if (slot.tipo === 'opcion_monetaria') {
+        state.dinero_mo_extra += (slot.mo || 10);
+      }
+    });
+
+    renderizarWizardSecundarias();
+    actualizarIndicadoresIdiomas();
+  }
+
+  // =========================================================================
+  // PASO 10: PESTAÑA DEDICADA DE IDIOMAS (ST-1 Y CGT-1)
+  // =========================================================================
+  function initPaso6Idiomas() {
+    const selNuevo = document.getElementById('select-nuevo-idioma');
+    selNuevo.innerHTML = '';
+    const st1 = REGLAS_MERP.tablaST1 || {};
+
+    Object.keys(st1).forEach(idName => {
+      const opt = document.createElement('option');
+      opt.value = idName;
+      opt.textContent = idName;
+      selNuevo.appendChild(opt);
+    });
+
+    document.getElementById('btn-anadir-idioma').addEventListener('click', () => {
+      const nuevoId = selNuevo.value;
+      if (!nuevoId) return;
+      const existe = state.idiomas.find(i => i.nombre === nuevoId);
+      if (existe) {
+        alert("El idioma ya está en la lista.");
+        return;
+      }
+      state.idiomas.push({ nombre: nuevoId, grado: 1, min_grado: 0, materna: false });
+      renderizarTablaIdiomas();
+      recalcularTodo();
+    });
+
+    document.getElementById('check-usar-id-profesion').addEventListener('change', e => {
+      state.usar_idioma_profesion = e.target.checked;
+      actualizarIndicadoresIdiomas();
+      renderizarHabilidadesInteractivas();
+      recalcularTodo();
+    });
+
+    renderizarTablaIdiomas();
+  }
+
+  function cargarIdiomasNativos(raza) {
+    const st1 = REGLAS_MERP.tablaST1 || {};
+    const nuevosIdiomas = [];
+    const razaLower = raza.toLowerCase();
+
+    Object.entries(st1).forEach(([nombreId, data]) => {
+      const hablante = (data.hablantes || []).find(h => {
+        const hRaza = h.raza.toLowerCase();
+        return razaLower.includes(hRaza) || hRaza.includes(razaLower);
+      });
+
+      if (hablante) {
+        nuevosIdiomas.push({
+          nombre: nombreId,
+          grado: hablante.grado,
+          min_grado: hablante.grado, // BLOQUEADO AL MÍNIMO
+          materna: hablante.materna
+        });
+      }
+    });
+
+    if (nuevosIdiomas.length === 0) {
+      nuevosIdiomas.push({ nombre: "Oestron (lengua común)", grado: 5, min_grado: 5, materna: true });
+    }
+
+    state.idiomas = nuevosIdiomas;
+    renderizarTablaIdiomas();
+  }
+
+  function calcularPuntosIdiomasTotales() {
+    let tot = state.grados_idiomas_adolescencia || 0;
+    tot += state.historial_puntos_idiomas || 0;
+    if (state.usar_idioma_profesion) {
+      const profId = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
+      tot += profId;
+    }
+    return tot;
+  }
+
+  function calcularPuntosIdiomasGastados() {
+    let gastados = 0;
+    state.idiomas.forEach(id => {
+      const min = id.min_grado || 0;
+      if (id.grado > min) {
+        gastados += (id.grado - min);
+      }
+    });
+    return gastados;
+  }
+
+  function actualizarIndicadoresIdiomas() {
+    const tot = calcularPuntosIdiomasTotales();
+    const gastados = calcularPuntosIdiomasGastados();
+    const restantes = tot - gastados;
+
+    const elAdol = document.getElementById('id-pts-adol');
+    const elHist = document.getElementById('id-pts-hist');
+    const elProf = document.getElementById('id-pts-prof');
+    const elDisp = document.getElementById('id-pts-disponibles');
+
+    if (elAdol) elAdol.textContent = state.grados_idiomas_adolescencia || 0;
+    if (elHist) elHist.textContent = state.historial_puntos_idiomas || 0;
+    if (elProf) elProf.textContent = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
+    if (elDisp) elDisp.textContent = restantes;
+  }
+
+  function renderizarTablaIdiomas() {
+    const tbody = document.getElementById('tabla-idiomas-tbody');
+    if (!tbody) return;
+    tbody.innerHTML = '';
+    const cgt1 = REGLAS_MERP.tablaCGT1 || {};
+    const tot = calcularPuntosIdiomasTotales();
+    const gastados = calcularPuntosIdiomasGastados();
+    const disponibles = tot - gastados;
+
+    state.idiomas.forEach((item, idx) => {
+      const minGrado = item.min_grado || 0;
+      const fluidezInfo = cgt1[item.grado] || { titulo: "Básico", descripcion: "" };
+
+      const tr = document.createElement('tr');
+      if (item.materna) tr.classList.add('highlight-row');
+
+      tr.innerHTML = `
+        <td>
+          <strong>${item.nombre}</strong>
+          ${item.materna ? '<span class="badge-tag" style="margin-left: 6px; font-size: 10px;">Lengua materna</span>' : ''}
+        </td>
+        <td style="text-align: center;">
+          <div style="display: inline-flex; align-items: center; gap: 6px;">
+            <button class="btn-point btn-id-minus" data-idx="${idx}" ${item.grado <= minGrado ? 'disabled' : ''}>-</button>
+            <strong style="font-size: 16px; min-width: 18px; text-align: center;">${item.grado}</strong>
+            <button class="btn-point btn-id-plus" data-idx="${idx}" ${item.grado >= 5 || disponibles <= 0 ? 'disabled' : ''}>+</button>
+          </div>
+        </td>
+        <td>
+          <span class="small-text">${minGrado > 0 ? `Nativo (Mín: ${minGrado})` : 'Aprendido'}</span>
+        </td>
+        <td>
+          <span class="fluency-pill">${fluidezInfo.titulo}</span>
+          <p class="small-text" style="margin: 2px 0 0 0; color: #555;">${fluidezInfo.descripcion}</p>
+        </td>
+        <td style="text-align: center;">
+          ${minGrado === 0 ? `<button class="btn btn-sm btn-outline btn-id-del" data-idx="${idx}">✕</button>` : '<span class="small-text">—</span>'}
+        </td>
+      `;
+
+      tbody.appendChild(tr);
+    });
+
+    tbody.querySelectorAll('.btn-id-plus').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const idx = parseInt(e.target.dataset.idx, 10);
+        if (state.idiomas[idx].grado < 5) {
+          state.idiomas[idx].grado++;
+          renderizarTablaIdiomas();
+          recalcularTodo();
+        }
+      });
+    });
+
+    tbody.querySelectorAll('.btn-id-minus').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const idx = parseInt(e.target.dataset.idx, 10);
+        const min = state.idiomas[idx].min_grado || 0;
+        if (state.idiomas[idx].grado > min) {
+          state.idiomas[idx].grado--;
+          renderizarTablaIdiomas();
+          recalcularTodo();
+        }
+      });
+    });
+
+    tbody.querySelectorAll('.btn-id-del').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const idx = parseInt(e.target.dataset.idx, 10);
+        state.idiomas.splice(idx, 1);
+        renderizarTablaIdiomas();
+        recalcularTodo();
+      });
+    });
+
+    actualizarIndicadoresIdiomas();
+  }
+
+  // =========================================================================
+  // PASO 11: SORTILEGIOS (CGT-5 + CGT-4)
+  // =========================================================================
+  function initPaso7Sortilegios() {
+    actualizarFormulaSortilegios();
+    poblarListasSortilegiosCheckboxes();
+  }
+
+  function actualizarFormulaSortilegios() {
+    const probRaza = state.prob_sortilegios_raza || 0;
+    const gradosProf = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.sortilegios) || 0;
+    const probProf = gradosProf * 20;
+    const probTotal = Math.min(100, probRaza + probProf);
+    state.sortilegio_prob_total = probTotal;
+
+    const elRaza = document.getElementById('sp-math-raza');
+    const elProf = document.getElementById('sp-math-prof');
+    const elTot = document.getElementById('sp-prob-total-disp');
+
+    if (elRaza) elRaza.textContent = `${probRaza}%`;
+    if (elProf) elProf.textContent = `${gradosProf} × 20% = ${probProf}%`;
+    if (elTot) elTot.textContent = `${probTotal}%`;
+
+    const actionCont = document.getElementById('sp-action-container');
+    if (!actionCont) return;
+    actionCont.innerHTML = '';
+
+    if (probTotal >= 100) {
+      actionCont.innerHTML = `
+        <span class="badge-tag" style="background: var(--c-gold); color: #111; font-weight: bold; font-size: 13px; padding: 6px 12px;">
+          ✓ 100% Elección Directa Automática
+        </span>
+      `;
+      state.sortilegio_exito = true;
+      const bRes = document.getElementById('sp-result-banner');
+      if (bRes) bRes.style.display = 'none';
+    } else {
+      actionCont.innerHTML = `
+        <button id="btn-roll-sortilegios" class="btn btn-accent">🎲 Tirar 1d100 (Necesitas ≤ ${probTotal}%)</button>
+      `;
+      const btnRoll = document.getElementById('btn-roll-sortilegios');
+      if (btnRoll) {
+        btnRoll.addEventListener('click', () => {
+          const d = rollD100();
+          state.sortilegio_tirada = d;
+          state.sortilegio_exito = d <= probTotal;
+
+          const banner = document.getElementById('sp-result-banner');
+          banner.style.display = 'flex';
+          const resText = document.getElementById('sp-result-text');
+
+          if (state.sortilegio_exito) {
+            resText.innerHTML = `<span style="color: #92e090;">Resultado: ${d} ≤ ${probTotal}% — ¡Éxito! Aprendes una lista de sortilegios.</span>`;
+          } else {
+            resText.innerHTML = `<span style="color: #e09292;">Resultado: ${d} > ${probTotal}% — No superada. Se conserva el grado para el aprendizaje.</span>`;
+          }
+          recalcularTodo();
+        });
+      }
+    }
+  }
+
+  function poblarListasSortilegiosCheckboxes() {
+    const cont = document.getElementById('spells-interactive-grid');
+    if (!cont) return;
+    cont.innerHTML = '';
+    const listas = REGLAS_MERP.listasSortilegios || [];
+
+    listas.forEach(nombre => {
+      const label = document.createElement('label');
+      label.className = 'spell-checkbox-item';
+      const aprendida = state.listas_sortilegios.includes(nombre);
+
+      label.innerHTML = `
+        <input type="checkbox" class="check-spell-list" value="${nombre}" ${aprendida ? 'checked' : ''}>
+        <span>${nombre}</span>
+      `;
+
+      label.querySelector('input').addEventListener('change', e => {
+        if (e.target.checked) {
+          if (!state.listas_sortilegios.includes(nombre)) state.listas_sortilegios.push(nombre);
+        } else {
+          state.listas_sortilegios = state.listas_sortilegios.filter(l => l !== nombre);
+        }
+        recalcularTodo();
+      });
+
+      cont.appendChild(label);
+    });
+  }
+
+  // =========================================================================
+  // PASO 12: ASIGNACIÓN FINAL DE PUNTOS DE DESARROLLO (CGT-4 Y BT-4)
+  // =========================================================================
+  function initPaso8Desarrollo() {
+    renderizarHabilidadesInteractivas();
+  }
+
+  function renderizarHabilidadesInteractivas() {
+    const cont = document.getElementById('skills-interactive-container');
+    if (!cont) return;
+    cont.innerHTML = '';
+    const categorias = REGLAS_MERP.habilidadesRS1 || [];
+
+    const badgeProf = document.getElementById('pd-profesion-badge');
+    if (badgeProf) badgeProf.textContent = state.profesion;
+    actualizarIndicadoresDesarrollo();
+
+    categorias.forEach(cat => {
+      const card = document.createElement('div');
+      card.className = 'pd-category-card';
+
+      const catKey = mapearCategoriaKey(cat.categoria);
+      const ptsMax = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[catKey]) || 0;
+      const ptsGastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[catKey]) || 0;
+      const ptsRestantes = ptsMax - ptsGastados;
+
+      card.innerHTML = `
+        <div class="pd-category-header">
+          <span>${cat.categoria}</span>
+          <span class="pd-points-left">Puntos libres: <strong>${ptsRestantes}</strong> / ${ptsMax}</span>
+        </div>
+        <table class="manual-table">
+          <thead>
+            <tr>
+              <th>Habilidad</th>
+              <th style="width: 50px;">Carac.</th>
+              <th style="width: 80px; text-align: center;">Adolescencia</th>
+              <th style="width: 100px; text-align: center;">Desarrollo</th>
+              <th style="width: 80px; text-align: center;">Historial</th>
+              <th style="width: 80px; text-align: center;">Total Grados</th>
+              <th style="width: 80px; text-align: center;">Bono Grado</th>
+              <th style="width: 80px; text-align: center;">Bono Total</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-cat-${catKey}"></tbody>
+        </table>
+      `;
+
+      cont.appendChild(card);
+      const tbody = card.querySelector(`#tbody-cat-${catKey}`);
+
+      cat.items.forEach(item => {
+        const tr = document.createElement('tr');
+        const gAdol = state.grados_adolescencia[item.id] || 0;
+        const gDes = state.grados_desarrollo[item.id] || 0;
+        const gHist = state.historial_grados_primaria[item.id] || 0;
+        const gTot = gAdol + gDes + gHist;
+
+        tr.innerHTML = `
+          <td><strong>${item.nombre}</strong></td>
+          <td><span class="badge-tag" style="font-size:11px;">${item.abr}</span></td>
+          <td style="text-align: center;">${gAdol}</td>
+          <td style="text-align: center;">
+            ${item.admiteGrados ? `
+              <div style="display: inline-flex; align-items: center; gap: 4px;">
+                <button class="btn-point btn-des-minus" data-id="${item.id}" data-cat="${catKey}" ${gDes <= 0 ? 'disabled' : ''}>-</button>
+                <strong style="min-width: 18px; text-align: center;">${gDes}</strong>
+                <button class="btn-point btn-des-plus" data-id="${item.id}" data-cat="${catKey}">+</button>
+              </div>
+            ` : '<span class="small-text">xx</span>'}
+          </td>
+          <td style="text-align: center;">${gHist > 0 ? `+${gHist}` : '0'}</td>
+          <td style="text-align: center;"><strong id="disp-gtot-${item.id}">${gTot}</strong></td>
+          <td style="text-align: center;"><span id="disp-bgrado-${item.id}">+0</span></td>
+          <td style="text-align: center;"><strong id="disp-btot-${item.id}" class="calc-highlight">+0</strong></td>
+        `;
+
+        tbody.appendChild(tr);
+      });
+    });
+
+    cont.querySelectorAll('.btn-des-plus').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const hId = e.currentTarget.dataset.id;
+        const catKey = e.currentTarget.dataset.cat;
+        asignarPuntoDesarrollo(hId, catKey, 1);
+      });
+    });
+
+    cont.querySelectorAll('.btn-des-minus').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const hId = e.currentTarget.dataset.id;
+        const catKey = e.currentTarget.dataset.cat;
+        asignarPuntoDesarrollo(hId, catKey, -1);
+      });
+    });
+  }
+
+  function asignarPuntoDesarrollo(habId, catKey, delta) {
+    if (delta > 0) {
+      if (habId === "percepcion") {
+        // Regla especial de CGT-4: Percepción puede gastar de cualquier categoría
+        const catsDisponibles = ["mm", "armas", "generales", "subterfugio", "magicas", "df"];
+        const catConPuntos = catsDisponibles.find(c => {
+          const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[c]) || 0;
+          const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[c]) || 0;
+          return max - gastados > 0;
+        });
+
+        if (catConPuntos) {
+          state.puntos_desarrollo_gastados[catConPuntos] = (state.puntos_desarrollo_gastados[catConPuntos] || 0) + 1;
+          state.puntos_desarrollo_gastados.percepcion_origen[habId] = catConPuntos;
+          state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
+        } else if (!state.usar_idioma_profesion && (state.puntos_desarrollo_gastados.comodin_idioma || 0) < 1) {
+          // Usar el punto comodín guardado de profesión
+          state.puntos_desarrollo_gastados.comodin_idioma = 1;
+          state.puntos_desarrollo_gastados.percepcion_origen[habId] = "comodin_idioma";
+          state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
+        } else {
+          alert("No quedan puntos de desarrollo disponibles en ninguna categoría para Percepción.");
+          return;
+        }
+      } else {
+        const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[catKey]) || 0;
+        const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[catKey]) || 0;
+        if (gastados < max) {
+          state.puntos_desarrollo_gastados[catKey] = gastados + 1;
+          state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
+        } else if (!state.usar_idioma_profesion && (state.puntos_desarrollo_gastados.comodin_idioma || 0) < 1) {
+          // Usar punto libre comodín guardado de idioma de profesión
+          state.puntos_desarrollo_gastados.comodin_idioma = 1;
+          state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
+        } else {
+          alert(`No quedan puntos de desarrollo libres en la categoría ${catKey.toUpperCase()}.`);
+          return;
+        }
+      }
+    } else {
+      const actual = state.grados_desarrollo[habId] || 0;
+      if (actual <= 0) return;
+
+      if (habId === "percepcion") {
+        const origen = state.puntos_desarrollo_gastados.percepcion_origen[habId] || "generales";
+        if (origen === "comodin_idioma") {
+          state.puntos_desarrollo_gastados.comodin_idioma = 0;
+        } else {
+          state.puntos_desarrollo_gastados[origen] = Math.max(0, (state.puntos_desarrollo_gastados[origen] || 0) - 1);
+        }
+        state.grados_desarrollo[habId] = actual - 1;
+      } else {
+        state.puntos_desarrollo_gastados[catKey] = Math.max(0, (state.puntos_desarrollo_gastados[catKey] || 0) - 1);
+        state.grados_desarrollo[habId] = actual - 1;
+      }
+    }
+
+    renderizarHabilidadesInteractivas();
+    recalcularTodo();
+  }
+
+  function mapearCategoriaKey(catNombre) {
+    const n = catNombre.toLowerCase();
+    if (n.includes("movimiento")) return "mm";
+    if (n.includes("armas")) return "armas";
+    if (n.includes("generales")) return "generales";
+    if (n.includes("subterfugio")) return "subterfugio";
+    if (n.includes("magicas") || n.includes("mágicas")) return "magicas";
+    return "df";
+  }
+
+  function actualizarIndicadoresDesarrollo() {
+    const cont = document.getElementById('pd-indicators');
+    if (!cont) return;
+    cont.innerHTML = '';
+
+    const cats = [
+      { key: "mm", label: "M&M" },
+      { key: "armas", label: "Armas" },
+      { key: "generales", label: "Generales" },
+      { key: "subterfugio", label: "Subterfugio" },
+      { key: "magicas", label: "Mágicas" },
+      { key: "df", label: "Desarrollo Físico" }
+    ];
+
+    cats.forEach(c => {
+      const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[c.key]) || 0;
+      const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[c.key]) || 0;
+      const chip = document.createElement('div');
+      chip.className = `pd-chip ${gastados >= max ? 'completed' : ''}`;
+      chip.innerHTML = `<span>${c.label}:</span> <strong>${max - gastados} libres</strong> <small>(${gastados}/${max})</small>`;
+      cont.appendChild(chip);
+    });
+
+    if (!state.usar_idioma_profesion) {
+      const gastadoComodin = state.puntos_desarrollo_gastados.comodin_idioma || 0;
+      const chipComodin = document.createElement('div');
+      chipComodin.className = `pd-chip ${gastadoComodin >= 1 ? 'completed' : ''}`;
+      chipComodin.style.borderColor = 'var(--c-gold)';
+      chipComodin.innerHTML = `<span>Comodín Profesión:</span> <strong>${1 - gastadoComodin} libre</strong> <small>(${gastadoComodin}/1)</small>`;
+      cont.appendChild(chipComodin);
+    }
+  }
+
+  function renderizarWizardSecundarias() {
+    const cont = document.getElementById('secundarias-container');
+    if (!cont) return;
+    cont.innerHTML = '';
+
+    if (state.habilidades_secundarias.length === 0) {
+      cont.innerHTML = '<p class="small-text" style="color: #777;">No se han seleccionado habilidades secundarias todavía. Puedes escogerlas en las Opciones de Historial (Paso 9).</p>';
+      return;
+    }
+
+    state.habilidades_secundarias.forEach(s => {
+      const div = document.createElement('div');
+      div.className = 'secundaria-row-interactive';
+      div.innerHTML = `
+        <span class="badge-tag">Secundaria (Pág. 18)</span>
+        <strong>${s.nombre}</strong>
+        <span>Carac: ${s.abr}</span>
+        <span>Grados: +${s.grados}</span>
+      `;
+      cont.appendChild(div);
+    });
+  }
+
+  // =========================================================================
+  // COMBATE, VIDA Y EQUIPO (BT-5)
+  // =========================================================================
+  function initPaso9Combate() {
+    document.getElementById('btn-roll-pv-dice').addEventListener('click', () => {
+      const gDF = (state.grados_adolescencia.desarrollo_fisico || 0) + (state.grados_desarrollo.desarrollo_fisico || 0) + (state.historial_grados_primaria.desarrollo_fisico || 0);
+      const tiradas = [];
+      for (let i = 0; i < Math.max(1, gDF); i++) {
+        tiradas.push(Math.floor(Math.random() * 10) + 1);
+      }
+      state.combate.tiradas_pv = tiradas;
+      recalcularTodo();
+    });
+
+    document.getElementById('input-peso-cargado').addEventListener('input', e => {
+      state.combate.peso_equipo = parseFloat(e.target.value) || 0;
+      recalcularTodo();
+    });
+
+    document.getElementById('eq-armadura-select').addEventListener('change', e => {
+      state.equipo_protector.armadura = e.target.value;
+      recalcularTodo();
+    });
+
+    document.getElementById('eq-escudo-check').addEventListener('change', e => {
+      state.equipo_protector.escudo = e.target.checked;
+      recalcularTodo();
+    });
+
+    document.getElementById('eq-yelmo-check').addEventListener('change', e => {
+      state.equipo_protector.yelmo = e.target.checked;
+      recalcularTodo();
+    });
+
+    document.getElementById('eq-brazales-check').addEventListener('change', e => {
+      state.equipo_protector.brazales = e.target.checked;
+      recalcularTodo();
+    });
+
+    document.getElementById('eq-grebas-check').addEventListener('change', e => {
+      state.equipo_protector.grebas = e.target.checked;
+      recalcularTodo();
+    });
+
+    document.getElementById('eq-inventario-text').addEventListener('input', e => {
+      state.equipo_texto = e.target.value;
+      recalcularTodo();
+    });
+  }
+
+  // =========================================================================
+  // HOJA OFICIAL RS-1 (PÁG. 196) Y EXPORTACIÓN
+  // =========================================================================
+  function initPaso10RS1() {
+    document.getElementById('btn-guardar-sheet').addEventListener('click', guardarPersonajeServidor);
+    document.getElementById('btn-guardar-py').addEventListener('click', guardarPersonajeServidor);
+    document.getElementById('btn-descargar-sheet').addEventListener('click', descargarPython);
+    document.getElementById('btn-descargar-py').addEventListener('click', descargarPython);
+    document.getElementById('btn-print-sheet').addEventListener('click', () => window.print());
+    document.getElementById('btn-imprimir-rs1').addEventListener('click', () => window.print());
+
+    document.getElementById('btn-toggle-python-view').addEventListener('click', () => {
+      const modal = document.getElementById('python-code-modal');
+      const pre = document.getElementById('python-code-content');
+      if (modal.style.display === 'none') {
+        pre.textContent = generarCodigoPython();
+        modal.style.display = 'block';
+      } else {
+        modal.style.display = 'none';
+      }
+    });
+
+    document.getElementById('btn-close-python-view').addEventListener('click', () => {
+      document.getElementById('python-code-modal').style.display = 'none';
+    });
+
+    document.getElementById('btn-cargar-pj').addEventListener('click', () => {
+      const arch = document.getElementById('select-guardados').value;
+      if (arch) cargarPersonajeDesdeServidor(arch);
+    });
+  }
+
+  // =========================================================================
+  // CÁLCULO GENERAL Y RECALCULAR TODO
+  // =========================================================================
+  function recalcularTodo() {
+    // 1. Calcular bonificaciones de características según BT-1 y BT-3
+    CARACS_KEYS.forEach(c => {
+      const stat = state.caracteristicas[c.key];
+      const bonoBT1 = REGLAS_MERP.obtenerBonoBT1(stat.valor);
+      stat.bono_normal = bonoBT1.bono;
+      stat.pp = bonoBT1.pp;
+      stat.bono_total = stat.bono_normal + (stat.mod_raza || 0);
+
+      const dBN = document.getElementById(`disp-bn-${c.key}`);
+      const dMR = document.getElementById(`disp-mr-${c.key}`);
+      const dBT = document.getElementById(`disp-bt-${c.key}`);
+      const dPP = document.getElementById(`disp-pp-${c.key}`);
+
+      if (dBN) dBN.textContent = `${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}`;
+      if (dMR) dMR.textContent = `${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}`;
+      if (dBT) dBT.textContent = `${stat.bono_total >= 0 ? '+' : ''}${stat.bono_total}`;
+      if (dPP) dPP.textContent = stat.pp;
+    });
+
+    // Apariencia APA
+    const bonoPre = state.caracteristicas.presencia.bono_total;
+    const apVal = state.caracteristicas.apariencia.valor;
+    const apTot = apVal + bonoPre;
+    state.caracteristicas.apariencia.bono_presencia = bonoPre;
+    state.caracteristicas.apariencia.total = apTot;
+
+    const apBonoDisp = document.getElementById('ap-bono-pre-val');
+    const apTotDisp = document.getElementById('ap-total-val');
+    if (apBonoDisp) apBonoDisp.textContent = `${bonoPre >= 0 ? '+' : ''}${bonoPre}`;
+    if (apTotDisp) apTotDisp.textContent = apTot;
+
+    // 2. Puntos de Vida
+    const gDF = (state.grados_adolescencia.desarrollo_fisico || 0) + (state.grados_desarrollo.desarrollo_fisico || 0) + (state.historial_grados_primaria.desarrollo_fisico || 0);
+    const dfCount = document.getElementById('df-grados-count');
+    if (dfCount) dfCount.textContent = gDF;
+
+    const sumaDados = (state.combate.tiradas_pv || []).reduce((a, b) => a + b, 0);
+    const bonoCON = state.caracteristicas.constitucion.bono_total;
+    const baseVida = 5;
+    const pvTotal = sumaDados + bonoCON + baseVida;
+    state.combate.puntos_vida = pvTotal;
+
+    const elDadosSuma = document.getElementById('pv-dados-suma');
+    const elBonoCON = document.getElementById('pv-bono-con-disp');
+    const elFinalPV = document.getElementById('pv-final-total');
+
+    if (elDadosSuma) elDadosSuma.textContent = sumaDados;
+    if (elBonoCON) elBonoCON.textContent = `${bonoCON >= 0 ? '+' : ''}${bonoCON}`;
+    if (elFinalPV) elFinalPV.textContent = pvTotal;
+
+    const pvDiceCont = document.getElementById('pv-dice-values');
+    if (pvDiceCont) {
+      pvDiceCont.innerHTML = (state.combate.tiradas_pv || []).map(d => `<span class="pv-die">${d}</span>`).join('');
+    }
+
+    // 3. Puntos de Poder
+    const caracPP = state.dominio_magia === "Esencia" ? "inteligencia" : "intuicion";
+    const ppRate = state.caracteristicas[caracPP].pp || 0;
+    const nivel = state.datos_generales.nivel || 1;
+    const ppTotal = ppRate * nivel;
+    state.combate.puntos_poder = ppTotal;
+
+    const elDomName = document.getElementById('pp-dominio-name');
+    const elNivelRate = document.getElementById('pp-nivel-rate');
+    const elFinalPP = document.getElementById('pp-final-total');
+
+    if (elDomName) elDomName.textContent = state.dominio_magia;
+    if (elNivelRate) elNivelRate.textContent = ppRate;
+    if (elFinalPP) elFinalPP.textContent = ppTotal;
+
+    // 4. Carga y Penalizaciones (BT-5)
+    const pesoPJ = parseFloat(state.datos_generales.peso) || 100;
+    const pesoEq = state.combate.peso_equipo || 35.7;
+    const penBT5 = REGLAS_MERP.obtenerPenalizacionCarga(pesoPJ, pesoEq);
+    state.combate.penalizacion_peso = penBT5;
+
+    const fueBono = state.caracteristicas.fuerza.bono_total;
+    let penCargaFinal = penBT5 - Math.max(0, fueBono);
+    if (penCargaFinal < 0) penCargaFinal = 0;
+    state.combate.penalizacion_carga = penCargaFinal;
+
+    const cFue = document.getElementById('carga-disp-fue');
+    const cPen = document.getElementById('carga-disp-penal');
+    const cTot = document.getElementById('carga-disp-tot');
+    if (cFue) cFue.textContent = `${fueBono >= 0 ? '+' : ''}${fueBono}`;
+    if (cPen) cPen.textContent = `-${penBT5}`;
+    if (cTot) cTot.textContent = penCargaFinal;
+
+    // 5. Bonificación Defensiva (BD)
+    const bonoAGI = state.caracteristicas.agilidad.bono_total;
+    const tieneEscudo = state.equipo_protector.escudo;
+    const bonoEscudo = tieneEscudo ? 25 : 0;
+    const bdFinal = bonoAGI + bonoEscudo;
+
+    const elBdAgi = document.getElementById('bd-agi-disp');
+    const elBdEsc = document.getElementById('bd-escudo-disp');
+    const elBdTot = document.getElementById('bd-final-total');
+
+    if (elBdAgi) elBdAgi.textContent = `${bonoAGI >= 0 ? '+' : ''}${bonoAGI}`;
+    if (elBdEsc) elBdEsc.textContent = `${bonoEscudo >= 0 ? '+' : ''}${bonoEscudo}`;
+    if (elBdTot) elBdTot.textContent = `${bdFinal >= 0 ? '+' : ''}${bdFinal}`;
+
+    // 6. Actualizar Habilidades interactivas y RS-1
+    actualizarTotalesHabilidades();
+    renderizarHojaRS1();
+  }
+
+  function actualizarTotalesHabilidades() {
+    (REGLAS_MERP.habilidadesRS1 || []).forEach(cat => {
+      cat.items.forEach(item => {
+        const gAdol = state.grados_adolescencia[item.id] || 0;
+        const gDes = state.grados_desarrollo[item.id] || 0;
+        const gHist = state.historial_grados_primaria[item.id] || 0;
+        const gTot = gAdol + gDes + gHist;
+
+        const bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, item.admiteGrados);
+        const caracKey = item.carac;
+        const bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
+
+        let esp1 = item.esp1Fijo !== null ? item.esp1Fijo : 0;
+        let esp2 = 0;
+
+        const bProf = state.bonificaciones_profesion || {};
+        const catKey = mapearCategoriaKey(cat.categoria);
+        if (bProf[item.id]) esp2 += bProf[item.id];
+        else if (bProf[catKey]) esp2 += bProf[catKey];
+
+        if (state.bonos_objeto[item.id]) esp2 += state.bonos_objeto[item.id];
+
+        if (item.id === "percepcion" && state.equipo_protector.yelmo) esp2 -= 5;
+        if (catKey === "armas" && state.equipo_protector.brazales) esp2 -= 5;
+        if (catKey === "mm" && state.equipo_protector.grebas) esp2 -= 5;
+
+        let total = bonoGrado + bonoCarac + esp1 + esp2;
+        if (item.id === "bonificacion_defensiva") {
+          total = state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0);
+        }
+
+        const dTotG = document.getElementById(`disp-gtot-${item.id}`);
+        const dBG = document.getElementById(`disp-bgrado-${item.id}`);
+        const dBTot = document.getElementById(`disp-btot-${item.id}`);
+
+        if (dTotG) dTotG.textContent = item.admiteGrados ? gTot : 'xx';
+        if (dBG) dBG.textContent = item.admiteGrados ? `${bonoGrado >= 0 ? '+' : ''}${bonoGrado}` : 'xx';
+        if (dBTot) dBTot.textContent = `${total >= 0 ? '+' : ''}${total}`;
+      });
+    });
+  }
+
+  // =========================================================================
+  // RENDERIZADO DE LA HOJA OFICIAL RS-1 (PÁG. 196)
+  // =========================================================================
+  function renderizarHojaRS1() {
+    const elNombre = document.getElementById('rs1-val-nombre');
+    if (!elNombre) return;
+
+    elNombre.textContent = state.datos_generales.nombre || "—";
+    document.getElementById('rs1-val-raza').textContent = state.raza || "—";
+    document.getElementById('rs1-val-estatura').textContent = state.datos_generales.estatura || "—";
+    document.getElementById('rs1-val-peso').textContent = state.datos_generales.peso || "—";
+    document.getElementById('rs1-val-pelo').textContent = state.datos_generales.pelo || "—";
+    document.getElementById('rs1-val-ojos').textContent = state.datos_generales.ojos || "—";
+    document.getElementById('rs1-val-actitud').textContent = state.datos_generales.actitud || "—";
+    document.getElementById('rs1-val-especial').textContent = state.datos_generales.especial || "—";
+
+    // 2. Idiomas RS-1 (1 a 8)
+    const langsCont = document.getElementById('rs1-langs-list');
+    langsCont.innerHTML = '';
+    for (let i = 0; i < 8; i++) {
+      const idData = state.idiomas[i];
+      const div = document.createElement('div');
+      div.className = 'rs1-lang-item';
+      if (idData && idData.nombre) {
+        div.innerHTML = `<span class="lang-num">${i + 1})</span> <span class="lang-name">${idData.nombre}</span> <strong class="lang-grade">${idData.grado}</strong>`;
+      } else {
+        div.innerHTML = `<span class="lang-num">${i + 1})</span> <span class="lang-name empty-line"></span> <span class="lang-grade"></span>`;
+      }
+      langsCont.appendChild(div);
+    }
+
+    // 3. Sortilegios RS-1 (1 a 8)
+    const spellsCont = document.getElementById('rs1-spells-list');
+    spellsCont.innerHTML = '';
+    for (let i = 0; i < 8; i++) {
+      const spellName = state.listas_sortilegios[i];
+      const div = document.createElement('div');
+      div.className = 'rs1-spell-item';
+      if (spellName) {
+        div.innerHTML = `<span class="spell-num">${i + 1})</span> <span class="spell-name">${spellName}</span> <span class="spell-mark">(X)</span>`;
+      } else {
+        div.innerHTML = `<span class="spell-num">${i + 1})</span> <span class="spell-name empty-line"></span> <span class="spell-mark">( )</span>`;
+      }
+      spellsCont.appendChild(div);
+    }
+
+    // 4. Tabla de Características RS-1
+    const caracsTbody = document.getElementById('rs1-caracs-tbody');
+    caracsTbody.innerHTML = '';
+    CARACS_KEYS.forEach(c => {
+      const s = state.caracteristicas[c.key];
+      const tr = document.createElement('tr');
+      tr.innerHTML = `
+        <td class="col-name">${c.label}</td>
+        <td class="col-abr">${c.abr}</td>
+        <td class="col-val">${s.valor}</td>
+        <td class="col-bono">${s.bono_normal >= 0 ? '+' : ''}${s.bono_normal}</td>
+        <td class="col-raza">${s.mod_raza >= 0 ? '+' : ''}${s.mod_raza}</td>
+        <td class="col-tot"><strong>${s.bono_total >= 0 ? '+' : ''}${s.bono_total}</strong></td>
+      `;
+      caracsTbody.appendChild(tr);
+    });
+
+    const ap = state.caracteristicas.apariencia;
+    const trAp = document.createElement('tr');
+    trAp.innerHTML = `
+      <td class="col-name">Apariencia</td>
+      <td class="col-abr">APA</td>
+      <td class="col-val">${ap.valor}</td>
+      <td class="col-bono">${ap.bono_presencia >= 0 ? '+' : ''}${ap.bono_presencia}</td>
+      <td class="col-raza">—</td>
+      <td class="col-tot"><strong>${ap.total}</strong></td>
+    `;
+    caracsTbody.appendChild(trAp);
+
+    // 5. Vitales RS-1
+    document.getElementById('rs1-val-profesion').textContent = state.profesion;
+    document.getElementById('rs1-val-nivel').textContent = state.datos_generales.nivel;
+    document.getElementById('rs1-val-exp').textContent = state.datos_generales.puntos_experiencia.toLocaleString('es-ES');
+    document.getElementById('rs1-val-dominio').textContent = state.dominio_magia;
+    document.getElementById('rs1-val-pp-rate').textContent = state.caracteristicas[state.dominio_magia === 'Esencia' ? 'inteligencia' : 'intuicion'].pp || 0;
+    document.getElementById('rs1-val-pp-total').textContent = state.combate.puntos_poder;
+    document.getElementById('rs1-val-pv').textContent = state.combate.puntos_vida;
+    document.getElementById('rs1-val-bd').textContent = `${state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0) >= 0 ? '+' : ''}${state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0)}`;
+    document.getElementById('rs1-val-carga').textContent = state.combate.penalizacion_carga;
+
+    // 6. Tabla Central de Habilidades RS-1
+    const skillsTbody = document.getElementById('rs1-skills-table-body');
+    skillsTbody.innerHTML = '';
+
+    (REGLAS_MERP.habilidadesRS1 || []).forEach(cat => {
+      const catRow = document.createElement('tr');
+      catRow.className = 'rs1-category-row';
+      catRow.innerHTML = `<td colspan="7"><strong>${cat.categoria}</strong></td>`;
+      skillsTbody.appendChild(catRow);
+
+      const catKey = mapearCategoriaKey(cat.categoria);
+      const bProf = state.bonificaciones_profesion || {};
+
+      cat.items.forEach(item => {
+        const gAdol = state.grados_adolescencia[item.id] || 0;
+        const gDes = state.grados_desarrollo[item.id] || 0;
+        const gHist = state.historial_grados_primaria[item.id] || 0;
+        const gTot = gAdol + gDes + gHist;
+
+        const bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, item.admiteGrados);
+        const caracKey = item.carac;
+        const bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
+
+        let esp1 = item.esp1Fijo !== null ? item.esp1Fijo : 0;
+        let esp2 = 0;
+
+        if (bProf[item.id]) esp2 += bProf[item.id];
+        else if (bProf[catKey]) esp2 += bProf[catKey];
+
+        if (state.bonos_objeto[item.id]) esp2 += state.bonos_objeto[item.id];
+        if (item.id === "percepcion" && state.equipo_protector.yelmo) esp2 -= 5;
+        if (catKey === "armas" && state.equipo_protector.brazales) esp2 -= 5;
+        if (catKey === "mm" && state.equipo_protector.grebas) esp2 -= 5;
+
+        let total = bonoGrado + bonoCarac + esp1 + esp2;
+        if (item.id === "bonificacion_defensiva") {
+          total = state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0);
+        }
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="col-hab">${item.nombre}</td>
+          <td class="col-grados">${item.admiteGrados ? gTot : 'xx'}</td>
+          <td class="col-bono">${item.admiteGrados ? `${bonoGrado >= 0 ? '+' : ''}${bonoGrado}` : 'xx'}</td>
+          <td class="col-bono">${item.abr ? `${bonoCarac >= 0 ? '+' : ''}${bonoCarac} ${item.abr}` : '—'}</td>
+          <td class="col-esp">${esp1 !== 0 ? `${esp1 >= 0 ? '+' : ''}${esp1}` : '—'}</td>
+          <td class="col-esp">${esp2 !== 0 ? `${esp2 >= 0 ? '+' : ''}${esp2}` : '—'}</td>
+          <td class="col-total"><strong>${total >= 0 ? '+' : ''}${total} ${item.sufijo || ''}</strong></td>
+        `;
+        skillsTbody.appendChild(tr);
+      });
+    });
+
+    // 7. Equipo y Carga
+    document.getElementById('rs1-meta-armadura').textContent = state.equipo_protector.armadura;
+    document.getElementById('rs1-meta-escudo').textContent = state.equipo_protector.escudo ? "Sí (+25 BD)" : "No";
+    document.getElementById('rs1-meta-yelmo').textContent = state.equipo_protector.yelmo ? "Sí (-5 perc)" : "No";
+    document.getElementById('rs1-meta-peso').textContent = `${state.combate.peso_equipo} kg`;
+
+    const lines = state.equipo_texto.split('\n').filter(l => l.trim()).slice(0, 7);
+    document.getElementById('rs1-equipment-lines').innerHTML = lines.map(l => `<div>• ${l}</div>`).join('');
+
+    // 8. Dinero e Historial
+    const moTot = (state.monedas.mo || 0) + (state.dinero_mo_extra || 0);
+    document.getElementById('rs1-val-mo').textContent = moTot;
+    document.getElementById('rs1-val-mp').textContent = state.monedas.mp || 15;
+    document.getElementById('rs1-val-gemas').textContent = state.monedas.gemas || 2;
+
+    const histCont = document.getElementById('rs1-history-summary-box');
+    const histSummary = [];
+    state.elecciones_historial.forEach(e => {
+      if (e.tipo === 'capacidades_especiales') histSummary.push(`Cap. Especial: ${e.detalle || e.rango}`);
+      else if (e.tipo === 'objetos_especiales') histSummary.push(`Objeto: ${e.nombre_obj || 'Mágico'}`);
+      else if (e.tipo === 'grados_no_profesionales') histSummary.push(`Grados: +${e.subopcion === 'secundaria' ? '5 sec' : '2 prim'} en ${formatearNombreHab(e.hab)}`);
+      else if (e.tipo === 'idiomas') histSummary.push(`Idiomas: +5 grados aprendidos`);
+      else if (e.tipo === 'opcion_monetaria') histSummary.push(`Dinero: +${e.mo || 10} mo`);
+    });
+    histCont.innerHTML = histSummary.length > 0 ? histSummary.map(h => `<div>• ${h}</div>`).join('') : '<div>• Historial estándar</div>';
+  }
+
+  function formatearNombreHab(id) {
+    if (!id) return "";
+    return id.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
+  }
+
+  // =========================================================================
+  // PERSISTENCIA Y NUEVO PERSONAJE
+  // =========================================================================
+  function nuevoPersonaje() {
+    state.datos_generales = {
+      nombre: "",
+      raza: "Humano",
+      profesion: "Guerrero",
+      nivel: 1,
+      puntos_experiencia: 0,
+      estatura: "",
+      peso: "75 kg",
+      pelo: "",
+      ojos: "",
+      actitud: "",
+      especial: ""
+    };
+    state.raza = "Humano";
+    state.profesion = "Guerrero";
+    state.dominio_magia = "Canalización";
+
+    CARACS_KEYS.forEach(c => {
+      state.caracteristicas[c.key] = { valor: 50, bono_normal: 0, mod_raza: 0, bono_total: 0 };
+    });
+    state.caracteristicas.apariencia = { valor: 50, bono_presencia: 0, total: 50 };
+
+    state.grados_adolescencia = {};
+    state.grados_desarrollo = {};
+    state.historial_grados_primaria = {};
+    state.habilidades_secundarias = [];
+    state.elecciones_historial = [];
+    state.puntos_desarrollo_gastados = { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, comodin_idioma: 0, percepcion_origen: {} };
+    state.listas_sortilegios = [];
+    state.combate.tiradas_pv = [5];
+    state.equipo_texto = "";
+
+    // Actualizar inputs del DOM
+    document.getElementById('pj-nombre').value = "";
+    document.getElementById('pj-estatura').value = "";
+    document.getElementById('pj-peso').value = "75 kg";
+    document.getElementById('pj-pelo').value = "";
+    document.getElementById('pj-ojos').value = "";
+    document.getElementById('pj-actitud').value = "";
+    document.getElementById('pj-especial').value = "";
+    document.getElementById('select-raza').value = "Humano";
+    const bCGT3 = document.getElementById('cgt3-roll-display');
+    if (bCGT3) bCGT3.style.display = 'none';
+
+    aplicarRaza("Humano");
+    aplicarProfesion("Guerrero");
+    activarPaso(1);
+    recalcularTodo();
+  }
+
+  function generarCodigoPython() {
+    const s = state;
+    // Compilar grados de habilidad combinados
+    const gradosTot = {};
+    (REGLAS_MERP.habilidadesRS1 || []).forEach(cat => {
+      cat.items.forEach(item => {
+        const gA = s.grados_adolescencia[item.id] || 0;
+        const gD = s.grados_desarrollo[item.id] || 0;
+        const gH = s.historial_grados_primaria[item.id] || 0;
+        const t = gA + gD + gH;
+        if (t > 0) gradosTot[item.id] = t;
+      });
+    });
+
+    const nomVar = (s.datos_generales.nombre || "personaje").toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '') || "personaje";
+
+    return `# ${nomVar}.py
+# Hoja de Personaje oficial de El Señor de los Anillos (MERP / Joc Internacional)
+# Generado para: ${s.datos_generales.nombre} (${s.raza} ${s.profesion}, Nivel ${s.datos_generales.nivel})
+
+${nomVar} = {
+    "datos_generales": {
+        "nombre": "${s.datos_generales.nombre}",
+        "raza": "${s.raza}",
+        "profesion": "${s.profesion}",
+        "nivel": ${s.datos_generales.nivel},
+        "puntos_experiencia": ${s.datos_generales.puntos_experiencia},
+        "estatura": "${s.datos_generales.estatura}",
+        "peso": "${s.datos_generales.peso}",
+        "pelo": "${s.datos_generales.pelo}",
+        "ojos": "${s.datos_generales.ojos}",
+        "actitud": "${s.datos_generales.actitud}",
+        "especial": "${s.datos_generales.especial}"
+    },
+    "caracteristicas": {
+        "fuerza": ${JSON.stringify(s.caracteristicas.fuerza)},
+        "agilidad": ${JSON.stringify(s.caracteristicas.agilidad)},
+        "constitucion": ${JSON.stringify(s.caracteristicas.constitucion)},
+        "inteligencia": ${JSON.stringify(s.caracteristicas.inteligencia)},
+        "intuicion": ${JSON.stringify(s.caracteristicas.intuicion)},
+        "presencia": ${JSON.stringify(s.caracteristicas.presencia)},
+        "apariencia": ${JSON.stringify(s.caracteristicas.apariencia)}
+    },
+    "combate": {
+        "dominio": "${s.dominio_magia}",
+        "puntos_vida": ${s.combate.puntos_vida},
+        "puntos_poder": ${s.combate.puntos_poder},
+        "peso_equipo": ${s.combate.peso_equipo},
+        "penalizacion_carga": ${s.combate.penalizacion_carga},
+        "equipo_protector": ${JSON.stringify(s.equipo_protector)}
+    },
+    "idiomas": ${JSON.stringify(s.idiomas)},
+    "listas_sortilegios": ${JSON.stringify(s.listas_sortilegios)},
+    "grados_habilidad": ${JSON.stringify(gradosTot, null, 8)},
+    "grados_adolescencia": ${JSON.stringify(s.grados_adolescencia)},
+    "grados_desarrollo": ${JSON.stringify(s.grados_desarrollo)},
+    "habilidades_secundarias": ${JSON.stringify(s.habilidades_secundarias)},
+    "elecciones_historial": ${JSON.stringify(s.elecciones_historial)},
+    "equipo_texto": ${JSON.stringify(s.equipo_texto)}
+}
+`;
+  }
+
+  async function guardarPersonajeServidor() {
+    try {
+      const resp = await fetch('/api/personajes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ personaje: state })
+      });
+      if (resp.ok) {
+        const res = await resp.json();
+        alert(`¡Personaje guardado con éxito como ${res.archivo} en la carpeta personajes/!`);
+        cargarListaGuardados();
+      } else {
+        alert("Error guardando el personaje en el servidor.");
+      }
+    } catch (e) {
+      alert("Error de conexión al guardar personaje: " + e);
+    }
+  }
+
+  function descargarPython() {
+    const code = generarCodigoPython();
+    const blob = new Blob([code], { type: 'text/x-python' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const nomArch = (state.datos_generales.nombre || "personaje").toLowerCase().replace(/\s+/g, '_') + '.py';
+    a.href = url;
+    a.download = nomArch;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  async function cargarListaGuardados() {
+    try {
+      const resp = await fetch('/api/personajes');
+      if (resp.ok) {
+        const data = await resp.json();
+        const sel = document.getElementById('select-guardados');
+        sel.innerHTML = '<option value="">-- Cargar guardado --</option>';
+        (data.personajes || []).forEach(p => {
+          const opt = document.createElement('option');
+          opt.value = p.archivo;
+          opt.textContent = p.archivo;
+          sel.appendChild(opt);
+        });
+      }
+    } catch (e) {
+      console.warn("No se pudo obtener lista de personajes:", e);
+    }
+  }
+
+  async function cargarPersonajeDesdeServidor(nombreArch) {
+    try {
+      const resp = await fetch(`/api/personajes/${nombreArch}`);
+      if (resp.ok) {
+        const data = await resp.json();
+        const pj = data.personaje;
+        if (!pj) return;
+
+        if (pj.datos_generales) Object.assign(state.datos_generales, pj.datos_generales);
+        if (pj.caracteristicas) Object.assign(state.caracteristicas, pj.caracteristicas);
+        if (pj.raza) state.raza = pj.raza;
+        else if (pj.datos_generales && pj.datos_generales.raza) state.raza = pj.datos_generales.raza;
+
+        if (pj.profesion) state.profesion = pj.profesion;
+        else if (pj.datos_generales && pj.datos_generales.profesion) state.profesion = pj.datos_generales.profesion;
+
+        // Manejo robusto de idiomas (dict o array, en datos_generales o en raíz)
+        const rawIdiomas = pj.idiomas || (pj.datos_generales && pj.datos_generales.idiomas);
+        if (rawIdiomas) {
+          if (Array.isArray(rawIdiomas)) {
+            state.idiomas = rawIdiomas.map(i => ({
+              nombre: i.nombre,
+              grado: i.grado || 1,
+              min_grado: i.min_grado !== undefined ? i.min_grado : i.grado,
+              materna: i.materna || false
+            }));
+          } else if (typeof rawIdiomas === 'object') {
+            state.idiomas = Object.entries(rawIdiomas).map(([nombre, grado]) => ({
+              nombre,
+              grado: typeof grado === 'number' ? grado : 1,
+              min_grado: typeof grado === 'number' ? grado : 1,
+              materna: nombre.toLowerCase().includes("oestron")
+            }));
+          }
+        }
+
+        if (pj.listas_sortilegios) state.listas_sortilegios = pj.listas_sortilegios;
+        if (pj.habilidades_secundarias) state.habilidades_secundarias = pj.habilidades_secundarias;
+        if (pj.elecciones_historial) state.elecciones_historial = pj.elecciones_historial;
+
+        if (pj.grados_adolescencia) state.grados_adolescencia = pj.grados_adolescencia;
+        if (pj.grados_desarrollo) state.grados_desarrollo = pj.grados_desarrollo;
+
+        // Si viene con grados_habilidad consolidados
+        if (pj.grados_habilidad && typeof pj.grados_habilidad === 'object') {
+          Object.entries(pj.grados_habilidad).forEach(([hId, val]) => {
+            const num = parseInt(val, 10) || 0;
+            const adol = state.grados_adolescencia[hId] || 0;
+            if (num > adol) {
+              state.grados_desarrollo[hId] = num - adol;
+            }
+          });
+        }
+
+        if (pj.equipo_texto) state.equipo_texto = pj.equipo_texto;
+        else if (Array.isArray(pj.equipo)) state.equipo_texto = pj.equipo.join('\n');
+
+        if (pj.combate) {
+          if (pj.combate.dominio) state.dominio_magia = pj.combate.dominio;
+          if (pj.combate.puntos_vida) state.combate.puntos_vida = pj.combate.puntos_vida;
+          if (pj.combate.puntos_poder) state.combate.puntos_poder = pj.combate.puntos_poder;
+          if (pj.combate.peso_equipo) state.combate.peso_equipo = pj.combate.peso_equipo;
+          if (pj.combate.equipo_protector) Object.assign(state.equipo_protector, pj.combate.equipo_protector);
+        }
+
+        // Actualizar inputs del DOM
+        document.getElementById('pj-nombre').value = state.datos_generales.nombre || "";
+        document.getElementById('pj-estatura').value = state.datos_generales.estatura || "";
+        document.getElementById('pj-peso').value = state.datos_generales.peso || "";
+        document.getElementById('pj-pelo').value = state.datos_generales.pelo || "";
+        document.getElementById('pj-ojos').value = state.datos_generales.ojos || "";
+        document.getElementById('pj-actitud').value = state.datos_generales.actitud || "";
+        document.getElementById('pj-especial').value = state.datos_generales.especial || "";
+        document.getElementById('select-raza').value = state.raza || "Dúnedain";
+
+        aplicarRaza(state.raza, false);
+        aplicarProfesion(state.profesion);
+        renderizarTablaIdiomas();
+        renderizarInputsCaracteristicas();
+        renderizarHabilidadesInteractivas();
+        renderizarWizardSecundarias();
+        recalcularTodo();
+        alert(`¡Personaje ${state.datos_generales.nombre || nombreArch} cargado con éxito!`);
+      }
+    } catch (e) {
+      alert("Error al cargar personaje: " + e);
+    }
+  }
+
+  // =========================================================================
+  // EJECUTAR INICIALIZACIÓN
+  // =========================================================================
+  init();
+
+});

@@ -1,0 +1,1627 @@
+"""
+Reglas oficiales del Juego de Rol del Señor de los Anillos (MERP / Joc Internacional 1ª Edición).
+Extraídas EXCLUSIVAMENTE del manual original "Libro de reglas del Señor de los Anillos.pdf":
+- BT-1: Bonificaciones por característica y Puntos de Poder (pág. 28)
+- BT-2: Efecto de la bonificación por característica en habilidades (pág. 29)
+- BT-3: Modificaciones especiales según la raza (pág. 30)
+- BT-4: Tabla de bonificaciones por grado de habilidad (pág. 37)
+- BT-5: Penalizaciones por carga (pág. 37)
+- BT-6: Tabla de profesiones (pág. 34)
+- CGT-2: Opciones de historial (pág. 34)
+- CGT-4: Tabla de puntos de desarrollo (pág. 36)
+- CGT-5: Tabla de grados de habilidad en la adolescencia (pág. 32)
+- ST-1: Idiomas de la Tierra Media (pág. 31)
+- Hoja RS-1: Hoja oficial de personaje (pág. 196)
+"""
+
+from typing import Optional, Union
+
+# ==============================================================================
+# CARACTERÍSTICAS PRINCIPALES Y ABREVIATURAS OFICIALES (Pág. 27-28, 196)
+# ==============================================================================
+ABREVIATURAS_CARACS = {
+    "fuerza": "FUE",
+    "agilidad": "AGI",
+    "constitucion": "CON",
+    "inteligencia": "INT",
+    "intuicion": "I",
+    "presencia": "PRE",
+    "apariencia": "APA",
+}
+
+CARACTERISTICAS_ORDEN = [
+    ("fuerza", "FUE", "Fuerza"),
+    ("agilidad", "AGI", "Agilidad"),
+    ("constitucion", "CON", "Constitución"),
+    ("inteligencia", "INT", "Inteligencia"),
+    ("intuicion", "I", "Intuición"),
+    ("presencia", "PRE", "Presencia"),
+    ("apariencia", "APA", "Apariencia"),
+]
+
+
+# ==============================================================================
+# BT-1: TABLA DE BONIFICACIONES POR CARACTERÍSTICA (Pág. 28)
+# ==============================================================================
+# Mapeo: (min_valor, max_valor): (bonificacion, puntos_poder_por_nivel)
+TABLA_BT1 = {
+    (102, 999): (35, 4),
+    (101, 101): (30, 3),
+    (100, 100): (25, 3),
+    (98, 99): (20, 2),
+    (95, 97): (15, 2),
+    (90, 94): (10, 1),
+    (75, 89): (5, 1),
+    (25, 74): (0, 0),
+    (10, 24): (-5, 0),
+    (5, 9): (-10, 0),
+    (3, 4): (-15, 0),
+    (2, 2): (-20, 0),
+    (1, 1): (-25, 0),
+}
+
+TABLA_BT1_FILAS = [
+    {"rango": "102+", "min": 102, "max": 999, "bono": 35, "pp": 4},
+    {"rango": "101", "min": 101, "max": 101, "bono": 30, "pp": 3},
+    {"rango": "100", "min": 100, "max": 100, "bono": 25, "pp": 3},
+    {"rango": "98-99", "min": 98, "max": 99, "bono": 20, "pp": 2},
+    {"rango": "95-97", "min": 95, "max": 97, "bono": 15, "pp": 2},
+    {"rango": "90-94", "min": 90, "max": 94, "bono": 10, "pp": 1},
+    {"rango": "75-89", "min": 75, "max": 89, "bono": 5, "pp": 1},
+    {"rango": "25-74", "min": 25, "max": 74, "bono": 0, "pp": 0},
+    {"rango": "10-24", "min": 10, "max": 24, "bono": -5, "pp": 0},
+    {"rango": "5-9", "min": 5, "max": 9, "bono": -10, "pp": 0},
+    {"rango": "3-4", "min": 3, "max": 4, "bono": -15, "pp": 0},
+    {"rango": "2", "min": 2, "max": 2, "bono": -20, "pp": 0},
+    {"rango": "1", "min": 1, "max": 1, "bono": -25, "pp": 0},
+]
+
+def obtener_bono_bt1(valor: int) -> tuple[int, int]:
+    """Devuelve (bonificación, puntos_poder_por_nivel) según la tabla BT-1 (pág. 28)."""
+    if valor < 1:
+        valor = 1
+    for (min_val, max_val), (bono, pp) in TABLA_BT1.items():
+        if min_val <= valor <= max_val:
+            return bono, pp
+    return 35, 4
+
+
+# ==============================================================================
+# BT-2: TABLA DE EFECTO DE LA BONIFICACIÓN POR CARACTERÍSTICA (Pág. 29)
+# ==============================================================================
+TABLA_BT2 = [
+    {"habilidad": "Movimiento y maniobra: Sin armadura, o cuero", "carac": "agilidad", "abr": "AGI", "tipo": "MM"},
+    {"habilidad": "Movimiento y maniobra: Cota de malla o coraza", "carac": "fuerza", "abr": "FUE", "tipo": "MM"},
+    {"habilidad": "BO cuerpo a cuerpo", "carac": "fuerza", "abr": "FUE", "tipo": "BO"},
+    {"habilidad": "BO proyectiles y armas arrojadizas", "carac": "agilidad", "abr": "AGI", "tipo": "BO"},
+    {"habilidad": "Trepar", "carac": "agilidad", "abr": "AGI", "tipo": "MM"},
+    {"habilidad": "Montar o cabalgar", "carac": "intuicion", "abr": "I", "tipo": "MM"},
+    {"habilidad": "Nadar", "carac": "agilidad", "abr": "AGI", "tipo": "MM"},
+    {"habilidad": "Rastrear", "carac": "inteligencia", "abr": "INT", "tipo": "ME"},
+    {"habilidad": "Emboscar", "carac": None, "abr": "-", "tipo": "PE"},
+    {"habilidad": "Acechar/esconderse", "carac": "presencia", "abr": "PRE", "tipo": "PE"},
+    {"habilidad": "Abrir cerraduras", "carac": "inteligencia", "abr": "INT", "tipo": "ME"},
+    {"habilidad": "Desactivar trampas", "carac": "intuicion", "abr": "I", "tipo": "ME"},
+    {"habilidad": "Leer runas", "carac": "inteligencia", "abr": "INT", "tipo": "ME"},
+    {"habilidad": "Usar objetos", "carac": "intuicion", "abr": "I", "tipo": "ME"},
+    {"habilidad": "Sortilegios dirigidos", "carac": "agilidad", "abr": "AGI", "tipo": "BO"},
+    {"habilidad": "Percepción", "carac": "intuicion", "abr": "I", "tipo": "ME"},
+    {"habilidad": "Liderazgo e influencia", "carac": "presencia", "abr": "PRE", "tipo": "ME"},
+    {"habilidad": "Desarrollo físico", "carac": "constitucion", "abr": "CON", "tipo": "PE"},
+    {"habilidad": "Bonificación defensiva", "carac": "agilidad", "abr": "AGI", "tipo": "BD"},
+    {"habilidad": "Tirada resistencia contra Esencia", "carac": "inteligencia", "abr": "INT", "tipo": "TR"},
+    {"habilidad": "Tirada resistencia contra Canalización", "carac": "intuicion", "abr": "I", "tipo": "TR"},
+    {"habilidad": "Tirada resistencia contra venenos", "carac": "constitucion", "abr": "CON", "tipo": "TR"},
+    {"habilidad": "Tirada resistencia contra enfermedad", "carac": "constitucion", "abr": "CON", "tipo": "TR"},
+]
+
+CARACTERISTICAS_HABILIDADES = {
+    "sin_armadura": "agilidad",
+    "cuero": "agilidad",
+    "cuero_endurecido": "agilidad",
+    "cota_de_malla": "fuerza",
+    "coraza": "fuerza",
+    "de_filo": "fuerza",
+    "contundentes": "fuerza",
+    "a_dos_manos": "fuerza",
+    "arrojadizas": "agilidad",
+    "proyectiles": "agilidad",
+    "armas_de_asta": "fuerza",
+    "trepar": "agilidad",
+    "montar": "intuicion",
+    "nadar": "agilidad",
+    "rastrear": "inteligencia",
+    "emboscar": None,
+    "acechar_esconderse": "presencia",
+    "abrir_cerraduras": "inteligencia",
+    "desactivar_trampas": "intuicion",
+    "leer_runas": "inteligencia",
+    "usar_objetos": "intuicion",
+    "sortilegios_dirigidos": "agilidad",
+    "percepcion": "intuicion",
+    "desarrollo_fisico": "constitucion",
+    "sortilegios_base": None,
+    "liderazgo_influencia": "presencia",
+    "bonificacion_defensiva": "agilidad",
+    "tr_esencia": "inteligencia",
+    "tr_canalizacion": "intuicion",
+    "tr_venenos": "constitucion",
+    "tr_enfermedad": "constitucion",
+}
+
+HABILIDADES_SIN_GRADOS = {
+    "sortilegios_base",
+    "liderazgo_influencia",
+    "bonificacion_defensiva",
+    "tr_esencia",
+    "tr_canalizacion",
+    "tr_venenos",
+    "tr_enfermedad",
+}
+
+
+# ==============================================================================
+# BT-3: MODIFICACIONES ESPECIALES SEGÚN LA RAZA (Pág. 30)
+# ==============================================================================
+# Modificaciones a características y a tiradas de resistencia (TR)
+TABLA_BT3 = {
+    "Hobbit": {
+        "caracteristicas": {"fuerza": -20, "agilidad": 15, "constitucion": 15, "inteligencia": 0, "intuicion": -5, "presencia": -5},
+        "tr": {"esencia": 50, "canalizacion": 20, "veneno": 30, "enfermedad": 15},
+    },
+    "Umli": {
+        "caracteristicas": {"fuerza": 5, "agilidad": 0, "constitucion": 10, "inteligencia": 0, "intuicion": -5, "presencia": -5},
+        "tr": {"esencia": 20, "canalizacion": 0, "veneno": 5, "enfermedad": 5},
+    },
+    "Enano": {
+        "caracteristicas": {"fuerza": 5, "agilidad": -5, "constitucion": 15, "inteligencia": 0, "intuicion": -5, "presencia": -5},
+        "tr": {"esencia": 40, "canalizacion": 0, "veneno": 10, "enfermedad": 10},
+    },
+    "Wose": {
+        "caracteristicas": {"fuerza": 0, "agilidad": 0, "constitucion": 5, "inteligencia": 0, "intuicion": 0, "presencia": -5},
+        "tr": {"esencia": 20, "canalizacion": 0, "veneno": 0, "enfermedad": 0},
+    },
+    "Humano": {
+        "caracteristicas": {"fuerza": 5, "agilidad": 0, "constitucion": 0, "inteligencia": 0, "intuicion": 0, "presencia": 0},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 0, "enfermedad": 0},
+    },
+    "Dúnedain": {
+        "caracteristicas": {"fuerza": 5, "agilidad": 0, "constitucion": 10, "inteligencia": 0, "intuicion": 0, "presencia": 5},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 5, "enfermedad": 5},
+    },
+    "Medio elfo": {
+        "caracteristicas": {"fuerza": 5, "agilidad": 5, "constitucion": 5, "inteligencia": 0, "intuicion": 0, "presencia": 5},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 5, "enfermedad": 50},
+    },
+    "Elfo Silvano": {
+        "caracteristicas": {"fuerza": 0, "agilidad": 10, "constitucion": 0, "inteligencia": 0, "intuicion": 5, "presencia": 5},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 10, "enfermedad": 100},
+    },
+    "Elfo Sindar": {
+        "caracteristicas": {"fuerza": 0, "agilidad": 10, "constitucion": 5, "inteligencia": 0, "intuicion": 5, "presencia": 10},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 10, "enfermedad": 100},
+    },
+    "Elfo Noldor": {
+        "caracteristicas": {"fuerza": 0, "agilidad": 15, "constitucion": 10, "inteligencia": 5, "intuicion": 5, "presencia": 15},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 10, "enfermedad": 100},
+    },
+    "Medio orco": {
+        "caracteristicas": {"fuerza": 5, "agilidad": 0, "constitucion": 5, "inteligencia": 0, "intuicion": 0, "presencia": -5},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 10, "enfermedad": 0},
+    },
+    "Orco": {
+        "caracteristicas": {"fuerza": 5, "agilidad": -5, "constitucion": 15, "inteligencia": -10, "intuicion": -10, "presencia": -10},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 20, "enfermedad": 5},
+    },
+    "Uruk-hai": {
+        "caracteristicas": {"fuerza": 10, "agilidad": 0, "constitucion": 20, "inteligencia": 0, "intuicion": -5, "presencia": -10},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 20, "enfermedad": 5},
+    },
+    "Medio troll": {
+        "caracteristicas": {"fuerza": 10, "agilidad": -5, "constitucion": 10, "inteligencia": -5, "intuicion": -5, "presencia": -5},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 15, "enfermedad": 5},
+    },
+    "Troll": {
+        "caracteristicas": {"fuerza": 15, "agilidad": -10, "constitucion": 15, "inteligencia": -15, "intuicion": -15, "presencia": -10},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 30, "enfermedad": 10},
+    },
+    "Olog-hai": {
+        "caracteristicas": {"fuerza": 20, "agilidad": -5, "constitucion": 15, "inteligencia": -5, "intuicion": -10, "presencia": -10},
+        "tr": {"esencia": 0, "canalizacion": 0, "veneno": 20, "enfermedad": 10},
+    },
+}
+
+# Diccionario completo de razas y culturas con sus idiomas nativos e historial
+RAZAS = {
+    "Dúnedain": {
+        "singular": "Dúnadan",
+        "caracteristicas": TABLA_BT3["Dúnedain"]["caracteristicas"],
+        "tr": TABLA_BT3["Dúnedain"]["tr"],
+        "puntos_historial": 3,
+        "idiomas_inicio": {"Adunaico": 4, "Oestron": 5, "Sindarin": 4, "Quenya": 1},
+    },
+    "Humano": {
+        "singular": "Humano",
+        "caracteristicas": TABLA_BT3["Humano"]["caracteristicas"],
+        "tr": TABLA_BT3["Humano"]["tr"],
+        "puntos_historial": 5,
+        "idiomas_inicio": {"Oestron": 5},
+    },
+    "Elfo Silvano": {
+        "singular": "Elfo Silvano",
+        "caracteristicas": TABLA_BT3["Elfo Silvano"]["caracteristicas"],
+        "tr": TABLA_BT3["Elfo Silvano"]["tr"],
+        "puntos_historial": 2,
+        "idiomas_inicio": {"Silvano": 5, "Sindarin": 5, "Oestron": 5, "Quenya": 2},
+    },
+    "Elfo Sindar": {
+        "singular": "Elfo Sindar",
+        "caracteristicas": TABLA_BT3["Elfo Sindar"]["caracteristicas"],
+        "tr": TABLA_BT3["Elfo Sindar"]["tr"],
+        "puntos_historial": 2,
+        "idiomas_inicio": {"Sindarin": 5, "Oestron": 5, "Silvano": 4, "Quenya": 3},
+    },
+    "Elfo Noldor": {
+        "singular": "Elfo Noldor",
+        "caracteristicas": TABLA_BT3["Elfo Noldor"]["caracteristicas"],
+        "tr": TABLA_BT3["Elfo Noldor"]["tr"],
+        "puntos_historial": 1,
+        "idiomas_inicio": {"Quenya": 5, "Sindarin": 5, "Oestron": 5, "Adunaico": 3},
+    },
+    "Medio elfo": {
+        "singular": "Medio elfo",
+        "caracteristicas": TABLA_BT3["Medio elfo"]["caracteristicas"],
+        "tr": TABLA_BT3["Medio elfo"]["tr"],
+        "puntos_historial": 3,
+        "idiomas_inicio": {"Sindarin": 5, "Oestron": 5, "Quenya": 3},
+    },
+    "Enano": {
+        "singular": "Enano",
+        "caracteristicas": TABLA_BT3["Enano"]["caracteristicas"],
+        "tr": TABLA_BT3["Enano"]["tr"],
+        "puntos_historial": 4,
+        "idiomas_inicio": {"Khuzdul": 5, "Oestron": 5, "Sindarin": 3},
+    },
+    "Hobbit": {
+        "singular": "Hobbit",
+        "caracteristicas": TABLA_BT3["Hobbit"]["caracteristicas"],
+        "tr": TABLA_BT3["Hobbit"]["tr"],
+        "puntos_historial": 5,
+        "idiomas_inicio": {"Kuduk": 5, "Oestron": 5},
+    },
+    "Umli": {
+        "singular": "Umli",
+        "caracteristicas": TABLA_BT3["Umli"]["caracteristicas"],
+        "tr": TABLA_BT3["Umli"]["tr"],
+        "puntos_historial": 4,
+        "idiomas_inicio": {"Umítico": 5, "Oestron": 3, "Khuzdul": 1},
+    },
+    "Wose": {
+        "singular": "Wose",
+        "caracteristicas": TABLA_BT3["Wose"]["caracteristicas"],
+        "tr": TABLA_BT3["Wose"]["tr"],
+        "puntos_historial": 4,
+        "idiomas_inicio": {"Wose": 5, "Oestron": 2},
+    },
+    "Medio orco": {
+        "singular": "Medio orco",
+        "caracteristicas": TABLA_BT3["Medio orco"]["caracteristicas"],
+        "tr": TABLA_BT3["Medio orco"]["tr"],
+        "puntos_historial": 3,
+        "idiomas_inicio": {"Orco": 3, "Oestron": 5},
+    },
+    "Orco": {
+        "singular": "Orco",
+        "caracteristicas": TABLA_BT3["Orco"]["caracteristicas"],
+        "tr": TABLA_BT3["Orco"]["tr"],
+        "puntos_historial": 2,
+        "idiomas_inicio": {"Orco": 5, "Oestron": 3},
+    },
+    "Uruk-hai": {
+        "singular": "Uruk-hai",
+        "caracteristicas": TABLA_BT3["Uruk-hai"]["caracteristicas"],
+        "tr": TABLA_BT3["Uruk-hai"]["tr"],
+        "puntos_historial": 2,
+        "idiomas_inicio": {"Orco": 5, "Lengua Negra": 4, "Oestron": 4},
+    },
+    "Medio troll": {
+        "singular": "Medio troll",
+        "caracteristicas": TABLA_BT3["Medio troll"]["caracteristicas"],
+        "tr": TABLA_BT3["Medio troll"]["tr"],
+        "puntos_historial": 2,
+        "idiomas_inicio": {"Lengua de los Trolls": 4, "Oestron": 2},
+    },
+    "Troll": {
+        "singular": "Troll",
+        "caracteristicas": TABLA_BT3["Troll"]["caracteristicas"],
+        "tr": TABLA_BT3["Troll"]["tr"],
+        "puntos_historial": 1,
+        "idiomas_inicio": {"Lengua de los Trolls": 5},
+    },
+    "Olog-hai": {
+        "singular": "Olog-hai",
+        "caracteristicas": TABLA_BT3["Olog-hai"]["caracteristicas"],
+        "tr": TABLA_BT3["Olog-hai"]["tr"],
+        "puntos_historial": 1,
+        "idiomas_inicio": {"Lengua Negra": 4, "Lengua de los Trolls": 4},
+    },
+}
+
+# Normalizar idiomas
+for r in RAZAS.values():
+    if "idiomas" not in r:
+        r["idiomas"] = r.get("idiomas_inicio", {})
+
+
+# ==============================================================================
+# BT-4: TABLA DE BONIFICACIONES POR GRADO DE HABILIDAD (Pág. 37)
+# ==============================================================================
+TABLA_BT4 = {
+    0: -25,
+    1: 5,
+    2: 10,
+    3: 15,
+    4: 20,
+    5: 25,
+    6: 30,
+    7: 35,
+    8: 40,
+    9: 45,
+    10: 50,
+    11: 52,
+    12: 54,
+    13: 56,
+    14: 58,
+    15: 60,
+    16: 62,
+    17: 64,
+    18: 66,
+    19: 68,
+    20: 70,
+}
+
+def obtener_bono_grado_bt4(grados: int, admite_grados: bool = True) -> int:
+    """Devuelve la bonificación por grado según la tabla BT-4 (pág. 37).
+    Las habilidades no desarrollables (Sortilegios de base, Liderazgo, BD, TRs) no sufren la penalización de -25.
+    +5 por grado del 1 al 10.
+    +2 por grado del 11 al 20.
+    +1 por cada grado por encima de 20.
+    """
+    if not admite_grados:
+        return 0
+    if grados <= 0:
+        return -25
+    if grados <= 10:
+        return grados * 5
+    if grados <= 20:
+        return 50 + (grados - 10) * 2
+    return 70 + (grados - 20) * 1
+
+
+# ==============================================================================
+# BT-5: TABLA DE PENALIZACIÓN POR CARGA (Pág. 37)
+# ==============================================================================
+TABLA_BT5_COLUMNAS_PESO = [
+    (8, 12),
+    (13, 18),
+    (19, 22),
+    (23, 30),
+    (31, 40),
+    (41, 50),
+    (51, 60),
+    (61, 70),
+    (71, 80),
+]
+
+TABLA_BT5_FILAS = [
+    {"min_peso_pj": 20, "max_peso_pj": 30, "penalizaciones": [30, 60, 999, 999, 999, 999, 999, 999, 999]},
+    {"min_peso_pj": 31, "max_peso_pj": 40, "penalizaciones": [20, 35, 60, 80, 999, 999, 999, 999, 999]},
+    {"min_peso_pj": 41, "max_peso_pj": 50, "penalizaciones": [15, 25, 40, 60, 999, 999, 999, 999, 999]},
+    {"min_peso_pj": 51, "max_peso_pj": 60, "penalizaciones": [15, 20, 30, 40, 60, 999, 999, 999, 999]},
+    {"min_peso_pj": 61, "max_peso_pj": 70, "penalizaciones": [10, 15, 25, 35, 40, 60, 999, 999, 999]},
+    {"min_peso_pj": 71, "max_peso_pj": 80, "penalizaciones": [10, 15, 20, 30, 35, 40, 60, 999, 999]},
+    {"min_peso_pj": 81, "max_peso_pj": 90, "penalizaciones": [5, 10, 15, 25, 30, 35, 45, 60, 999]},
+    {"min_peso_pj": 91, "max_peso_pj": 100, "penalizaciones": [5, 10, 15, 20, 25, 30, 35, 50, 60]},
+    {"min_peso_pj": 101, "max_peso_pj": 110, "penalizaciones": [5, 10, 15, 20, 25, 30, 35, 45, 55]},
+    {"min_peso_pj": 111, "max_peso_pj": 120, "penalizaciones": [0, 10, 10, 15, 20, 25, 30, 40, 50]},
+    {"min_peso_pj": 121, "max_peso_pj": 130, "penalizaciones": [0, 10, 10, 15, 20, 25, 30, 35, 45]},
+    {"min_peso_pj": 131, "max_peso_pj": 140, "penalizaciones": [0, 5, 10, 15, 15, 20, 25, 30, 40]},
+    {"min_peso_pj": 141, "max_peso_pj": 150, "penalizaciones": [0, 5, 5, 10, 15, 20, 25, 30, 35]},
+    {"min_peso_pj": 151, "max_peso_pj": 175, "penalizaciones": [0, 0, 5, 10, 10, 20, 25, 25, 35]},
+    {"min_peso_pj": 176, "max_peso_pj": 300, "penalizaciones": [0, 0, 0, 5, 10, 15, 20, 25, 30]},
+]
+
+def obtener_penalizacion_carga_bt5(peso_personaje: float, peso_equipo: float) -> int:
+    """Calcula la penalización por peso según la tabla BT-5 (pág. 37).
+    Si el peso de equipo es <= 7 kg, no hay penalización.
+    999 representa NP (No Posible).
+    """
+    if peso_equipo <= 7:
+        return 0
+
+    if peso_equipo >= 71:
+        col = 8
+    elif peso_equipo >= 61:
+        col = 7
+    elif peso_equipo >= 51:
+        col = 6
+    elif peso_equipo >= 41:
+        col = 5
+    elif peso_equipo >= 31:
+        col = 4
+    elif peso_equipo >= 23:
+        col = 3
+    elif peso_equipo >= 19:
+        col = 2
+    elif peso_equipo >= 13:
+        col = 1
+    else:
+        col = 0
+
+    fila_pen = None
+    for f in TABLA_BT5_FILAS:
+        if f["min_peso_pj"] <= peso_personaje <= f["max_peso_pj"]:
+            fila_pen = f["penalizaciones"]
+            break
+    if not fila_pen:
+        fila_pen = TABLA_BT5_FILAS[0]["penalizaciones"] if peso_personaje < 20 else TABLA_BT5_FILAS[-1]["penalizaciones"]
+
+    pen = fila_pen[col]
+    if pen >= 999:
+        pen = 99
+    if peso_equipo > 80:
+        pen += int((peso_equipo - 80) // 5) * 5
+    return pen
+
+
+# ==============================================================================
+# BT-6: TABLA DE PROFESIONES (Pág. 34)
+# ==============================================================================
+PROFESIONES = {
+    "Guerrero": {
+        "carac_principal": "fuerza",
+        "dominio_magia": ["Esencia", "Canalización"],
+        "dominio_nota": "Pueden escoger uno de los dos Dominios",
+        "bonificaciones_nivel_texto": "(+1) Habilidades generales; (+2) Desarrollo físico; (+3) Habilidades en el manejo de armas.",
+        "bonificaciones_nivel": {
+            "generales": 1,
+            "desarrollo_fisico": 2,
+            "armas": 3,
+        },
+        "puntos_desarrollo": {
+            "mm": 3,
+            "armas": 5,
+            "generales": 2,
+            "subterfugio": 2,
+            "magicas": 0,
+            "df": 3,
+            "idiomas": 0,
+            "sortilegios": 0,
+        },
+    },
+    "Explorador": {
+        "carac_principal": "agilidad",
+        "dominio_magia": ["Esencia", "Canalización"],
+        "dominio_nota": "Pueden escoger uno de los dos Dominios",
+        "bonificaciones_nivel_texto": "(+1) Habilidades en el manejo de armas, habilidades generales; (+2) Habilidades de subterfugio; (+3) Percepción.",
+        "bonificaciones_nivel": {
+            "armas": 1,
+            "generales": 1,
+            "subterfugio": 2,
+            "percepcion": 3,
+        },
+        "puntos_desarrollo": {
+            "mm": 1,
+            "armas": 3,
+            "generales": 3,
+            "subterfugio": 5,
+            "magicas": 0,
+            "df": 2,
+            "idiomas": 1,
+            "sortilegios": 0,
+        },
+    },
+    "Montaraz": {
+        "carac_principal": "constitucion",
+        "dominio_magia": ["Canalización"],
+        "dominio_nota": "Canalización",
+        "bonificaciones_nivel_texto": "(+2) Habilidades en el manejo de armas, percepción, acechar/esconderse; (+3) Habilidades generales.",
+        "bonificaciones_nivel": {
+            "armas": 2,
+            "percepcion": 2,
+            "acechar_esconderse": 2,
+            "generales": 3,
+        },
+        "puntos_desarrollo": {
+            "mm": 2,
+            "armas": 3,
+            "generales": 4,
+            "subterfugio": 2,
+            "magicas": 0,
+            "df": 2,
+            "idiomas": 1,
+            "sortilegios": 1,
+        },
+    },
+    "Mago": {
+        "carac_principal": "inteligencia",
+        "dominio_magia": ["Esencia"],
+        "dominio_nota": "Esencia",
+        "bonificaciones_nivel_texto": "(+2) Leer runas, usar objetos, sortilegios de base; (+3) Sortilegios dirigidos.",
+        "bonificaciones_nivel": {
+            "leer_runas": 2,
+            "usar_objetos": 2,
+            "sortilegios_base": 2,
+            "sortilegios_dirigidos": 3,
+        },
+        "puntos_desarrollo": {
+            "mm": 0,
+            "armas": 0,
+            "generales": 2,
+            "subterfugio": 0,
+            "magicas": 5,
+            "df": 1,
+            "idiomas": 2,
+            "sortilegios": 5,
+        },
+    },
+    "Animista": {
+        "carac_principal": "intuicion",
+        "dominio_magia": ["Canalización"],
+        "dominio_nota": "Canalización",
+        "bonificaciones_nivel_texto": "(+1) Leer runas, usar objetos, habilidades generales, percepción; (+2) Sortilegios dirigidos, sortilegios de base.",
+        "bonificaciones_nivel": {
+            "leer_runas": 1,
+            "usar_objetos": 1,
+            "generales": 1,
+            "percepcion": 1,
+            "sortilegios_dirigidos": 2,
+            "sortilegios_base": 2,
+        },
+        "puntos_desarrollo": {
+            "mm": 1,
+            "armas": 1,
+            "generales": 2,
+            "subterfugio": 1,
+            "magicas": 2,
+            "df": 1,
+            "idiomas": 2,
+            "sortilegios": 5,
+        },
+    },
+    "Bardo": {
+        "carac_principal": "presencia",
+        "dominio_magia": ["Esencia"],
+        "dominio_nota": "Esencia",
+        "bonificaciones_nivel_texto": "(+1) Habilidades en el manejo de armas, habilidades generales, habilidades de subterfugio, habilidades mágicas, sortilegios de base, percepción.",
+        "bonificaciones_nivel": {
+            "armas": 1,
+            "generales": 1,
+            "subterfugio": 1,
+            "magicas": 1,
+            "sortilegios_base": 1,
+            "percepcion": 1,
+        },
+        "puntos_desarrollo": {
+            "mm": 0,
+            "armas": 2,
+            "generales": 2,
+            "subterfugio": 2,
+            "magicas": 3,
+            "df": 1,
+            "idiomas": 3,
+            "sortilegios": 2,
+        },
+    },
+}
+
+TABLA_BT6 = PROFESIONES
+
+
+# ==============================================================================
+# CGT-2: TABLA DE OPCIONES DE HISTORIAL (Pág. 34)
+# ==============================================================================
+TABLA_CGT2 = {
+    "grados_habilidades_no_profesionales": {
+        "titulo": "Grados de habilidades no profesionales",
+        "descripcion": "Se aumenta una habilidad primaria en 2 grados o se aumenta una habilidad secundaria en 5 grados.",
+        "opciones": [
+            {"tipo": "primaria", "grados": 2, "texto": "+2 grados en una habilidad primaria"},
+            {"tipo": "secundaria", "grados": 5, "texto": "+5 grados en una habilidad secundaria"},
+        ],
+    },
+    "incremento_caracteristicas": {
+        "titulo": "Incremento de las características",
+        "descripcion": "Se incrementa una característica en 2 o se incrementan tres características en 1 cada una.",
+        "opciones": [
+            {"tipo": "una_carac", "incremento": 2, "texto": "+2 a una característica"},
+            {"tipo": "tres_caracs", "incremento": 1, "cantidad": 3, "texto": "+1 a tres características cada una"},
+        ],
+    },
+    "idiomas": {
+        "titulo": "Idiomas",
+        "descripcion": "Se aprende un idioma hasta grado 5.",
+        "grados": 5,
+    },
+    "capacidades_especiales": {
+        "titulo": "Capacidades especiales",
+        "descripcion": "Tirada percentil (1-100) en la subtabla de capacidades especiales.",
+        "tabla": [
+            {"tirada_min": 1, "tirada_max": 50, "rango": "01-50", "capacidad": "Bonificación especial de +5 a una habilidad primaria cualquiera."},
+            {"tirada_min": 51, "tirada_max": 55, "rango": "51-55", "capacidad": "Bonificación especial de +15 a una habilidad secundaria."},
+            {"tirada_min": 56, "tirada_max": 60, "rango": "56-60", "capacidad": "Empatía con una especie animal: se comienza con una mascota o leal acompañante de dicha especie (por ejemplo, halcón, perro, caballo, etc.). Maniobras con o sobre el animal reciben +25 especial."},
+            {"tirada_min": 61, "tirada_max": 65, "rango": "61-65", "capacidad": "Infravisión: capacidad de ver las fuentes de calor en la oscuridad hasta 30 metros (o mejorar otro sentido de forma parecida)."},
+            {"tirada_min": 66, "tirada_max": 70, "rango": "66-70", "capacidad": "Resistencia: bonificación especial de +10 a las tiradas de resistencia (TR) contra Esencia, Canalización, venenos o enfermedades."},
+            {"tirada_min": 71, "tirada_max": 75, "rango": "71-75", "capacidad": "Eficacia con los sortilegios: se comienza teniendo una lista de sortilegios extra (sólo una vez, dentro de los límites de profesión y raza)."},
+            {"tirada_min": 76, "tirada_max": 80, "rango": "76-80", "capacidad": "Buenas aptitudes para las maniobras de movimiento: bonificación especial de +10 a todas las maniobras de movimiento."},
+            {"tirada_min": 81, "tirada_max": 85, "rango": "81-85", "capacidad": "Muy observador: bonificación especial de +10 a la percepción y rastrear."},
+            {"tirada_min": 86, "tirada_max": 90, "rango": "86-90", "capacidad": "Reflejos rápidos: +5 a la Bonificación Defensiva (BD) y +5 a todas las BO."},
+            {"tirada_min": 91, "tirada_max": 95, "rango": "91-95", "capacidad": "Carismático: +10 al liderazgo e influencia."},
+            {"tirada_min": 96, "tirada_max": 100, "rango": "96-00", "capacidad": "Resistencia al dolor: +3 a cada tirada de D10 para puntos de vida debidas al desarrollo físico como habilidad."},
+        ],
+    },
+    "objetos_especiales": {
+        "titulo": "Objetos especiales",
+        "descripcion": "Tirada percentil (1-100) en la subtabla de objetos especiales.",
+        "nota": "Si se obtienen varias elecciones de esta tabla, se pueden reunir en un único objeto hasta un máximo de +30 acumulativo o distribuir.",
+        "tabla": [
+            {
+                "tirada_min": 1,
+                "tirada_max": 60,
+                "rango": "01-60",
+                "objeto": "Objeto mágico con bonificación de +10 a cualquier habilidad con la que se use el objeto O objeto que añade un sortilegio adicional por día sin gastar puntos de poder (longitud mínima 1m, portado en mano).",
+            },
+            {
+                "tirada_min": 61,
+                "tirada_max": 89,
+                "rango": "61-89",
+                "objeto": "Objeto con sortilegios diarios: sortilegio de 1er nivel 4 veces/día; de 2º nivel 3 veces/día; de 3er nivel 2 veces/día; o de 4º nivel 1 vez/día O objeto especial acordado con el DJ (cantimplora que se vuelve a llenar 1 vez/día, cuerda que se ata sola, mochila sin peso).",
+            },
+            {
+                "tirada_min": 90,
+                "tirada_max": 100,
+                "rango": "90-00",
+                "objeto": "Objeto mágico de +15 O un objeto que añade 2 sortilegios adicionales por día sin gastar puntos de poder.",
+            },
+        ],
+    },
+    "opcion_monetaria": {
+        "titulo": "Opción monetaria",
+        "descripcion": "Tirada percentil (1-100) para determinar dinero inicial en monedas de oro (mo).",
+        "tabla": [
+            {"tirada_min": 1, "tirada_max": 2, "rango": "01-02", "mo": 1},
+            {"tirada_min": 3, "tirada_max": 5, "rango": "03-05", "mo": 2},
+            {"tirada_min": 6, "tirada_max": 15, "rango": "06-15", "mo": 5},
+            {"tirada_min": 16, "tirada_max": 25, "rango": "16-25", "mo": 10},
+            {"tirada_min": 26, "tirada_max": 35, "rango": "26-35", "mo": 15},
+            {"tirada_min": 36, "tirada_max": 45, "rango": "36-45", "mo": 20},
+            {"tirada_min": 46, "tirada_max": 55, "rango": "46-55", "mo": 30},
+            {"tirada_min": 56, "tirada_max": 65, "rango": "56-65", "mo": 35},
+            {"tirada_min": 66, "tirada_max": 70, "rango": "66-70", "mo": 40},
+            {"tirada_min": 71, "tirada_max": 75, "rango": "71-75", "mo": 50},
+            {"tirada_min": 76, "tirada_max": 80, "rango": "76-80", "mo": 60},
+            {"tirada_min": 81, "tirada_max": 85, "rango": "81-85", "mo": 70},
+            {"tirada_min": 86, "tirada_max": 90, "rango": "86-90", "mo": 80},
+            {"tirada_min": 91, "tirada_max": 94, "rango": "91-94", "mo": 100},
+            {"tirada_min": 95, "tirada_max": 97, "rango": "95-97", "mo": 125},
+            {"tirada_min": 98, "tirada_max": 99, "rango": "98-99", "mo": 150},
+            {"tirada_min": 100, "tirada_max": 100, "rango": "00", "mo": 200},
+        ],
+    },
+}
+
+
+# ==============================================================================
+# CGT-4: TABLA DE PUNTOS DE DESARROLLO (Pág. 36)
+# ==============================================================================
+TABLA_CGT4 = {
+    "categorias_habilidades": {
+        "movimiento_y_maniobra": ["Sin armadura", "Cuero", "Cuero endurecido", "Cota de malla", "Coraza"],
+        "armas": ["De filo", "Contundente", "A 2 manos", "Arrojadizas", "Proyectiles", "De asta"],
+        "generales": ["Trepar", "Montar", "Nadar", "Rastrear"],
+        "subterfugio": ["Emboscar", "Acechar/Esconderse", "Abrir cerraduras", "Desactivar trampas"],
+        "magicas": ["Leer Runas", "Usar objetos", "Sortilegios dirigidos"],
+        "desarrollo_fisico": ["Desarrollo físico"],
+        "idiomas": ["Idiomas"],
+        "sortilegios": ["Listas de sortilegios"],
+        "percepcion": ["Percepción"],  # Puede desarrollarse con puntos de cualquier categoría
+    },
+    "puntos_por_profesion": {
+        "Guerrero": {"mm": 3, "armas": 5, "generales": 2, "subterfugio": 2, "magicas": 0, "df": 3, "idiomas": 0, "sortilegios": 0},
+        "Mago": {"mm": 0, "armas": 0, "generales": 2, "subterfugio": 0, "magicas": 5, "df": 1, "idiomas": 2, "sortilegios": 5},
+        "Animista": {"mm": 1, "armas": 1, "generales": 2, "subterfugio": 1, "magicas": 2, "df": 1, "idiomas": 2, "sortilegios": 5},
+        "Explorador": {"mm": 1, "armas": 3, "generales": 3, "subterfugio": 5, "magicas": 0, "df": 2, "idiomas": 1, "sortilegios": 0},
+        "Montaraz": {"mm": 2, "armas": 3, "generales": 4, "subterfugio": 2, "magicas": 0, "df": 2, "idiomas": 1, "sortilegios": 1},
+        "Bardo": {"mm": 0, "armas": 2, "generales": 2, "subterfugio": 2, "magicas": 3, "df": 1, "idiomas": 3, "sortilegios": 2},
+    },
+    "reglas_especiales": {
+        "listas_de_sortilegios": "Cada lista se aprende por separado.",
+        "idiomas": "La habilidad para cada idioma se desarrolla por separado.",
+        "desarrollo_fisico": "Determina los puntos de vida de un personaje.",
+        "percepcion": "Esta habilidad puede desarrollarse con puntos de cualquier categoría o combinación de ellas.",
+    },
+}
+
+
+# ==============================================================================
+# CGT-5: TABLA DE GRADOS DE HABILIDAD EN LA ADOLESCENCIA (Pág. 32)
+# ==============================================================================
+TABLA_CGT5 = {
+    "Enanos": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 1, "cota_de_malla": 3},
+        "armas": {"de_filo": 0, "contundentes": 4, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 0, "armas_de_asta": 0},
+        "generales": {"trepar": 1, "montar": 0, "nadar": 0},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 1, "desactivar_trampas": 1},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 3, "percepcion": 2},
+        "prob_sortilegios": 3,
+        "grados_idiomas_adicionales": 4,
+        "puntos_historial": 4,
+    },
+    "Umli": {
+        "mm": {"sin_armadura": 1, "cuero": 3, "cuero_endurecido": 3, "cota_de_malla": 0},
+        "armas": {"de_filo": 0, "contundentes": 3, "a_dos_manos": 1, "arrojadizas": 1, "proyectiles": 0, "armas_de_asta": 0},
+        "generales": {"trepar": 0, "montar": 0, "nadar": 1},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 1, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 1},
+        "prob_sortilegios": 5,
+        "grados_idiomas_adicionales": 3,
+        "puntos_historial": 4,
+    },
+    "Elfos Noldor": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 0, "proyectiles": 1, "armas_de_asta": 0},
+        "generales": {"trepar": 0, "montar": 1, "nadar": 2},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 2, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 2, "usar_objetos": 1},
+        "otras": {"desarrollo_fisico": 1, "percepcion": 3},
+        "prob_sortilegios": 40,
+        "grados_idiomas_adicionales": 10,
+        "puntos_historial": 2,
+    },
+    "Elfos Sindar": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 0, "proyectiles": 2, "armas_de_asta": 0},
+        "generales": {"trepar": 1, "montar": 1, "nadar": 2},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 3, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 1, "usar_objetos": 1},
+        "otras": {"desarrollo_fisico": 1, "percepcion": 3},
+        "prob_sortilegios": 30,
+        "grados_idiomas_adicionales": 8,
+        "puntos_historial": 3,
+    },
+    "Elfos Silvanos": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 0, "proyectiles": 3, "armas_de_asta": 1},
+        "generales": {"trepar": 2, "montar": 1, "nadar": 3},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 4, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 1, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 1, "percepcion": 3},
+        "prob_sortilegios": 20,
+        "grados_idiomas_adicionales": 6,
+        "puntos_historial": 4,
+    },
+    "Medio elfos": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 1, "cota_de_malla": 1},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 0, "proyectiles": 2, "armas_de_asta": 0},
+        "generales": {"trepar": 1, "montar": 1, "nadar": 1},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 2, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 1, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 1, "percepcion": 1},
+        "prob_sortilegios": 10,
+        "grados_idiomas_adicionales": 4,
+        "puntos_historial": 3,
+    },
+    "Hobbits": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 0, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 2, "proyectiles": 2, "armas_de_asta": 0},
+        "generales": {"trepar": 2, "montar": 0, "nadar": 0},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 5, "abrir_cerraduras": 1, "desactivar_trampas": 1},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 4},
+        "prob_sortilegios": 0,
+        "grados_idiomas_adicionales": 3,
+        "puntos_historial": 5,
+    },
+    "Beórnidas": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 0, "contundentes": 0, "a_dos_manos": 1, "arrojadizas": 1, "proyectiles": 0, "armas_de_asta": 2},
+        "generales": {"trepar": 2, "montar": 0, "nadar": 2},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 4, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 3, "percepcion": 1},
+        "prob_sortilegios": 3,
+        "grados_idiomas_adicionales": 3,
+        "puntos_historial": 5,
+    },
+    "Núm. Negros": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 2},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 0, "armas_de_asta": 0},
+        "generales": {"trepar": 0, "montar": 1, "nadar": 3},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 1, "usar_objetos": 1},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 0},
+        "prob_sortilegios": 10,
+        "grados_idiomas_adicionales": 6,
+        "puntos_historial": 3,
+    },
+    "Corsarios": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 2, "cota_de_malla": 0},
+        "armas": {"de_filo": 2, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 1, "armas_de_asta": 0},
+        "generales": {"trepar": 0, "montar": 0, "nadar": 5},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 0},
+        "prob_sortilegios": 5,
+        "grados_idiomas_adicionales": 5,
+        "puntos_historial": 5,
+    },
+    "Dorwinrim": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 1, "cota_de_malla": 0},
+        "armas": {"de_filo": 0, "contundentes": 1, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 1, "armas_de_asta": 1},
+        "generales": {"trepar": 0, "montar": 2, "nadar": 1},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 1, "percepcion": 0},
+        "prob_sortilegios": 10,
+        "grados_idiomas_adicionales": 5,
+        "puntos_historial": 5,
+    },
+    "Dúnedain": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 1, "cota_de_malla": 2},
+        "armas": {"de_filo": 2, "contundentes": 0, "a_dos_manos": 1, "arrojadizas": 0, "proyectiles": 1, "armas_de_asta": 1},
+        "generales": {"trepar": 0, "montar": 1, "nadar": 1},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 1, "usar_objetos": 1},
+        "otras": {"desarrollo_fisico": 3, "percepcion": 0},
+        "prob_sortilegios": 10,
+        "grados_idiomas_adicionales": 6,
+        "puntos_historial": 3,
+    },
+    "Dunlendinos": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 1, "cota_de_malla": 0},
+        "armas": {"de_filo": 0, "contundentes": 1, "a_dos_manos": 0, "arrojadizas": 2, "proyectiles": 1, "armas_de_asta": 2},
+        "generales": {"trepar": 5, "montar": 0, "nadar": 1},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 2, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 3, "percepcion": 1},
+        "prob_sortilegios": 2,
+        "grados_idiomas_adicionales": 2,
+        "puntos_historial": 4,
+    },
+    "Hombres del Este": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 1, "cota_de_malla": 0},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 2, "armas_de_asta": 2},
+        "generales": {"trepar": 0, "montar": 5, "nadar": 0},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 1},
+        "prob_sortilegios": 2,
+        "grados_idiomas_adicionales": 2,
+        "puntos_historial": 4,
+    },
+    "Haradrim": {
+        "mm": {"sin_armadura": 1, "cuero": 1, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 0, "armas_de_asta": 2},
+        "generales": {"trepar": 0, "montar": 7, "nadar": 0},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 1},
+        "prob_sortilegios": 2,
+        "grados_idiomas_adicionales": 3,
+        "puntos_historial": 5,
+    },
+    "Lossoth": {
+        "mm": {"sin_armadura": 1, "cuero": 3, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 0, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 3, "proyectiles": 0, "armas_de_asta": 2},
+        "generales": {"trepar": 0, "montar": 0, "nadar": 2},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 4, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 3, "percepcion": 1},
+        "prob_sortilegios": 5,
+        "grados_idiomas_adicionales": 1,
+        "puntos_historial": 4,
+    },
+    "Rohirrim": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 2},
+        "armas": {"de_filo": 2, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 0, "proyectiles": 1, "armas_de_asta": 1},
+        "generales": {"trepar": 0, "montar": 8, "nadar": 1},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 1},
+        "prob_sortilegios": 3,
+        "grados_idiomas_adicionales": 4,
+        "puntos_historial": 5,
+    },
+    "Campesinos": {
+        "mm": {"sin_armadura": 1, "cuero": 1, "cuero_endurecido": 1, "cota_de_malla": 1},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 1, "armas_de_asta": 1},
+        "generales": {"trepar": 0, "montar": 1, "nadar": 1},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 1, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 1},
+        "prob_sortilegios": 3,
+        "grados_idiomas_adicionales": 4,
+        "puntos_historial": 5,
+    },
+    "Burgueses": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 0, "proyectiles": 1, "armas_de_asta": 0},
+        "generales": {"trepar": 0, "montar": 0, "nadar": 1},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 1, "usar_objetos": 1},
+        "otras": {"desarrollo_fisico": 1, "percepcion": 1},
+        "prob_sortilegios": 15,
+        "grados_idiomas_adicionales": 5,
+        "puntos_historial": 5,
+    },
+    "Variags": {
+        "mm": {"sin_armadura": 1, "cuero": 1, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 2, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 1, "armas_de_asta": 1},
+        "generales": {"trepar": 0, "montar": 4, "nadar": 0},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 1, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 1},
+        "prob_sortilegios": 5,
+        "grados_idiomas_adicionales": 3,
+        "puntos_historial": 4,
+    },
+    "H. de los bosques": {
+        "mm": {"sin_armadura": 1, "cuero": 1, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 1, "armas_de_asta": 1},
+        "generales": {"trepar": 3, "montar": 0, "nadar": 1},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 4, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 1},
+        "prob_sortilegios": 3,
+        "grados_idiomas_adicionales": 2,
+        "puntos_historial": 5,
+    },
+    "Woses": {
+        "mm": {"sin_armadura": 1, "cuero": 3, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 2, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 4, "proyectiles": 0, "armas_de_asta": 1},
+        "generales": {"trepar": 3, "montar": 0, "nadar": 2},
+        "subterfugio": {"emboscar": 2, "acechar_esconderse": 4, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 3, "percepcion": 1},
+        "prob_sortilegios": 5,
+        "grados_idiomas_adicionales": 2,
+        "puntos_historial": 5,
+    },
+    "Orcos": {
+        "mm": {"sin_armadura": 1, "cuero": 1, "cuero_endurecido": 3, "cota_de_malla": 2},
+        "armas": {"de_filo": 0, "contundentes": 3, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 0, "armas_de_asta": 1},
+        "generales": {"trepar": 1, "montar": 0, "nadar": 0},
+        "subterfugio": {"emboscar": 1, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 0},
+        "prob_sortilegios": 0,
+        "grados_idiomas_adicionales": 2,
+        "puntos_historial": 2,
+    },
+    "Uruk-hai": {
+        "mm": {"sin_armadura": 1, "cuero": 1, "cuero_endurecido": 3, "cota_de_malla": 3},
+        "armas": {"de_filo": 4, "contundentes": 1, "a_dos_manos": 1, "arrojadizas": 1, "proyectiles": 1, "armas_de_asta": 1},
+        "generales": {"trepar": 1, "montar": 1, "nadar": 0},
+        "subterfugio": {"emboscar": 1, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 3, "percepcion": 1},
+        "prob_sortilegios": 0,
+        "grados_idiomas_adicionales": 2,
+        "puntos_historial": 2,
+    },
+    "Medio orcos": {
+        "mm": {"sin_armadura": 1, "cuero": 1, "cuero_endurecido": 3, "cota_de_malla": 1},
+        "armas": {"de_filo": 0, "contundentes": 3, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 1, "armas_de_asta": 0},
+        "generales": {"trepar": 1, "montar": 0, "nadar": 0},
+        "subterfugio": {"emboscar": 1, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 2, "percepcion": 0},
+        "prob_sortilegios": 0,
+        "grados_idiomas_adicionales": 2,
+        "puntos_historial": 3,
+    },
+    "Trolls": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 0, "contundentes": 0, "a_dos_manos": 3, "arrojadizas": 1, "proyectiles": 0, "armas_de_asta": 0},
+        "generales": {"trepar": 1, "montar": 0, "nadar": 0},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 5, "percepcion": 0},
+        "prob_sortilegios": 0,
+        "grados_idiomas_adicionales": 2,
+        "puntos_historial": 1,
+    },
+    "Olog-hai": {
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 0},
+        "armas": {"de_filo": 0, "contundentes": 0, "a_dos_manos": 5, "arrojadizas": 2, "proyectiles": 0, "armas_de_asta": 0},
+        "generales": {"trepar": 1, "montar": 0, "nadar": 0},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 5, "percepcion": 1},
+        "prob_sortilegios": 0,
+        "grados_idiomas_adicionales": 2,
+        "puntos_historial": 1,
+    },
+    "Medio trolls": {
+        "mm": {"sin_armadura": 1, "cuero": 1, "cuero_endurecido": 2, "cota_de_malla": 3},
+        "armas": {"de_filo": 0, "contundentes": 0, "a_dos_manos": 4, "arrojadizas": 2, "proyectiles": 0, "armas_de_asta": 0},
+        "generales": {"trepar": 1, "montar": 0, "nadar": 0},
+        "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
+        "magicas": {"leer_runas": 0, "usar_objetos": 0},
+        "otras": {"desarrollo_fisico": 4, "percepcion": 0},
+        "prob_sortilegios": 0,
+        "grados_idiomas_adicionales": 2,
+        "puntos_historial": 2,
+    },
+}
+
+
+# ==============================================================================
+# ST-1: IDIOMAS DE LA TIERRA MEDIA (Pág. 31)
+# ==============================================================================
+TABLA_ST1 = {
+    "Adunaico": {
+        "nombre": "Adunaico",
+        "descripcion": "Lengua nativa de los Númenóreanos.",
+        "hablantes": [
+            {"raza": "corsarios", "grado": 5, "materna": True},
+            {"raza": "dúnedain", "grado": 4, "materna": False},
+            {"raza": "elfos Noldor", "grado": 3, "materna": False},
+            {"raza": "númenóreanos negros", "grado": 5, "materna": True},
+        ],
+    },
+    "Apysaico": {
+        "nombre": "Apysaico",
+        "descripcion": "Idioma del sur de Harad.",
+        "hablantes": [
+            {"raza": "haradrim del norte", "grado": 4, "materna": False},
+            {"raza": "haradrim del sur", "grado": 5, "materna": True},
+        ],
+    },
+    "Atliduk": {
+        "nombre": "Atliduk",
+        "descripcion": "Lengua de los Beórnidas.",
+        "hablantes": [
+            {"raza": "beórnidas", "grado": 5, "materna": True},
+        ],
+    },
+    "Lengua negra (Morbeth)": {
+        "nombre": "Lengua negra (Morbeth)",
+        "descripcion": "Lengua creada por Sauron en Mordor.",
+        "hablantes": [
+            {"raza": "medio orcos", "grado": 2, "materna": False},
+            {"raza": "medio trolls", "grado": 5, "materna": True},
+            {"raza": "olog-hai", "grado": 5, "materna": True},
+            {"raza": "uruk-hai", "grado": 5, "materna": True},
+        ],
+    },
+    "Dunael": {
+        "nombre": "Dunael",
+        "descripcion": "Lengua de los Dunlendinos y pueblos de las colinas.",
+        "hablantes": [
+            {"raza": "dunlendinos", "grado": 5, "materna": True},
+            {"raza": "rohirrim", "grado": 1, "materna": False},
+            {"raza": "woses", "grado": 2, "materna": False},
+        ],
+    },
+    "Haradaico": {
+        "nombre": "Haradaico",
+        "descripcion": "Idioma común de las tierras de Harad.",
+        "hablantes": [
+            {"raza": "corsarios", "grado": 4, "materna": False},
+            {"raza": "haradrim del norte", "grado": 5, "materna": True},
+            {"raza": "haradrim del sur", "grado": 3, "materna": False},
+            {"raza": "númenóreanos negros", "grado": 5, "materna": True},
+            {"raza": "variags", "grado": 3, "materna": False},
+        ],
+    },
+    "Khuzdul (enano)": {
+        "nombre": "Khuzdul (enano)",
+        "descripcion": "Lengua secreta dada a los Enanos por Aulë.",
+        "hablantes": [
+            {"raza": "enanos", "grado": 5, "materna": True},
+            {"raza": "umli", "grado": 1, "materna": False},
+        ],
+    },
+    "Kuduk": {
+        "nombre": "Kuduk",
+        "descripcion": "La sutil variante del Oestron de los hobbits.",
+        "hablantes": [
+            {"raza": "hobbits", "grado": 5, "materna": True},
+        ],
+    },
+    "Labba": {
+        "nombre": "Labba",
+        "descripcion": "Lengua de los Lossoth (hombres de las nieves de Forochel).",
+        "hablantes": [
+            {"raza": "lossoth", "grado": 5, "materna": True},
+            {"raza": "umli", "grado": 2, "materna": False},
+        ],
+    },
+    "Logathig": {
+        "nombre": "Logathig",
+        "descripcion": "Lengua de los pueblos orientales y Dorwinrim.",
+        "hablantes": [
+            {"raza": "dorwinrim", "grado": 5, "materna": True},
+            {"raza": "hombres del este", "grado": 5, "materna": True},
+        ],
+    },
+    "Nahaiduk": {
+        "nombre": "Nahaiduk",
+        "descripcion": "Lengua de los Hombres del Bosque.",
+        "hablantes": [
+            {"raza": "beórnidas", "grado": 5, "materna": True},
+            {"raza": "hombres del bosque", "grado": 5, "materna": True},
+        ],
+    },
+    "Orco": {
+        "nombre": "Orco",
+        "descripcion": "Dialectos orcos degradados.",
+        "hablantes": [
+            {"raza": "medio orcos", "grado": 3, "materna": False},
+            {"raza": "orcos", "grado": 5, "materna": True},
+            {"raza": "uruk-hai", "grado": 4, "materna": False},
+        ],
+    },
+    "Oestron (lengua común)": {
+        "nombre": "Oestron (lengua común)",
+        "descripcion": "La lengua franca más extendida en la Tierra Media.",
+        "hablantes": [
+            {"raza": "beórnidas", "grado": 5, "materna": False},
+            {"raza": "burgueses", "grado": 5, "materna": True},
+            {"raza": "campesinos", "grado": 5, "materna": True},
+            {"raza": "corsarios", "grado": 5, "materna": False},
+            {"raza": "dorwinrim", "grado": 5, "materna": False},
+            {"raza": "dúnedain", "grado": 5, "materna": True},
+            {"raza": "dunlendinos", "grado": 4, "materna": False},
+            {"raza": "elfos noldor", "grado": 5, "materna": False},
+            {"raza": "elfos silvanos", "grado": 4, "materna": False},
+            {"raza": "elfos sindar", "grado": 5, "materna": False},
+            {"raza": "enanos", "grado": 5, "materna": False},
+            {"raza": "haradrim del norte", "grado": 5, "materna": False},
+            {"raza": "haradrim del sur", "grado": 3, "materna": False},
+            {"raza": "hobbits", "grado": 5, "materna": False},
+            {"raza": "hombres del bosque", "grado": 2, "materna": False},
+            {"raza": "hombres del Este", "grado": 2, "materna": False},
+            {"raza": "lossoth", "grado": 2, "materna": False},
+            {"raza": "medio elfos", "grado": 5, "materna": True},
+            {"raza": "medio orcos", "grado": 5, "materna": True},
+            {"raza": "medio trolls", "grado": 3, "materna": False},
+            {"raza": "númenóreanos negros", "grado": 5, "materna": False},
+            {"raza": "olog-hai", "grado": 3, "materna": False},
+            {"raza": "orcos", "grado": 3, "materna": False},
+            {"raza": "rohirrim", "grado": 5, "materna": False},
+            {"raza": "trolls", "grado": 4, "materna": False},
+            {"raza": "umli", "grado": 2, "materna": False},
+            {"raza": "uruk-hai", "grado": 4, "materna": False},
+            {"raza": "variags", "grado": 2, "materna": False},
+            {"raza": "woses", "grado": 2, "materna": False},
+        ],
+    },
+    "Pukael": {
+        "nombre": "Pukael",
+        "descripcion": "Lengua de los Woses (Hombres Salvajes o Drúedain).",
+        "hablantes": [
+            {"raza": "woses", "grado": 5, "materna": True},
+        ],
+    },
+    "Quenya": {
+        "nombre": "Quenya",
+        "descripcion": "El alto élfico, lengua de los Sabios y de Valinor.",
+        "hablantes": [
+            {"raza": "dúnedain", "grado": 1, "materna": False},
+            {"raza": "elfos noldor", "grado": 5, "materna": True},
+            {"raza": "elfos silvanos", "grado": 2, "materna": False},
+            {"raza": "elfos sindar", "grado": 3, "materna": False},
+            {"raza": "medio elfos", "grado": 3, "materna": False},
+        ],
+    },
+    "Rohírrico": {
+        "nombre": "Rohírrico",
+        "descripcion": "Lengua de los jinetes de Rohan.",
+        "hablantes": [
+            {"raza": "rohirrim", "grado": 5, "materna": True},
+        ],
+    },
+    "Sindarin": {
+        "nombre": "Sindarin",
+        "descripcion": "El élfico gris, lengua élfica cotidiana de la Tierra Media.",
+        "hablantes": [
+            {"raza": "dúnedain", "grado": 4, "materna": False},
+            {"raza": "elfos noldor", "grado": 5, "materna": False},
+            {"raza": "elfos silvanos", "grado": 5, "materna": False},
+            {"raza": "elfos sindar", "grado": 5, "materna": True},
+            {"raza": "enanos", "grado": 3, "materna": False},
+            {"raza": "hombres del bosque", "grado": 2, "materna": False},
+            {"raza": "lossoth", "grado": 2, "materna": False},
+            {"raza": "medio elfos", "grado": 5, "materna": True},
+        ],
+    },
+    "Silvano (Beththeur)": {
+        "nombre": "Silvano (Beththeur)",
+        "descripcion": "Lengua de los Elfos de los Bosques.",
+        "hablantes": [
+            {"raza": "elfos silvanos", "grado": 5, "materna": True},
+            {"raza": "elfos sindar", "grado": 4, "materna": False},
+        ],
+    },
+    "Umítico": {
+        "nombre": "Umítico",
+        "descripcion": "Lengua propia de los Umli.",
+        "hablantes": [
+            {"raza": "umli", "grado": 5, "materna": True},
+        ],
+    },
+    "Varadja": {
+        "nombre": "Varadja",
+        "descripcion": "Lengua de los Variags de Khand.",
+        "hablantes": [
+            {"raza": "variags", "grado": 5, "materna": True},
+        ],
+    },
+    "Waildyth (señas de la Naturaleza)": {
+        "nombre": "Waildyth (señas de la Naturaleza)",
+        "descripcion": "Lenguaje silencioso y señas naturales de los Beórnidas.",
+        "hablantes": [
+            {"raza": "beórnidas", "grado": 5, "materna": True},
+        ],
+    },
+}
+
+
+# ==============================================================================
+# HOJA OFICIAL RS-1: ESTRUCTURA COMPLETA (Pág. 196)
+# ==============================================================================
+ARMADURAS = [
+    "Sin armadura",
+    "Cuero",
+    "Cuero endurecido",
+    "Cota de malla",
+    "Coraza",
+]
+
+LISTAS_SORTILEGIOS = [
+    # 7.11 L. abiertas de sortilegios de la Esencia (Pág. 67)
+    "Enaltecimiento físico",
+    "Mano de la Esencia",
+    "Ilusiones",
+    "Vías de apertura",
+    "Vías de los sortilegios",
+    "Vías de la Esencia",
+    "Dominio espiritual",
+    "Percepciones de la Esencia",
+    # 7.12 L. de sortilegios para Magos (Pág. 71)
+    "Ley de la tierra",
+    "Ley del hielo",
+    "Ley de la luz",
+    "Ley del fuego",
+    "Puente sublime",
+    "Ley del agua",
+    "Cambios vitales",
+    "Ley del viento",
+    # 7.13 L. de sortilegios para Bardos (Pág. 75)
+    "Canciones de control",
+    "Conocimiento de los objetos",
+    "Sabiduría",
+    "Control del sonido",
+    # 7.14 L. de sortilegios para Montaraces (Pág. 77)
+    "Dominio de las sendas",
+    "Vías de movimiento",
+    "Maneras de la naturaleza",
+    "Vías de la naturaleza",
+    # 7.15 L. abiertas de sortilegios de Canalización (Pág. 79)
+    "Maestría en la detección",
+    "Vías de la luz y del sonido",
+    "Serenar espíritus",
+    "Vías de la superficie",
+    "Protecciones",
+    "Defensa de sortilegios",
+    "Movimiento de la naturaleza",
+    "Conocimiento de la naturaleza",
+    # 7.16 L. de sortilegios para Animistas (Pág. 82)
+    "Dominio de las plantas",
+    "Canalización directa",
+    "Dominio de los animales",
+    "Vías de los músculos y huesos",
+    "Vías de la sangre",
+    "Vías de los órganos",
+    "Purificaciones",
+    "Creaciones",
+]
+
+HABILIDADES_RS1 = [
+    {
+        "categoria": "MOVIMIENTO Y MANIOBRA",
+        "items": [
+            {"id": "sin_armadura", "nombre": "Sin armadura", "abr": "AGI", "carac": "agilidad", "max5": 1, "max2": 0, "sufijo": "MM", "esp1Fijo": 0, "nota": "máximo 1 grado", "admiteGrados": True},
+            {"id": "cuero", "nombre": "Cuero", "abr": "AGI", "carac": "agilidad", "max5": 2, "max2": 0, "sufijo": "MM", "esp1Fijo": -15, "nota": "máximo 2 grados", "admiteGrados": True},
+            {"id": "cuero_endurecido", "nombre": "Cuero endurecido", "abr": "AGI", "carac": "agilidad", "max5": 3, "max2": 0, "sufijo": "MM", "esp1Fijo": -30, "nota": "máximo 3 grados", "admiteGrados": True},
+            {"id": "cota_de_malla", "nombre": "Cota de malla", "abr": "FUE", "carac": "fuerza", "max5": 4, "max2": 0, "sufijo": "MM", "esp1Fijo": -45, "nota": "máximo 4 grados", "admiteGrados": True},
+            {"id": "coraza", "nombre": "Coraza", "abr": "FUE", "carac": "fuerza", "max5": 5, "max2": 0, "sufijo": "MM", "esp1Fijo": -60, "nota": "máximo 5 grados", "admiteGrados": True},
+        ],
+    },
+    {
+        "categoria": "HABILIDADES CON ARMAS (Bonificaciones ofensivas)",
+        "items": [
+            {"id": "de_filo", "nombre": "De filo", "abr": "FUE", "carac": "fuerza", "max5": 10, "max2": 5, "sufijo": "BO", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "contundentes", "nombre": "Contundentes", "abr": "FUE", "carac": "fuerza", "max5": 10, "max2": 5, "sufijo": "BO", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "a_dos_manos", "nombre": "A 2 manos", "abr": "FUE", "carac": "fuerza", "max5": 10, "max2": 5, "sufijo": "BO", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "arrojadizas", "nombre": "Arrojadizas", "abr": "AGI", "carac": "agilidad", "max5": 10, "max2": 5, "sufijo": "BO", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "proyectiles", "nombre": "Proyectiles", "abr": "AGI", "carac": "agilidad", "max5": 10, "max2": 5, "sufijo": "BO", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "armas_de_asta", "nombre": "Armas de asta", "abr": "FUE", "carac": "fuerza", "max5": 10, "max2": 5, "sufijo": "BO", "esp1Fijo": None, "admiteGrados": True},
+        ],
+    },
+    {
+        "categoria": "HABILIDADES GENERALES",
+        "items": [
+            {"id": "trepar", "nombre": "Trepar", "abr": "AGI", "carac": "agilidad", "max5": 10, "max2": 5, "sufijo": "MM", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "montar", "nombre": "Montar", "abr": "I", "carac": "intuicion", "max5": 10, "max2": 5, "sufijo": "MM", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "nadar", "nombre": "Nadar", "abr": "AGI", "carac": "agilidad", "max5": 10, "max2": 5, "sufijo": "MM", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "rastrear", "nombre": "Rastrear", "abr": "INT", "carac": "inteligencia", "max5": 10, "max2": 5, "sufijo": "ME", "esp1Fijo": None, "admiteGrados": True},
+        ],
+    },
+    {
+        "categoria": "HABILIDADES DE SUBTERFUGIO",
+        "items": [
+            {"id": "emboscar", "nombre": "Emboscar", "abr": "-", "carac": None, "max5": 10, "max2": 5, "sufijo": "PE", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "acechar_esconderse", "nombre": "Acechar/esconderse", "abr": "PRE", "carac": "presencia", "max5": 10, "max2": 5, "sufijo": "PE", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "abrir_cerraduras", "nombre": "Abrir cerraduras", "abr": "INT", "carac": "inteligencia", "max5": 10, "max2": 5, "sufijo": "ME", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "desactivar_trampas", "nombre": "Desactivar trampas", "abr": "I", "carac": "intuicion", "max5": 10, "max2": 5, "sufijo": "ME", "esp1Fijo": None, "admiteGrados": True},
+        ],
+    },
+    {
+        "categoria": "HABILIDADES MAGICAS",
+        "items": [
+            {"id": "leer_runas", "nombre": "Leer Runas", "abr": "INT", "carac": "inteligencia", "max5": 10, "max2": 5, "sufijo": "ME", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "usar_objetos", "nombre": "Usar objetos", "abr": "I", "carac": "intuicion", "max5": 10, "max2": 5, "sufijo": "ME", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "sortilegios_dirigidos", "nombre": "Sortilegios dirigidos", "abr": "AGI", "carac": "agilidad", "max5": 10, "max2": 5, "sufijo": "BO", "esp1Fijo": None, "admiteGrados": True},
+        ],
+    },
+    {
+        "categoria": "OTRAS HABILIDADES Y BONIFICACIONES",
+        "items": [
+            {"id": "percepcion", "nombre": "Percepción", "abr": "I", "carac": "intuicion", "max5": 10, "max2": 5, "sufijo": "ME", "esp1Fijo": None, "admiteGrados": True},
+            {"id": "desarrollo_fisico", "nombre": "Desarrollo físico", "abr": "CON", "carac": "constitucion", "max5": 10, "max2": 5, "sufijo": "PE", "esp1Fijo": 5, "admiteGrados": True},
+            {"id": "sortilegios_base", "nombre": "Sortilegios de base", "abr": "xxxx", "carac": None, "max5": 0, "max2": 0, "sufijo": "BO", "esp1Fijo": None, "marcaEspecial": "xx", "admiteGrados": False},
+            {"id": "liderazgo_influencia", "nombre": "Liderazgo e influencia", "abr": "PRE", "carac": "presencia", "max5": 0, "max2": 0, "sufijo": "ME", "esp1Fijo": None, "marcaEspecial": "xx", "admiteGrados": False},
+            {"id": "bonificacion_defensiva", "nombre": "Bonificación defensiva", "abr": "AGI", "carac": "agilidad", "max5": 0, "max2": 0, "sufijo": "BD", "esp1Fijo": None, "marcaEspecial": "xx", "admiteGrados": False},
+            {"id": "tr_esencia", "nombre": "TR Esencia", "abr": "INT", "carac": "inteligencia", "max5": 0, "max2": 0, "sufijo": "TR", "esp1Fijo": None, "marcaEspecial": "xx", "admiteGrados": False},
+            {"id": "tr_canalizacion", "nombre": "TR Canalización", "abr": "I", "carac": "intuicion", "max5": 0, "max2": 0, "sufijo": "TR", "esp1Fijo": None, "marcaEspecial": "xx", "admiteGrados": False},
+            {"id": "tr_venenos", "nombre": "TR Venenos", "abr": "CON", "carac": "constitucion", "max5": 0, "max2": 0, "sufijo": "TR", "esp1Fijo": None, "marcaEspecial": "xx", "admiteGrados": False},
+            {"id": "tr_enfermedad", "nombre": "TR Enfermedad", "abr": "CON", "carac": "constitucion", "max5": 0, "max2": 0, "sufijo": "TR", "esp1Fijo": None, "marcaEspecial": "xx", "admiteGrados": False},
+        ],
+    },
+]
+
+# Estructura canónica y oficial de la hoja RS-1 (pág. 196)
+HOJA_RS1_ESTRUCTURA = {
+    "codigo": "RS-1",
+    "titulo": "HOJA OFICIAL DE PERSONAJE",
+    "pagina_manual": 196,
+    "secciones": [
+        {
+            "id": "datos_generales",
+            "titulo": "DATOS DEL PERSONAJE",
+            "campos": [
+                "nombre", "profesion", "nivel", "experiencia", "raza",
+                "apariencia", "edad", "altura", "peso", "ojos", "cabello", "rasgos_especiales"
+            ],
+        },
+        {
+            "id": "caracteristicas",
+            "titulo": "CARACTERÍSTICAS",
+            "columnas": ["Característica", "Abreviatura", "Tirada / Valor", "Bono Normal", "Mod. Raza", "Total"],
+            "filas": [
+                {"carac": "Fuerza", "abr": "FUE", "id": "fuerza"},
+                {"carac": "Agilidad", "abr": "AGI", "id": "agilidad"},
+                {"carac": "Constitución", "abr": "CON", "id": "constitucion"},
+                {"carac": "Inteligencia", "abr": "INT", "id": "inteligencia"},
+                {"carac": "Intuición", "abr": "I", "id": "intuicion"},
+                {"carac": "Presencia", "abr": "PRE", "id": "presencia"},
+                {"carac": "Apariencia", "abr": "APA", "id": "apariencia"},
+            ],
+        },
+        {
+            "id": "habilidades",
+            "titulo": "HABILIDADES",
+            "columnas": ["Habilidad", "Grados", "Bono Grado", "Bono Carac.", "Especial 1", "Especial 2", "Total"],
+            "categorias": HABILIDADES_RS1,
+        },
+        {
+            "id": "magia",
+            "titulo": "SORTILEGIOS Y PUNTOS DE PODER",
+            "campos": ["dominio", "puntos_poder_nivel", "total_puntos_poder", "listas_sortilegios"],
+        },
+        {
+            "id": "vitales",
+            "titulo": "PUNTOS DE GOLPE Y FATIGA",
+            "campos": ["puntos_vida_max", "heridas_actuales", "puntos_fatiga"],
+        },
+        {
+            "id": "idiomas",
+            "titulo": "IDIOMAS",
+            "columnas": ["Idioma", "Grado"],
+            "max_idiomas": 10,
+        },
+        {
+            "id": "equipo_carga",
+            "titulo": "EQUIPO Y CARGA",
+            "campos": ["armadura", "casco", "escudo", "peso_total_equipo", "penalizacion_carga", "dinero"],
+        },
+        {
+            "id": "historial",
+            "titulo": "HISTORIAL Y ANTECEDENTES",
+            "campos": ["capacidades_especiales", "objetos_especiales", "historia_personal"],
+        },
+    ],
+}
+
+
+# ==============================================================================
+# CGT-3: TABLA DE RAZAS (Pág. 30)
+# ==============================================================================
+TABLA_CGT3 = {
+    "primera_tirada": [
+        {"min": 1, "max": 3, "rango": "01-03", "raza": "Hobbit", "es_humano": False},
+        {"min": 4, "max": 8, "rango": "04-08", "raza": "Umli", "pj_no_comun": "Medio orco", "es_humano": False},
+        {"min": 9, "max": 21, "rango": "09-21", "raza": "Enano", "es_humano": False},
+        {"min": 22, "max": 25, "rango": "22-25", "raza": "Wose", "pj_no_comun": "Troll", "es_humano": False},
+        {"min": 26, "max": 75, "rango": "26-75", "raza": "Humano", "pj_no_comun": "Orco", "es_humano": True},
+        {"min": 76, "max": 78, "rango": "76-78", "raza": "Medio elfo", "pj_no_comun": "Medio troll", "es_humano": False},
+        {"min": 79, "max": 91, "rango": "79-91", "raza": "Elfo silvano", "pj_no_comun": "Uruk-hai", "es_humano": False},
+        {"min": 92, "max": 97, "rango": "92-97", "raza": "Elfo Sindar", "es_humano": False},
+        {"min": 98, "max": 100, "rango": "98-00", "raza": "Elfo Noldor", "pj_no_comun": "Olog-hai", "es_humano": False},
+    ],
+    "segunda_tirada_humanos": [
+        {"min": 1, "max": 5, "rango": "01-05", "cultura": "Dúnedain", "singular": "Dúnadan"},
+        {"min": 6, "max": 10, "rango": "06-10", "cultura": "Rohirrim", "singular": "Rohîr"},
+        {"min": 11, "max": 15, "rango": "11-15", "cultura": "Beórnidas", "singular": "Beórnida"},
+        {"min": 16, "max": 20, "rango": "16-20", "cultura": "H. de los bosques", "singular": "Hombre de los bosques"},
+        {"min": 21, "max": 25, "rango": "21-25", "cultura": "Dorwinrim", "singular": "Dorwinadan"},
+        {"min": 26, "max": 30, "rango": "26-30", "cultura": "Lossoth", "singular": "Lossadan"},
+        {"min": 31, "max": 54, "rango": "31-54", "cultura": "Campesinos", "singular": "Campesino"},
+        {"min": 55, "max": 78, "rango": "55-78", "cultura": "Burgueses", "singular": "Burgués"},
+        {"min": 79, "max": 83, "rango": "79-83", "cultura": "Dunlendinos", "singular": "Dunlendino"},
+        {"min": 84, "max": 86, "rango": "84-86", "cultura": "Hombres del Este", "singular": "Hombre del Este"},
+        {"min": 87, "max": 89, "rango": "87-89", "cultura": "Haradrim", "singular": "Haradan"},
+        {"min": 90, "max": 92, "rango": "90-92", "cultura": "Corsarios", "singular": "Corsario"},
+        {"min": 93, "max": 95, "rango": "93-95", "cultura": "Variags", "singular": "Variag"},
+        {"min": 96, "max": 100, "rango": "96-00", "cultura": "Núm. Negros", "singular": "Númenóreano Negro"},
+    ],
+}
+
+def resolver_tirada_raza_cgt3(tirada1: int, tirada2: Optional[int] = None) -> dict:
+    """Resuelve la raza o cultura usando la tabla CGT-3 (pág. 30)."""
+    raza_entry = None
+    for r in TABLA_CGT3["primera_tirada"]:
+        if r["min"] <= tirada1 <= r["max"]:
+            raza_entry = r
+            break
+    if not raza_entry:
+        raza_entry = TABLA_CGT3["primera_tirada"][4]  # Humano por defecto
+
+    if raza_entry["es_humano"] and tirada2 is not None:
+        cultura_entry = None
+        for c in TABLA_CGT3["segunda_tirada_humanos"]:
+            if c["min"] <= tirada2 <= c["max"]:
+                cultura_entry = c
+                break
+        if not cultura_entry:
+            cultura_entry = TABLA_CGT3["segunda_tirada_humanos"][6]  # Campesino
+        return {
+            "raza_base": "Humano",
+            "raza": cultura_entry["cultura"],
+            "singular": cultura_entry["singular"],
+            "tirada1": tirada1,
+            "tirada2": tirada2,
+            "es_humano": True,
+        }
+
+    return {
+        "raza_base": raza_entry["raza"],
+        "raza": raza_entry["raza"],
+        "singular": raza_entry["raza"],
+        "tirada1": tirada1,
+        "tirada2": None,
+        "es_humano": False,
+    }
+
+
+# ==============================================================================
+# CGT-1: TABLA DE GRADOS DE IDIOMAS (Pág. 31)
+# ==============================================================================
+TABLA_CGT1 = {
+    1: {
+        "grado": 1,
+        "titulo": "Comunicación verbal básica",
+        "descripcion": "Permite comunicación verbal básica mediante frases sencillas (por ejemplo: ¿bueno para comer? ¿Peligro? ¿Cuánto vale? ¿dónde está el baño?, etc.). Ni leer ni escribir.",
+        "hablar": "Básico",
+        "leer": "No",
+        "escribir": "No",
+    },
+    2: {
+        "grado": 2,
+        "titulo": "Temas sencillos y lectura general",
+        "descripcion": "Permite hablar sobre temas sencillos mediante construcciones sencillas si ambos interlocutores hablan despacio y con cuidado. Permite leer frases sencillas, captando el significado general pero sin detalles. No escribir.",
+        "hablar": "Sencillo (despacio)",
+        "leer": "Frases sencillas",
+        "escribir": "No",
+    },
+    3: {
+        "grado": 3,
+        "titulo": "Fluidez verbal con acento / Lectura y escritura simple",
+        "descripcion": "Permite hablar con la fluidez de alguien para quien ésta sea la lengua materna, pero sin las cualidades tonales (es decir, se habla con acento extranjero). Permite leer y escribir moderadamente textos simples (hasta quinto nivel).",
+        "hablar": "Fluido con acento",
+        "leer": "Textos simples",
+        "escribir": "Textos simples",
+    },
+    4: {
+        "grado": 4,
+        "titulo": "Hombre de letras medio",
+        "descripcion": "Se habla como en grado 3 y la capacidad de leer y escribir es la de un hombre de letras medio (es decir de hasta noveno nivel).",
+        "hablar": "Fluido con acento",
+        "leer": "Avanzado",
+        "escribir": "Avanzado",
+    },
+    5: {
+        "grado": 5,
+        "titulo": "Dominio nativo absoluto",
+        "descripcion": "Permite una absoluta fluidez, sin acento extranjero, y leer y escribir también al completo.",
+        "hablar": "Nativo absoluto",
+        "leer": "Completo",
+        "escribir": "Completo",
+    },
+}
+
+
+# ==============================================================================
+# HABILIDADES SECUNDARIAS OFICIALES (Sección 2.33, Pág. 18)
+# ==============================================================================
+HABILIDADES_SECUNDARIAS = [
+    {"id": "acrobacia", "nombre": "Acrobacia", "carac": "agilidad", "abr": "AGI", "sufijo": "MM", "desc": "Ayuda a reducir el efecto de las caídas y realizar acrobacias."},
+    {"id": "actuar", "nombre": "Actuar", "carac": "presencia", "abr": "PRE", "sufijo": "PE", "desc": "Representar otras identidades, suplantar a otras personas, etc."},
+    {"id": "baile", "nombre": "Baile", "carac": "inteligencia", "abr": "INT", "sufijo": "ME", "desc": "Reproducir un baile que se vea, incluyendo rituales mágicos."},
+    {"id": "climatologia", "nombre": "Climatología", "carac": "intuicion", "abr": "I", "sufijo": "ME", "desc": "Determinar el clima del lugar durante las siguientes 24 horas."},
+    {"id": "cocinar", "nombre": "Cocinar", "carac": "intuicion", "abr": "I", "sufijo": "ME", "desc": "Detectar comida en mal estado, preparar y neutralizar hierbas peligrosas."},
+    {"id": "conocimiento_cuevas", "nombre": "Conocimiento de las cuevas", "carac": "inteligencia", "abr": "INT", "sufijo": "ME", "desc": "Determinar curso natural y disposición de cavernas y movimientos limitados."},
+    {"id": "conocimiento_cielos", "nombre": "Conocimiento de los cielos", "carac": "intuicion", "abr": "I", "sufijo": "ME", "desc": "Determinar fechas, direcciones y lugares observando las estrellas (navegación)."},
+    {"id": "construir_trampas", "nombre": "Construir trampas", "carac": "inteligencia", "abr": "INT", "sufijo": "ME", "desc": "Construir trampas a partir de lo disponible; resta a la percepción ajena para descubrirlas."},
+    {"id": "contorsionismo", "nombre": "Contorsionismo", "carac": "agilidad", "abr": "AGI", "sufijo": "MM", "desc": "Pasar por pequeñas aberturas, absorber impactos traumáticos o escapar ataduras."},
+    {"id": "cordeleria", "nombre": "Cordelería", "carac": "inteligencia", "abr": "INT", "sufijo": "ME", "desc": "Reconocer nudos, trenzar o empalmar cuerdas o realizar maniobras colgado."},
+    {"id": "dar_volteretas", "nombre": "Dar volteretas", "carac": "agilidad", "abr": "AGI", "sufijo": "MM", "desc": "Caídas horizontales, rodar sobre uno mismo o girar sobre objetos."},
+    {"id": "esquiar", "nombre": "Esquiar", "carac": "agilidad", "abr": "AGI", "sufijo": "MM", "desc": "Maniobras de esquí o de deslizamiento sobre nieve y hielo."},
+    {"id": "forrajear", "nombre": "Forrajear", "carac": "intuicion", "abr": "I", "sufijo": "ME", "desc": "Encontrar agua potable, plantas comestibles o hierbas medicinales."},
+    {"id": "hacer_flechas", "nombre": "Hacer flechas", "carac": "agilidad", "abr": "AGI", "sufijo": "ME", "desc": "Hacer flechas de madera, metal, papel y plumas disponibles."},
+    {"id": "herreria", "nombre": "Herrería", "carac": "fuerza", "abr": "FUE", "sufijo": "ME", "desc": "Trabajar con metales creando o reparando armas y armaduras."},
+    {"id": "jugar", "nombre": "Jugar", "carac": "intuicion", "abr": "I", "sufijo": "ME", "desc": "Practicar juegos que tengan elemento de suerte o azar."},
+    {"id": "mana", "nombre": "Maña", "carac": "presencia", "abr": "PRE", "sufijo": "PE", "desc": "Maniobras con las manos, robar bolsillos, trucos visuales y prestidigitación."},
+    {"id": "meditacion", "nombre": "Meditación", "carac": "presencia", "abr": "PRE", "sufijo": "ME", "desc": "Entrar, salir y aprovechar trances meditativos y serenidad."},
+    {"id": "musica", "nombre": "Música", "carac": "agilidad", "abr": "AGI", "sufijo": "ME", "desc": "Tocar un instrumento y usar escritura musical."},
+    {"id": "navegar", "nombre": "Navegar", "carac": "intuicion", "abr": "I", "sufijo": "ME", "desc": "Maniobras de navegación y conocimiento de las aguas y corrientes."},
+    {"id": "oratoria", "nombre": "Oratoria", "carac": "presencia", "abr": "PRE", "sufijo": "ME", "desc": "Impresionar, distraer o manipular individuos o grupos."},
+    {"id": "pastoreo", "nombre": "Pastoreo", "carac": "presencia", "abr": "PRE", "sufijo": "ME", "desc": "Reunir, amparar o manipular animales en rebaños o manadas."},
+    {"id": "remar", "nombre": "Remar", "carac": "fuerza", "abr": "FUE", "sufijo": "MM", "desc": "Maniobras en botes que incluyan el remo o el uso de pértigas."},
+    {"id": "senales", "nombre": "Señales", "carac": "inteligencia", "abr": "INT", "sufijo": "ME", "desc": "Comunicación a distancia por medio de señales visuales o acústicas."},
+    {"id": "tallar_madera", "nombre": "Tallar madera", "carac": "agilidad", "abr": "AGI", "sufijo": "ME", "desc": "Dar forma a un objeto a partir de madera, hueso o materiales parecidos."},
+    {"id": "trabajar_cuero", "nombre": "Trabajar el cuero", "carac": "agilidad", "abr": "AGI", "sufijo": "ME", "desc": "Trabajar pieles y fabricar objetos de cuero y armaduras."},
+    {"id": "zambullirse", "nombre": "Zambullirse", "carac": "agilidad", "abr": "AGI", "sufijo": "MM", "desc": "Maniobras de caída controlada al agua sin importar el medio."},
+]
+
+def calcular_probabilidad_sortilegios(raza: str, profesion: str) -> int:
+    """Calcula la probabilidad total para aprender una lista de sortilegios:
+    % Raza (CGT-5) + Grados de sortilegios por profesión (CGT-4) * 20%.
+    """
+    prob_raza = 0
+    if raza in TABLA_CGT5:
+        prob_raza = TABLA_CGT5[raza].get("prob_sortilegios", 0)
+    elif "Humano" in TABLA_CGT5:
+        prob_raza = TABLA_CGT5.get("Campesinos", {}).get("prob_sortilegios", 3)
+
+    sortilegios_prof = 0
+    if profesion in TABLA_CGT4["puntos_por_profesion"]:
+        sortilegios_prof = TABLA_CGT4["puntos_por_profesion"][profesion].get("sortilegios", 0)
+
+    total_prob = prob_raza + (sortilegios_prof * 20)
+    return min(100, max(0, total_prob))
