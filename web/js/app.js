@@ -1070,7 +1070,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('input-ap-val').addEventListener('input', e => {
-      state.caracteristicas.apariencia.valor = parseInt(e.target.value, 10) || 50;
+      let val = parseInt(e.target.value, 10);
+      if (isNaN(val)) return;
+      if (val > 100) { val = 100; e.target.value = 100; }
+      else if (val < 1) { val = 1; }
+      state.caracteristicas.apariencia.valor = val;
+      recalcularTodo();
+    });
+
+    document.getElementById('input-ap-val').addEventListener('change', e => {
+      let val = parseInt(e.target.value, 10);
+      if (isNaN(val) || val < 1) { val = 1; e.target.value = 1; }
+      else if (val > 100) { val = 100; e.target.value = 100; }
+      state.caracteristicas.apariencia.valor = val;
       recalcularTodo();
     });
 
@@ -1142,12 +1154,12 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><strong>${c.abr}</strong></td>
         <td>
           <div style="display: flex; align-items: center; gap: 6px;">
-            <input type="number" min="1" max="102" class="num-box input-carac-val" data-carac="${c.key}" value="${tiradaBase}" style="width: 72px;" title="Tirada base de dados (1-100, ampliable a 102 por historial)">
-            ${esModificado ? `<span style="font-size: 13px; font-weight: 800; color: #15803d; white-space: nowrap;" title="Tirada ${tiradaBase} + ${incHist} de Historial = Valor ${valorFinal}">➔ <strong>${valorFinal}</strong></span>` : ''}
+            <input type="number" min="1" max="100" class="num-box input-carac-val" data-carac="${c.key}" value="${tiradaBase}" style="width: 72px;" title="Tirada base de dados (1-100)">
+            ${esModificado ? `<span id="disp-arrow-${c.key}" style="font-size: 13px; font-weight: 800; color: #15803d; white-space: nowrap;" title="Tirada ${tiradaBase} + ${incHist} de Historial = Valor ${valorFinal}">➔ <strong>${valorFinal}</strong></span>` : ''}
           </div>
           ${stat.cp_sustituido_90 ? '<span class="badge-tag" style="font-size: 9px; display: block; margin-top: 3px; background: #e0f2fe; color: #0369a1;">Sustituido por 90</span>' : ''}
           ${esModificado ? `
-            <div class="stat-hist-pill" style="margin-top: 4px; padding: 2px 6px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 4px; font-size: 10px; color: #065f46; font-weight: 600; line-height: 1.3;" title="Aumento directo al valor por opción de historial CGT-2">
+            <div id="disp-pill-${c.key}" class="stat-hist-pill" style="margin-top: 4px; padding: 2px 6px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 4px; font-size: 10px; color: #065f46; font-weight: 600; line-height: 1.3;" title="Aumento directo al valor por opción de historial CGT-2">
               ✨ +${incHist} Historial (Valor: <strong>${valorFinal}</strong>)
             </div>
           ` : ''}
@@ -1177,7 +1189,14 @@ document.addEventListener('DOMContentLoaded', () => {
     tbody.querySelectorAll('.input-carac-val').forEach(inp => {
       inp.addEventListener('input', e => {
         const caracKey = e.target.dataset.carac;
-        const val = parseInt(e.target.value, 10) || 50;
+        let val = parseInt(e.target.value, 10);
+        if (isNaN(val)) return;
+        if (val > 100) {
+          val = 100;
+          e.target.value = 100;
+        } else if (val < 1) {
+          val = 1;
+        }
         state.caracteristicas[caracKey].tirada_base = val;
         state.caracteristicas[caracKey].valor = val + (state.caracteristicas[caracKey].inc_historial || 0);
         const dado = getDadoAsignado(caracKey);
@@ -1185,6 +1204,21 @@ document.addEventListener('DOMContentLoaded', () => {
           state.asignacion_dados[caracKey] = null;
           renderizarPoolDadosMini();
         }
+        recalcularTodo();
+      });
+
+      inp.addEventListener('change', e => {
+        const caracKey = e.target.dataset.carac;
+        let val = parseInt(e.target.value, 10);
+        if (isNaN(val) || val < 1) {
+          val = 1;
+          e.target.value = 1;
+        } else if (val > 100) {
+          val = 100;
+          e.target.value = 100;
+        }
+        state.caracteristicas[caracKey].tirada_base = val;
+        state.caracteristicas[caracKey].valor = val + (state.caracteristicas[caracKey].inc_historial || 0);
         recalcularTodo();
       });
     });
@@ -2470,6 +2504,16 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       if (dMR) dMR.textContent = `${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}`;
       if (dBT) dBT.textContent = `${stat.bono_total >= 0 ? '+' : ''}${stat.bono_total}`;
+
+      const dArrow = document.getElementById(`disp-arrow-${c.key}`);
+      if (dArrow) {
+        dArrow.innerHTML = `➔ <strong>${stat.valor}</strong>`;
+        dArrow.title = `Tirada ${stat.tirada_base} + ${stat.inc_historial} de Historial = Valor ${stat.valor}`;
+      }
+      const dPill = document.getElementById(`disp-pill-${c.key}`);
+      if (dPill) {
+        dPill.innerHTML = `✨ +${stat.inc_historial} Historial (Valor: <strong>${stat.valor}</strong>)`;
+      }
     });
 
     // Actualizar tarjeta dedicada de Puntos de Poder en Paso 4
