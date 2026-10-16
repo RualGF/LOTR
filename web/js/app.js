@@ -1124,18 +1124,10 @@ Cuerda de 15 m con garfio
         </button>
       ` : '';
 
-      let badgePP = '';
-      if (c.key === 'inteligencia') {
-        badgePP = `<span id="badge-pp-int" class="badge-tag pp-badge-subtle" style="font-size: 10px; margin-left: 4px; vertical-align: middle;">Esencia</span>`;
-      } else if (c.key === 'intuicion') {
-        badgePP = `<span id="badge-pp-intuicion" class="badge-tag pp-badge-subtle" style="font-size: 10px; margin-left: 4px; vertical-align: middle;">Canalización</span>`;
-      }
-
       tr.innerHTML = `
         <td>
           <strong>${c.label}</strong>
           ${esCP ? '<span class="badge-tag" style="font-size:10px; background:var(--c-gold); color:#111; margin-left:4px;">★ Principal</span>' : ''}
-          ${badgePP}
         </td>
         <td><strong>${c.abr}</strong></td>
         <td>
@@ -2253,38 +2245,6 @@ Cuerda de 15 m con garfio
       if (dBT) dBT.textContent = `${stat.bono_total >= 0 ? '+' : ''}${stat.bono_total}`;
     });
 
-    // Actualizar distintivos de Puntos de Poder en Inteligencia e Intuición (Paso 4)
-    const domMagia = state.dominio_magia || "Canalización";
-    const esEsencia = domMagia === "Esencia";
-    const ppInt = (state.caracteristicas.inteligencia && state.caracteristicas.inteligencia.pp) || 0;
-    const ppI = (state.caracteristicas.intuicion && state.caracteristicas.intuicion.pp) || 0;
-
-    const badgeInt = document.getElementById('badge-pp-int');
-    if (badgeInt) {
-      if (esEsencia) {
-        badgeInt.className = "badge-tag pp-badge-active";
-        badgeInt.textContent = `✦ Esencia: +${ppInt} PP/nv`;
-        badgeInt.title = "Reino activo: otorga Puntos de Poder según BT-1";
-      } else {
-        badgeInt.className = "badge-tag pp-badge-subtle";
-        badgeInt.textContent = `Esencia: +${ppInt} PP/nv`;
-        badgeInt.title = "Reino inactivo para este personaje";
-      }
-    }
-
-    const badgeI = document.getElementById('badge-pp-intuicion');
-    if (badgeI) {
-      if (!esEsencia) {
-        badgeI.className = "badge-tag pp-badge-active";
-        badgeI.textContent = `✦ Canalización: +${ppI} PP/nv`;
-        badgeI.title = "Reino activo: otorga Puntos de Poder según BT-1";
-      } else {
-        badgeI.className = "badge-tag pp-badge-subtle";
-        badgeI.textContent = `Canalización: +${ppI} PP/nv`;
-        badgeI.title = "Reino inactivo para este personaje";
-      }
-    }
-
     // Actualizar tarjeta dedicada de Puntos de Poder en Paso 4
     const s4DomBadge = document.getElementById('step4-pp-dominio-badge');
     const s4RectoraName = document.getElementById('step4-pp-rectora-name');
@@ -2293,6 +2253,8 @@ Cuerda de 15 m con garfio
     const s4NivelNum = document.getElementById('step4-pp-nivel-num');
     const s4TotalDisp = document.getElementById('step4-pp-total-disp');
 
+    const domMagia = state.dominio_magia || "Canalización";
+    const esEsencia = domMagia === "Esencia";
     const caracRectoraKey = esEsencia ? "inteligencia" : "intuicion";
     const statRectora = state.caracteristicas[caracRectoraKey] || { valor: 50, pp: 0 };
     const nivelPJ = state.datos_generales.nivel || 1;
