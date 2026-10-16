@@ -201,17 +201,22 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function activarPaso(stepNum) {
+    const sNum = parseInt(stepNum, 10);
     document.querySelectorAll('.wizard-tabs .tab-btn').forEach(t => {
-      t.classList.toggle('active', t.dataset.step === String(stepNum));
+      t.classList.toggle('active', parseInt(t.dataset.step, 10) === sNum);
     });
     document.querySelectorAll('.wizard-panel').forEach(p => {
-      p.classList.toggle('active', p.id === `step-${stepNum}`);
+      p.classList.toggle('active', p.id === `step-${sNum}`);
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (stepNum === 4) {
+    if (sNum === 4) {
       renderizarInputsCaracteristicas();
-    } else if (stepNum === 5) {
+    } else if (sNum === 5) {
       renderizarRanurasHistorial();
+    } else if (sNum === 8) {
+      renderizarHabilidadesInteractivas();
+    } else if (sNum === 10) {
+      renderizarHojaRS1();
     }
     recalcularTodo();
   }
@@ -1123,16 +1128,29 @@ document.addEventListener('DOMContentLoaded', () => {
         </button>
       ` : '';
 
+      const incHist = stat.inc_historial || 0;
+      const esModificado = incHist > 0;
+      const tiradaBase = stat.tirada_base !== undefined ? stat.tirada_base : stat.valor;
+      const valorFinal = stat.valor !== undefined ? stat.valor : (tiradaBase + incHist);
+
       tr.innerHTML = `
         <td>
           <strong>${c.label}</strong>
           ${esCP ? '<span class="badge-tag" style="font-size:10px; background:var(--c-gold); color:#111; margin-left:4px;">★ Principal</span>' : ''}
+          ${esModificado ? '<span class="badge-tag pos" style="font-size:10px; margin-left:4px; padding:1px 5px;" title="Modificado por Opciones de Historial (CGT-2)">⚡ +Historial</span>' : ''}
         </td>
         <td><strong>${c.abr}</strong></td>
         <td>
-          <input type="number" min="1" max="102" class="num-box input-carac-val" data-carac="${c.key}" value="${stat.tirada_base !== undefined ? stat.tirada_base : stat.valor}" style="width: 70px;">
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <input type="number" min="1" max="100" class="num-box input-carac-val" data-carac="${c.key}" value="${tiradaBase}" style="width: 58px;" title="Tirada base de dados (1-100)">
+            ${esModificado ? `<span style="font-size: 13px; font-weight: 800; color: #15803d; white-space: nowrap;" title="Tirada ${tiradaBase} + ${incHist} de Historial = Valor ${valorFinal}">➔ <strong>${valorFinal}</strong></span>` : ''}
+          </div>
           ${stat.cp_sustituido_90 ? '<span class="badge-tag" style="font-size: 9px; display: block; margin-top: 3px; background: #e0f2fe; color: #0369a1;">Sustituido por 90</span>' : ''}
-          ${stat.inc_historial > 0 ? `<span class="badge-tag" style="font-size: 9px; display: block; margin-top: 3px; background: #ecfdf5; color: #065f46;" title="Incremento de valor por historial CGT-2">+${stat.inc_historial} Historial (Total: ${stat.valor})</span>` : ''}
+          ${esModificado ? `
+            <div class="stat-hist-pill" style="margin-top: 4px; padding: 2px 6px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 4px; font-size: 10px; color: #065f46; font-weight: 600; line-height: 1.3;" title="Aumento directo al valor por opción de historial CGT-2">
+              ✨ +${incHist} Historial (Valor: <strong>${valorFinal}</strong>)
+            </div>
+          ` : ''}
         </td>
         <td>
           <div class="assign-cell-controls">
@@ -1141,7 +1159,14 @@ document.addEventListener('DOMContentLoaded', () => {
             ${btnQuitarHtml}
           </div>
         </td>
-        <td><strong id="disp-bn-${c.key}">+0</strong></td>
+        <td>
+          <div style="display: flex; flex-direction: column; align-items: center; justify-content: center;">
+            <strong id="disp-bn-${c.key}">+0</strong>
+            <span id="disp-bn-note-${c.key}" class="small-text" style="font-size: 10px; color: #059669; font-weight: 600; ${esModificado ? '' : 'display: none;'}">
+              ${esModificado ? `(por valor ${valorFinal})` : ''}
+            </span>
+          </div>
+        </td>
         <td><span id="disp-mr-${c.key}">+0</span></td>
         <td><strong id="disp-bt-${c.key}" class="calc-highlight">+0</strong></td>
       `;
@@ -2056,7 +2081,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <thead>
             <tr>
               <th>Habilidad</th>
-              <th style="width: 50px;">Carac.</th>
+              <th style="width: 85px; text-align: center;">Bono Carac.</th>
               <th style="width: 80px; text-align: center;">Adolescencia</th>
               <th style="width: 100px; text-align: center;">Desarrollo</th>
               <th style="width: 80px; text-align: center;">Historial</th>
@@ -2079,9 +2104,37 @@ document.addEventListener('DOMContentLoaded', () => {
         const gHist = state.historial_grados_primaria[item.id] || 0;
         const gTot = gAdol + gDes + gHist;
 
+        const caracKey = item.carac;
+        const stat = caracKey ? state.caracteristicas[caracKey] : null;
+        const bonoCarac = stat ? (stat.bono_total || 0) : 0;
+        const caracObj = CARACS_KEYS.find(k => k.key === caracKey);
+        const caracLabel = caracObj ? caracObj.label : (caracKey || '');
+        const abr = item.abr;
+        const tieneCarac = abr && abr !== '-';
+        const baseVal = stat ? (stat.tirada_base !== undefined ? stat.tirada_base : stat.valor) : 50;
+        const incH = stat ? (stat.inc_historial || 0) : 0;
+
+        let caracCellHtml = '';
+        if (tieneCarac && stat) {
+          caracCellHtml = `
+            <div class="carac-badge-interactive" id="disp-carac-badge-${item.id}" tabindex="0" role="button" aria-label="${caracLabel}: ${bonoCarac >= 0 ? '+' : ''}${bonoCarac} ${abr}" title="Pasa el ratón para ver el valor y desglose de ${caracLabel}">
+              <span class="carac-badge-text"><strong>${bonoCarac >= 0 ? '+' : ''}${bonoCarac}</strong> <small>${abr}</small></span>
+              <div class="carac-popover">
+                <div class="popover-title"><strong>${caracLabel} (${abr})</strong>: Valor <strong>${stat.valor}</strong></div>
+                <div class="popover-line">• Tirada base: ${baseVal}${incH > 0 ? ` (+${incH} Historial)` : ''}</div>
+                <div class="popover-line">• Bono Normal (BT-1): ${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}</div>
+                <div class="popover-line">• Mod. Raza (BT-3): ${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}</div>
+                <div class="popover-footer">➔ Bono Total Característica: <strong>${bonoCarac >= 0 ? '+' : ''}${bonoCarac}</strong></div>
+              </div>
+            </div>
+          `;
+        } else {
+          caracCellHtml = `<span class="small-text" style="color: #9ca3af;">—</span>`;
+        }
+
         tr.innerHTML = `
           <td><strong>${item.nombre}</strong></td>
-          <td><span class="badge-tag" style="font-size:11px;">${item.abr}</span></td>
+          <td style="text-align: center;">${caracCellHtml}</td>
           <td style="text-align: center;">${gAdol}</td>
           <td style="text-align: center;">
             ${item.admiteGrados ? `
@@ -2379,10 +2432,20 @@ document.addEventListener('DOMContentLoaded', () => {
       stat.bono_total = stat.bono_normal + (stat.mod_raza || 0);
 
       const dBN = document.getElementById(`disp-bn-${c.key}`);
+      const dBNNote = document.getElementById(`disp-bn-note-${c.key}`);
       const dMR = document.getElementById(`disp-mr-${c.key}`);
       const dBT = document.getElementById(`disp-bt-${c.key}`);
 
       if (dBN) dBN.textContent = `${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}`;
+      if (dBNNote) {
+        if (stat.inc_historial > 0) {
+          dBNNote.textContent = `(por valor ${stat.valor})`;
+          dBNNote.style.display = 'block';
+        } else {
+          dBNNote.textContent = '';
+          dBNNote.style.display = 'none';
+        }
+      }
       if (dMR) dMR.textContent = `${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}`;
       if (dBT) dBT.textContent = `${stat.bono_total >= 0 ? '+' : ''}${stat.bono_total}`;
     });
@@ -2536,6 +2599,30 @@ document.addEventListener('DOMContentLoaded', () => {
         if (dTotG) dTotG.textContent = item.admiteGrados ? gTot : 'xx';
         if (dBG) dBG.textContent = item.admiteGrados ? `${bonoGrado >= 0 ? '+' : ''}${bonoGrado}` : 'xx';
         if (dBTot) dBTot.textContent = `${total >= 0 ? '+' : ''}${total}`;
+
+        const badgeEl = document.getElementById(`disp-carac-badge-${item.id}`);
+        if (badgeEl && caracKey && state.caracteristicas[caracKey]) {
+          const stat = state.caracteristicas[caracKey];
+          const bText = badgeEl.querySelector('.carac-badge-text');
+          const popover = badgeEl.querySelector('.carac-popover');
+          const caracObj = CARACS_KEYS.find(k => k.key === caracKey);
+          const caracLabel = caracObj ? caracObj.label : caracKey;
+          const baseVal = stat.tirada_base !== undefined ? stat.tirada_base : stat.valor;
+          const incH = stat.inc_historial || 0;
+
+          if (bText) {
+            bText.innerHTML = `<strong>${bonoCarac >= 0 ? '+' : ''}${bonoCarac}</strong> <small>${item.abr}</small>`;
+          }
+          if (popover) {
+            popover.innerHTML = `
+              <div class="popover-title"><strong>${caracLabel} (${item.abr})</strong>: Valor <strong>${stat.valor}</strong></div>
+              <div class="popover-line">• Tirada base: ${baseVal}${incH > 0 ? ` (+${incH} Historial)` : ''}</div>
+              <div class="popover-line">• Bono Normal (BT-1): ${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}</div>
+              <div class="popover-line">• Mod. Raza (BT-3): ${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}</div>
+              <div class="popover-footer">➔ Bono Total Característica: <strong>${bonoCarac >= 0 ? '+' : ''}${bonoCarac}</strong></div>
+            `;
+          }
+        }
       });
     });
   }

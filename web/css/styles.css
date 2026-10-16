@@ -1722,6 +1722,118 @@ textarea:focus {
 }
 
 /* ==========================================================================
+   CARACTERÍSTICAS INTERACTIVAS Y POPOVER EN HABILIDADES Y PASO 4
+   ========================================================================== */
+.carac-badge-interactive {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  background: #fdfbf7;
+  border: 1.5px solid #cbb89d;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 700;
+  color: #2b1e16;
+  cursor: pointer;
+  position: relative;
+  transition: all 0.15s ease-in-out;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+}
+
+.carac-badge-interactive:hover,
+.carac-badge-interactive:focus {
+  background: #fff8e7;
+  border-color: var(--c-gold, #c69c3a);
+  box-shadow: 0 2px 8px rgba(198, 156, 58, 0.25);
+  transform: translateY(-1px);
+  outline: none;
+}
+
+.carac-badge-text small {
+  color: #785834;
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.carac-popover {
+  visibility: hidden;
+  opacity: 0;
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  background: #251810;
+  color: #fbf8f0;
+  text-align: left;
+  padding: 10px 14px;
+  border-radius: 6px;
+  border: 1.5px solid var(--c-gold, #c69c3a);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.45;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  z-index: 1050;
+  pointer-events: none;
+  transition: opacity 0.2s ease, visibility 0.2s ease, transform 0.2s ease;
+}
+
+.carac-popover::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin-left: -6px;
+  border-width: 6px;
+  border-style: solid;
+  border-color: #251810 transparent transparent transparent;
+}
+
+.carac-badge-interactive:hover .carac-popover,
+.carac-badge-interactive:focus .carac-popover {
+  visibility: visible;
+  opacity: 1;
+  transform: translateX(-50%) translateY(-2px);
+}
+
+.carac-popover .popover-title {
+  color: var(--c-gold, #c69c3a);
+  font-family: var(--font-serif);
+  font-size: 12px;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(198, 156, 58, 0.4);
+  padding-bottom: 4px;
+  margin-bottom: 5px;
+}
+
+.carac-popover .popover-line {
+  color: #e5d8c5;
+  font-size: 11px;
+  margin: 2px 0;
+}
+
+.carac-popover .popover-footer {
+  margin-top: 6px;
+  padding-top: 4px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.2);
+  color: #86efac;
+  font-weight: 700;
+  font-size: 11px;
+}
+
+.stat-hist-pill {
+  animation: fadeInPill 0.3s ease;
+}
+
+@keyframes fadeInPill {
+  from { opacity: 0; transform: translateY(-2px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ==========================================================================
    ESTILOS DE IMPRESIÓN (PRINT MEDIA)
    ========================================================================== */
 @media print {
