@@ -1142,7 +1142,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <td><strong>${c.abr}</strong></td>
         <td>
           <div style="display: flex; align-items: center; gap: 6px;">
-            <input type="number" min="1" max="100" class="num-box input-carac-val" data-carac="${c.key}" value="${tiradaBase}" style="width: 58px;" title="Tirada base de dados (1-100)">
+            <input type="number" min="1" max="102" class="num-box input-carac-val" data-carac="${c.key}" value="${tiradaBase}" style="width: 72px;" title="Tirada base de dados (1-100, ampliable a 102 por historial)">
             ${esModificado ? `<span style="font-size: 13px; font-weight: 800; color: #15803d; white-space: nowrap;" title="Tirada ${tiradaBase} + ${incHist} de Historial = Valor ${valorFinal}">➔ <strong>${valorFinal}</strong></span>` : ''}
           </div>
           ${stat.cp_sustituido_90 ? '<span class="badge-tag" style="font-size: 9px; display: block; margin-top: 3px; background: #e0f2fe; color: #0369a1;">Sustituido por 90</span>' : ''}
@@ -1293,6 +1293,13 @@ document.addEventListener('DOMContentLoaded', () => {
       sel.addEventListener('change', e => {
         const slotIdx = parseInt(e.target.dataset.slot, 10);
         state.elecciones_historial[slotIdx].tipo = e.target.value;
+        if (e.target.value === 'incremento_caracteristicas') {
+          state.elecciones_historial[slotIdx].submodo = 'una_carac_2';
+          state.elecciones_historial[slotIdx].carac_1 = 'fuerza';
+          state.elecciones_historial[slotIdx].carac_2 = 'agilidad';
+          state.elecciones_historial[slotIdx].carac_3 = 'constitucion';
+          state.elecciones_historial[slotIdx].hab = 'fuerza';
+        }
         renderizarSubopcionHistorial(slotIdx);
         recalcularHistorialEfectos();
         recalcularTodo();
@@ -1351,10 +1358,22 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
     } else if (slot.tipo === 'incremento_caracteristicas') {
-      if (!slot.submodo) slot.submodo = 'una_carac_2';
-      if (!slot.carac_1) slot.carac_1 = slot.hab || 'fuerza';
-      if (!slot.carac_2) slot.carac_2 = 'agilidad';
-      if (!slot.carac_3) slot.carac_3 = 'constitucion';
+      const CARAC_KEYS_LIST = ['fuerza', 'agilidad', 'constitucion', 'inteligencia', 'intuicion', 'presencia'];
+      const esCaracValida = (k) => CARAC_KEYS_LIST.includes(k);
+
+      if (!slot.submodo || (slot.submodo !== 'una_carac_2' && slot.submodo !== 'tres_caracs_1')) {
+        slot.submodo = 'una_carac_2';
+      }
+      if (!esCaracValida(slot.carac_1)) {
+        slot.carac_1 = esCaracValida(slot.hab) ? slot.hab : 'fuerza';
+      }
+      if (!esCaracValida(slot.carac_2) || slot.carac_2 === slot.carac_1) {
+        slot.carac_2 = slot.carac_1 === 'agilidad' ? 'intuicion' : 'agilidad';
+      }
+      if (!esCaracValida(slot.carac_3) || slot.carac_3 === slot.carac_1 || slot.carac_3 === slot.carac_2) {
+        slot.carac_3 = (slot.carac_1 !== 'constitucion' && slot.carac_2 !== 'constitucion') ? 'constitucion' : 'fuerza';
+      }
+      slot.hab = slot.carac_1;
 
       const esUnaCarac = slot.submodo === 'una_carac_2';
 
@@ -1653,15 +1672,18 @@ document.addEventListener('DOMContentLoaded', () => {
           state.historial_grados_primaria[hId] = (state.historial_grados_primaria[hId] || 0) + 2;
         }
       } else if (slot.tipo === 'incremento_caracteristicas') {
+        const CARAC_KEYS_LIST = ['fuerza', 'agilidad', 'constitucion', 'inteligencia', 'intuicion', 'presencia'];
+        const esVal = (k) => CARAC_KEYS_LIST.includes(k);
+
         if (!slot.submodo || slot.submodo === 'una_carac_2') {
-          const c1 = slot.carac_1 || slot.hab || 'fuerza';
+          const c1 = esVal(slot.carac_1) ? slot.carac_1 : (esVal(slot.hab) ? slot.hab : 'fuerza');
           if (state.historial_bonos_carac[c1] !== undefined) {
             state.historial_bonos_carac[c1] += 2;
           }
         } else if (slot.submodo === 'tres_caracs_1') {
-          const c1 = slot.carac_1 || 'fuerza';
-          const c2 = slot.carac_2 || 'agilidad';
-          const c3 = slot.carac_3 || 'constitucion';
+          const c1 = esVal(slot.carac_1) ? slot.carac_1 : 'fuerza';
+          const c2 = esVal(slot.carac_2) ? slot.carac_2 : 'agilidad';
+          const c3 = esVal(slot.carac_3) ? slot.carac_3 : 'constitucion';
           [c1, c2, c3].forEach(k => {
             if (state.historial_bonos_carac[k] !== undefined) {
               state.historial_bonos_carac[k] += 1;
@@ -2785,14 +2807,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const histSummary = [];
     state.elecciones_historial.forEach(e => {
       if (e.tipo === 'incremento_caracteristicas') {
+        const CARAC_KEYS_LIST = ['fuerza', 'agilidad', 'constitucion', 'inteligencia', 'intuicion', 'presencia'];
+        const esCaracVal = (k) => CARAC_KEYS_LIST.includes(k);
         if (!e.submodo || e.submodo === 'una_carac_2') {
-          const c1 = e.carac_1 || e.hab || 'fuerza';
+          const c1 = esCaracVal(e.carac_1) ? e.carac_1 : (esCaracVal(e.hab) ? e.hab : 'fuerza');
           const abr = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c1]) || c1.toUpperCase();
           histSummary.push(`Incremento Carac: +2 a ${abr}`);
         } else {
-          const c1 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[e.carac_1]) || e.carac_1;
-          const c2 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[e.carac_2]) || e.carac_2;
-          const c3 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[e.carac_3]) || e.carac_3;
+          const c1Key = esCaracVal(e.carac_1) ? e.carac_1 : 'fuerza';
+          const c2Key = esCaracVal(e.carac_2) ? e.carac_2 : 'agilidad';
+          const c3Key = esCaracVal(e.carac_3) ? e.carac_3 : 'constitucion';
+          const c1 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c1Key]) || c1Key.toUpperCase();
+          const c2 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c2Key]) || c2Key.toUpperCase();
+          const c3 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c3Key]) || c3Key.toUpperCase();
           histSummary.push(`Incremento Carac: +1 a ${c1}, ${c2}, ${c3}`);
         }
       } else if (e.tipo === 'capacidades_especiales') histSummary.push(`Cap. Especial: ${e.detalle || e.rango}`);
