@@ -246,9 +246,10 @@ TABLA_BT3["Trolls"] = TABLA_BT3["Troll"]
 TABLA_BT3["Medio trolls"] = TABLA_BT3["Medio troll"]
 TABLA_BT3["Humanos"] = TABLA_BT3["Humano"]
 TABLA_BT3["Dúnadan"] = TABLA_BT3["Dúnedain"]
-TABLA_BT3["Núm. Negros"] = TABLA_BT3["Dúnedain"]
-TABLA_BT3["Númenóreanos Negros"] = TABLA_BT3["Dúnedain"]
-TABLA_BT3["Númenóreano Negro"] = TABLA_BT3["Dúnedain"]
+# Los Númenóreanos Negros fueron corrompidos y usan los modificadores de Humano estándar:
+TABLA_BT3["Núm. Negros"] = TABLA_BT3["Humano"]
+TABLA_BT3["Númenóreanos Negros"] = TABLA_BT3["Humano"]
+TABLA_BT3["Númenóreano Negro"] = TABLA_BT3["Humano"]
 
 # Todas las culturas humanas que usan los modificadores de Humano en BT-3:
 for _cultura_humana in [
@@ -256,55 +257,14 @@ for _cultura_humana in [
     "Hombres de los bosques", "Hombre de los bosques", "Dorwinrim", "Dorwinadan",
     "Lossoth", "Lossadan", "Dunlendinos", "Dunlendino", "Hombres del Este",
     "Hombre del Este", "Haradrim", "Haradan", "Corsarios", "Corsario",
-    "Variags", "Variag", "Campesinos", "Campesino", "Burgueses", "Burgués"
+    "Variags", "Variag", "Campesinos", "Campesino", "Burgueses", "Burgués",
+    "Núm. Negros", "Númenóreanos Negros", "Númenóreano Negro"
 ]:
     TABLA_BT3[_cultura_humana] = TABLA_BT3["Humano"]
 
-# Diccionario completo de las 28 razas y culturas con sus idiomas nativos, historial y bonificaciones
+# Diccionario completo de las 28 razas y culturas oficiales con sus idiomas nativos, historial y bonificaciones
 RAZAS = {
-    # --- ELFOS Y MEDIO ELFOS ---
-    "Elfos Noldor": {
-        "singular": "Elfo Noldor",
-        "plural": "Elfos Noldor",
-        "caracteristicas": TABLA_BT3["Elfo Noldor"]["caracteristicas"],
-        "tr": TABLA_BT3["Elfo Noldor"]["tr"],
-        "puntos_historial": 2,
-        "prob_sortilegios": 40,
-        "grados_idiomas_adicionales": 10,
-        "idiomas_inicio": {"Quenya": 5, "Sindarin": 5, "Oestron": 5, "Adunaico": 3},
-    },
-    "Elfos Sindar": {
-        "singular": "Elfo Sindar",
-        "plural": "Elfos Sindar",
-        "caracteristicas": TABLA_BT3["Elfo Sindar"]["caracteristicas"],
-        "tr": TABLA_BT3["Elfo Sindar"]["tr"],
-        "puntos_historial": 3,
-        "prob_sortilegios": 30,
-        "grados_idiomas_adicionales": 8,
-        "idiomas_inicio": {"Sindarin": 5, "Oestron": 5, "Silvano": 4, "Quenya": 3},
-    },
-    "Elfos Silvanos": {
-        "singular": "Elfo Silvano",
-        "plural": "Elfos Silvanos",
-        "caracteristicas": TABLA_BT3["Elfo Silvano"]["caracteristicas"],
-        "tr": TABLA_BT3["Elfo Silvano"]["tr"],
-        "puntos_historial": 4,
-        "prob_sortilegios": 20,
-        "grados_idiomas_adicionales": 6,
-        "idiomas_inicio": {"Silvano": 5, "Sindarin": 5, "Oestron": 4, "Quenya": 2},
-    },
-    "Medio elfos": {
-        "singular": "Medio elfo",
-        "plural": "Medio elfos",
-        "caracteristicas": TABLA_BT3["Medio elfo"]["caracteristicas"],
-        "tr": TABLA_BT3["Medio elfo"]["tr"],
-        "puntos_historial": 3,
-        "prob_sortilegios": 10,
-        "grados_idiomas_adicionales": 4,
-        "idiomas_inicio": {"Sindarin": 5, "Oestron": 5, "Quenya": 3},
-    },
-
-    # --- DÚNEDAIN Y NÚMENÓREANOS ---
+    # --- DÚNEDAIN ---
     "Dúnedain": {
         "singular": "Dúnadan",
         "plural": "Dúnedain",
@@ -315,60 +275,28 @@ RAZAS = {
         "grados_idiomas_adicionales": 6,
         "idiomas_inicio": {"Adunaico": 4, "Oestron": 5, "Sindarin": 4, "Quenya": 1},
     },
-    "Núm. Negros": {
-        "singular": "Númenóreano Negro",
-        "plural": "Númenóreanos Negros",
-        "caracteristicas": TABLA_BT3["Dúnedain"]["caracteristicas"],
-        "tr": TABLA_BT3["Dúnedain"]["tr"],
-        "puntos_historial": 3,
-        "prob_sortilegios": 10,
-        "grados_idiomas_adicionales": 6,
-        "idiomas_inicio": {"Adunaico": 5, "Haradaico": 5, "Oestron": 5},
-    },
 
-    # --- ENANOS Y MEDIANOS ---
-    "Enanos": {
-        "singular": "Enano",
-        "plural": "Enanos",
-        "caracteristicas": TABLA_BT3["Enano"]["caracteristicas"],
-        "tr": TABLA_BT3["Enano"]["tr"],
-        "puntos_historial": 4,
+    # --- CULTURAS HUMANAS (Los más comunes: Campesinos y Burgueses) ---
+    "Campesinos": {
+        "singular": "Campesino",
+        "plural": "Campesinos",
+        "caracteristicas": TABLA_BT3["Humano"]["caracteristicas"],
+        "tr": TABLA_BT3["Humano"]["tr"],
+        "puntos_historial": 5,
         "prob_sortilegios": 3,
         "grados_idiomas_adicionales": 4,
-        "idiomas_inicio": {"Khuzdul": 5, "Oestron": 5, "Sindarin": 3},
+        "idiomas_inicio": {"Oestron": 5},
     },
-    "Hobbits": {
-        "singular": "Hobbit",
-        "plural": "Hobbits",
-        "caracteristicas": TABLA_BT3["Hobbit"]["caracteristicas"],
-        "tr": TABLA_BT3["Hobbit"]["tr"],
+    "Burgueses": {
+        "singular": "Burgués",
+        "plural": "Burgueses",
+        "caracteristicas": TABLA_BT3["Humano"]["caracteristicas"],
+        "tr": TABLA_BT3["Humano"]["tr"],
         "puntos_historial": 5,
-        "prob_sortilegios": 0,
-        "grados_idiomas_adicionales": 3,
-        "idiomas_inicio": {"Kuduk": 5, "Oestron": 5},
+        "prob_sortilegios": 15,
+        "grados_idiomas_adicionales": 5,
+        "idiomas_inicio": {"Oestron": 5},
     },
-    "Umli": {
-        "singular": "Umli",
-        "plural": "Umli",
-        "caracteristicas": TABLA_BT3["Umli"]["caracteristicas"],
-        "tr": TABLA_BT3["Umli"]["tr"],
-        "puntos_historial": 4,
-        "prob_sortilegios": 5,
-        "grados_idiomas_adicionales": 3,
-        "idiomas_inicio": {"Umítico": 5, "Oestron": 2, "Labba": 2, "Khuzdul": 1},
-    },
-    "Woses": {
-        "singular": "Wose",
-        "plural": "Woses",
-        "caracteristicas": TABLA_BT3["Wose"]["caracteristicas"],
-        "tr": TABLA_BT3["Wose"]["tr"],
-        "puntos_historial": 5,
-        "prob_sortilegios": 5,
-        "grados_idiomas_adicionales": 2,
-        "idiomas_inicio": {"Pukael": 5, "Dunael": 2, "Oestron": 2},
-    },
-
-    # --- CULTURAS HUMANAS ---
     "Rohirrim": {
         "singular": "Rohîr",
         "plural": "Rohirrim",
@@ -469,35 +397,99 @@ RAZAS = {
         "grados_idiomas_adicionales": 3,
         "idiomas_inicio": {"Varadja": 5, "Haradaico": 3, "Oestron": 2},
     },
-    "Campesinos": {
-        "singular": "Campesino",
-        "plural": "Campesinos",
+    "Núm. Negros": {
+        "singular": "Númenóreano Negro",
+        "plural": "Númenóreanos Negros",
         "caracteristicas": TABLA_BT3["Humano"]["caracteristicas"],
         "tr": TABLA_BT3["Humano"]["tr"],
-        "puntos_historial": 5,
+        "puntos_historial": 3,
+        "prob_sortilegios": 10,
+        "grados_idiomas_adicionales": 6,
+        "idiomas_inicio": {"Adunaico": 5, "Haradaico": 5, "Oestron": 5},
+    },
+
+    # --- ELFOS Y MEDIO ELFOS ---
+    "Elfos Noldor": {
+        "singular": "Elfo Noldor",
+        "plural": "Elfos Noldor",
+        "caracteristicas": TABLA_BT3["Elfo Noldor"]["caracteristicas"],
+        "tr": TABLA_BT3["Elfo Noldor"]["tr"],
+        "puntos_historial": 2,
+        "prob_sortilegios": 40,
+        "grados_idiomas_adicionales": 10,
+        "idiomas_inicio": {"Quenya": 5, "Sindarin": 5, "Oestron": 5, "Adunaico": 3},
+    },
+    "Elfos Sindar": {
+        "singular": "Elfo Sindar",
+        "plural": "Elfos Sindar",
+        "caracteristicas": TABLA_BT3["Elfo Sindar"]["caracteristicas"],
+        "tr": TABLA_BT3["Elfo Sindar"]["tr"],
+        "puntos_historial": 3,
+        "prob_sortilegios": 30,
+        "grados_idiomas_adicionales": 8,
+        "idiomas_inicio": {"Sindarin": 5, "Oestron": 5, "Silvano": 4, "Quenya": 3},
+    },
+    "Elfos Silvanos": {
+        "singular": "Elfo Silvano",
+        "plural": "Elfos Silvanos",
+        "caracteristicas": TABLA_BT3["Elfo Silvano"]["caracteristicas"],
+        "tr": TABLA_BT3["Elfo Silvano"]["tr"],
+        "puntos_historial": 4,
+        "prob_sortilegios": 20,
+        "grados_idiomas_adicionales": 6,
+        "idiomas_inicio": {"Silvano": 5, "Sindarin": 5, "Oestron": 4, "Quenya": 2},
+    },
+    "Medio elfos": {
+        "singular": "Medio elfo",
+        "plural": "Medio elfos",
+        "caracteristicas": TABLA_BT3["Medio elfo"]["caracteristicas"],
+        "tr": TABLA_BT3["Medio elfo"]["tr"],
+        "puntos_historial": 3,
+        "prob_sortilegios": 10,
+        "grados_idiomas_adicionales": 4,
+        "idiomas_inicio": {"Sindarin": 5, "Oestron": 5, "Quenya": 3},
+    },
+
+    # --- ENANOS Y MEDIANOS ---
+    "Enanos": {
+        "singular": "Enano",
+        "plural": "Enanos",
+        "caracteristicas": TABLA_BT3["Enano"]["caracteristicas"],
+        "tr": TABLA_BT3["Enano"]["tr"],
+        "puntos_historial": 4,
         "prob_sortilegios": 3,
         "grados_idiomas_adicionales": 4,
-        "idiomas_inicio": {"Oestron": 5},
+        "idiomas_inicio": {"Khuzdul": 5, "Oestron": 5, "Sindarin": 3},
     },
-    "Burgueses": {
-        "singular": "Burgués",
-        "plural": "Burgueses",
-        "caracteristicas": TABLA_BT3["Humano"]["caracteristicas"],
-        "tr": TABLA_BT3["Humano"]["tr"],
+    "Hobbits": {
+        "singular": "Hobbit",
+        "plural": "Hobbits",
+        "caracteristicas": TABLA_BT3["Hobbit"]["caracteristicas"],
+        "tr": TABLA_BT3["Hobbit"]["tr"],
         "puntos_historial": 5,
-        "prob_sortilegios": 15,
-        "grados_idiomas_adicionales": 5,
-        "idiomas_inicio": {"Oestron": 5},
+        "prob_sortilegios": 0,
+        "grados_idiomas_adicionales": 3,
+        "idiomas_inicio": {"Kuduk": 5, "Oestron": 5},
     },
-    "Humano": {
-        "singular": "Humano",
-        "plural": "Humanos",
-        "caracteristicas": TABLA_BT3["Humano"]["caracteristicas"],
-        "tr": TABLA_BT3["Humano"]["tr"],
+    "Umli": {
+        "singular": "Umli",
+        "plural": "Umli",
+        "caracteristicas": TABLA_BT3["Umli"]["caracteristicas"],
+        "tr": TABLA_BT3["Umli"]["tr"],
+        "puntos_historial": 4,
+        "prob_sortilegios": 5,
+        "grados_idiomas_adicionales": 3,
+        "idiomas_inicio": {"Umítico": 5, "Oestron": 2, "Labba": 2, "Khuzdul": 1},
+    },
+    "Woses": {
+        "singular": "Wose",
+        "plural": "Woses",
+        "caracteristicas": TABLA_BT3["Wose"]["caracteristicas"],
+        "tr": TABLA_BT3["Wose"]["tr"],
         "puntos_historial": 5,
-        "prob_sortilegios": 3,
-        "grados_idiomas_adicionales": 4,
-        "idiomas_inicio": {"Oestron": 5},
+        "prob_sortilegios": 5,
+        "grados_idiomas_adicionales": 2,
+        "idiomas_inicio": {"Pukael": 5, "Dunael": 2, "Oestron": 2},
     },
 
     # --- PUEBLOS OSCUROS / PJS NO COMUNES ---
@@ -592,7 +584,8 @@ RAZAS["Corsario"] = RAZAS["Corsarios"]
 RAZAS["Variag"] = RAZAS["Variags"]
 RAZAS["Campesino"] = RAZAS["Campesinos"]
 RAZAS["Burgués"] = RAZAS["Burgueses"]
-RAZAS["Humanos"] = RAZAS["Humano"]
+RAZAS["Humano"] = RAZAS["Campesinos"]
+RAZAS["Humanos"] = RAZAS["Campesinos"]
 
 # Normalizar idiomas
 for r in RAZAS.values():

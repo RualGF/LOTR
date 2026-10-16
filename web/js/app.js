@@ -230,37 +230,36 @@ Cuerda de 15 m con garfio
 
     const grupos = [
       {
+        label: "Dúnedain",
+        razas: [
+          { key: "Dúnedain", label: "Dúnedain (Hombres del Oeste)" }
+        ]
+      },
+      {
+        label: "Culturas Humanas",
+        razas: [
+          { key: "Campesinos", label: "Campesinos (Hombres rurales - los más comunes)" },
+          { key: "Burgueses", label: "Burgueses (Hombres urbanos - los más comunes)" },
+          { key: "Rohirrim", label: "Rohirrim (Jinetes de Rohan)" },
+          { key: "Beórnidas", label: "Beórnidas (Hombres oso del Anduin)" },
+          { key: "H. de los bosques", label: "Hombres de los bosques (H. de los bosques)" },
+          { key: "Dorwinrim", label: "Dorwinrim (Hombres del Mar de Rhûn)" },
+          { key: "Lossoth", label: "Lossoth (Hombres de las nieves de Forochel)" },
+          { key: "Dunlendinos", label: "Dunlendinos (Pueblo de las colinas)" },
+          { key: "Hombres del Este", label: "Hombres del Este (Orientales)" },
+          { key: "Haradrim", label: "Haradrim (Hombres del Sur)" },
+          { key: "Corsarios", label: "Corsarios (Corsarios de Umbar)" },
+          { key: "Variags", label: "Variags (Jinetes de Khand)" },
+          { key: "Núm. Negros", label: "Númenóreanos Negros (Núm. Negros)" }
+        ]
+      },
+      {
         label: "Elfos y Medio Elfos",
         razas: [
           { key: "Elfos Noldor", label: "Elfos Noldor (Altos Elfos)" },
           { key: "Elfos Sindar", label: "Elfos Sindar (Elfos Grises)" },
           { key: "Elfos Silvanos", label: "Elfos Silvanos (Elfos del Bosque)" },
           { key: "Medio elfos", label: "Medio elfos" }
-        ]
-      },
-      {
-        label: "Dúnedain y Númenóreanos",
-        razas: [
-          { key: "Dúnedain", label: "Dúnedain (Hombres del Oeste)" },
-          { key: "Núm. Negros", label: "Númenóreanos Negros (Núm. Negros)" }
-        ]
-      },
-      {
-        label: "Culturas Humanas",
-        razas: [
-          { key: "Rohirrim", label: "Rohirrim (Jinetes de Rohan)" },
-          { key: "Beórnidas", label: "Beórnidas (Hombres oso del Anduin)" },
-          { key: "H. de los bosques", label: "Hombres de los bosques (H. de los bosques)" },
-          { key: "Dorwinrim", label: "Dorwinrim (Hombres del Mar de Rhûn)" },
-          { key: "Lossoth", label: "Lossoth (Hombres de las nieves)" },
-          { key: "Dunlendinos", label: "Dunlendinos (Pueblo de las colinas)" },
-          { key: "Hombres del Este", label: "Hombres del Este (Orientales)" },
-          { key: "Haradrim", label: "Haradrim (Hombres del Sur)" },
-          { key: "Corsarios", label: "Corsarios (Corsarios de Umbar)" },
-          { key: "Variags", label: "Variags (Jinetes de Khand)" },
-          { key: "Burgueses", label: "Burgueses (Hombres urbanos)" },
-          { key: "Campesinos", label: "Campesinos (Hombres rurales)" },
-          { key: "Humano", label: "Humano (Común / Genérico)" }
         ]
       },
       {
@@ -273,7 +272,7 @@ Cuerda de 15 m con garfio
         ]
       },
       {
-        label: "Pueblos Oscuros / PJs No Comunes",
+        label: "Pueblos de la Oscuridad / PJs No Comunes",
         razas: [
           { key: "Orcos", label: "Orcos (Comunes)" },
           { key: "Uruk-hai", label: "Uruk-hai (Grandes orcos)" },
@@ -306,7 +305,7 @@ Cuerda de 15 m con garfio
     document.getElementById('btn-tirar-raza-cgt3').addEventListener('click', () => {
       const d1 = rollD100();
       let resTexto = "";
-      let razaElegida = "Humano";
+      let razaElegida = "Campesinos";
 
       const cgt3 = REGLAS_MERP.tablaCGT3;
       if (cgt3 && cgt3.primera_tirada) {
@@ -316,9 +315,9 @@ Cuerda de 15 m con garfio
         if (entry1.es_humano) {
           const d2 = rollD100();
           let entry2 = cgt3.segunda_tirada_humanos.find(c => d2 >= c.min && d2 <= c.max);
-          if (!entry2) entry2 = cgt3.segunda_tirada_humanos[0];
+          if (!entry2) entry2 = cgt3.segunda_tirada_humanos[6]; // Campesino por defecto
           razaElegida = entry2.cultura;
-          resTexto = `1ª Tirada: ${d1} (Humano) ➔ 2ª Tirada: ${d2} (${entry2.singular} / ${entry2.cultura})`;
+          resTexto = `1ª Tirada: ${d1} (Humano: requiere 2ª tirada) ➔ 2ª Tirada: ${d2} (${entry2.singular} / ${entry2.cultura})`;
         } else {
           razaElegida = entry1.raza;
           resTexto = `Tirada: ${d1} ➔ ${entry1.raza}`;
@@ -448,11 +447,14 @@ Cuerda de 15 m con garfio
       "Medio troll": "Medio troll",
       "Dúnedain": "Dúnedain",
       "Dúnadan": "Dúnedain",
-      "Núm. Negros": "Dúnedain",
-      "Númenóreanos Negros": "Dúnedain",
-      "Númenóreano Negro": "Dúnedain",
-      "Humano": "Humano",
-      "Humanos": "Humano"
+      // Los Númenóreanos Negros fueron corrompidos y se les considera humanos normales
+      "Núm. Negros": "Humano",
+      "Númenóreanos Negros": "Humano",
+      "Númenóreano Negro": "Humano",
+      "Campesinos": "Humano",
+      "Campesino": "Humano",
+      "Burgueses": "Humano",
+      "Burgués": "Humano"
     };
 
     if (MAPA_BT3[razaNombre]) {
@@ -464,7 +466,8 @@ Cuerda de 15 m con garfio
       "Rohirrim", "Rohîr", "Beórnidas", "Beórnida", "H. de los bosques", "Hombres de los bosques",
       "Hombre de los bosques", "Dorwinrim", "Dorwinadan", "Lossoth", "Lossadan", "Dunlendinos",
       "Dunlendino", "Hombres del Este", "Hombre del Este", "Haradrim", "Haradan", "Corsarios",
-      "Corsario", "Variags", "Variag", "Campesinos", "Campesino", "Burgueses", "Burgués"
+      "Corsario", "Variags", "Variag", "Campesinos", "Campesino", "Burgueses", "Burgués",
+      "Núm. Negros", "Númenóreanos Negros", "Númenóreano Negro"
     ];
     if (humanos.includes(razaNombre)) return "Humano";
 
@@ -483,7 +486,7 @@ Cuerda de 15 m con garfio
     if (lower.includes("troll")) return "Troll";
     if (lower.includes("medio orco")) return "Medio orco";
     if (lower.includes("orco")) return "Orco";
-    if (lower.includes("dúnedain") || lower.includes("dunedain") || lower.includes("núm") || lower.includes("numenor")) return "Dúnedain";
+    if (lower.includes("dúnedain") || lower.includes("dunedain")) return "Dúnedain";
 
     return "Humano";
   }
@@ -2022,7 +2025,7 @@ Cuerda de 15 m con garfio
   function nuevoPersonaje() {
     state.datos_generales = {
       nombre: "",
-      raza: "Humano",
+      raza: "Campesinos",
       profesion: "Guerrero",
       nivel: 1,
       puntos_experiencia: 0,
@@ -2033,7 +2036,7 @@ Cuerda de 15 m con garfio
       actitud: "",
       especial: ""
     };
-    state.raza = "Humano";
+    state.raza = "Campesinos";
     state.profesion = "Guerrero";
     state.dominio_magia = "Canalización";
 
@@ -2060,13 +2063,13 @@ Cuerda de 15 m con garfio
     document.getElementById('pj-ojos').value = "";
     document.getElementById('pj-actitud').value = "";
     document.getElementById('pj-especial').value = "";
-    document.getElementById('select-raza').value = "Humano";
+    document.getElementById('select-raza').value = "Campesinos";
     const selGuard = document.getElementById('select-guardados');
     if (selGuard) selGuard.value = "";
     const bCGT3 = document.getElementById('cgt3-roll-display');
     if (bCGT3) bCGT3.style.display = 'none';
 
-    aplicarRaza("Humano", false);
+    aplicarRaza("Campesinos", false);
     aplicarProfesion("Guerrero");
     renderizarTablaIdiomas();
     renderizarInputsCaracteristicas();
