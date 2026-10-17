@@ -26,6 +26,8 @@ document.addEventListener('DOMContentLoaded', () => {
     return Math.floor(Math.random() * 100) + 1;
   }
 
+  const ICON_DICE_SVG = '<svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg>';
+
   // =========================================================================
   // ESTADO GLOBAL DEL PERSONAJE
   // =========================================================================
@@ -616,14 +618,14 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!cont) return;
     cont.innerHTML = '';
     if (state.tiradas_disponibles.length === 0) {
-      cont.innerHTML = '<p class="small-text" style="color: #6b7280; font-style: italic; margin: 8px 0; grid-column: 1 / -1;">Pulsa el botón "🎲 Tirar 6 Dados" para generar las tiradas de características (mínimo 20 según regla oficial 3.4).</p>';
+      cont.innerHTML = `<p class="small-text" style="color: #6b7280; font-style: italic; margin: 8px 0; grid-column: 1 / -1;">Pulsa el botón "${ICON_DICE_SVG} Tirar 6 Dados" para generar las tiradas de características (mínimo 20 según regla oficial 3.4).</p>`;
       return;
     }
     state.tiradas_disponibles.forEach((val, idx) => {
       const card = document.createElement('div');
       card.className = 'dice-card';
       card.innerHTML = `
-        <span class="dice-icon">🎲</span>
+        <span class="dice-icon">${ICON_DICE_SVG}</span>
         <span class="dice-label">Dado ${idx + 1}</span>
         <strong class="dice-val">${val}</strong>
       `;
@@ -877,22 +879,22 @@ document.addEventListener('DOMContentLoaded', () => {
     "Guerrero": {
       dominio_fijo: null,
       carac_principal_nombre: "Fuerza",
-      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 3 (según dominio elegido, si tiene Puntos de Poder)",
+      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 3 (según dominio elegido en Paso 4, si tiene PP)",
       listas_propias_prof: null,
       propias_max_nivel: 0,
       abiertas_max_nivel: 3,
       permite_cambio_dominio: true,
-      explicacion: "Como <strong>Guerrero</strong>, puedes elegir libremente tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición). Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 3</strong>. Normalmente se elige una lista si el personaje dispone de Puntos de Poder para ello."
+      explicacion: "Como <strong>Guerrero</strong>, puedes elegir tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición) tras asignar tus tiradas en este Paso 4. Elige el dominio donde hayas obtenido mayor tirada (INT o I) para maximizar tus Puntos de Poder. Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 3</strong>."
     },
     "Explorador": {
       dominio_fijo: null,
       carac_principal_nombre: "Agilidad",
-      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 3 (según dominio elegido, si tiene Puntos de Poder)",
+      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 3 (según dominio elegido en Paso 4, si tiene PP)",
       listas_propias_prof: null,
       propias_max_nivel: 0,
       abiertas_max_nivel: 3,
       permite_cambio_dominio: true,
-      explicacion: "Como <strong>Explorador</strong>, puedes elegir libremente tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición). Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 3</strong>. Normalmente se elige una lista si el personaje dispone de Puntos de Poder para ello."
+      explicacion: "Como <strong>Explorador</strong>, puedes elegir tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición) tras asignar tus tiradas en este Paso 4. Elige el dominio donde hayas obtenido mayor tirada (INT o I) para maximizar tus Puntos de Poder. Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 3</strong>."
     }
   };
 
@@ -921,6 +923,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const radEse = document.querySelector('input[name="dominio-magia"][value="Esencia"]');
     const labelCan = document.getElementById('label-radio-canalizacion');
     const labelEse = document.getElementById('label-radio-esencia');
+    const textCan = document.getElementById('text-radio-canalizacion');
+    const textEse = document.getElementById('text-radio-esencia');
+
+    const valINT = (state.caracteristicas["inteligencia"] && state.caracteristicas["inteligencia"].valor) || 0;
+    const bt1INT = REGLAS_MERP.obtenerBonoBT1(valINT);
+    const ppINT = bt1INT.pp || 0;
+
+    const valI = (state.caracteristicas["intuicion"] && state.caracteristicas["intuicion"].valor) || 0;
+    const bt1I = REGLAS_MERP.obtenerBonoBT1(valI);
+    const ppI = bt1I.pp || 0;
 
     if (regla.dominio_fijo) {
       state.dominio_magia = regla.dominio_fijo;
@@ -943,20 +955,34 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    if (textCan) {
+      textCan.innerHTML = `<strong>Canalización</strong> (Intuición / I: <strong>${valI}</strong> &rarr; <span style="color: ${ppI > 0 ? '#1b6437' : '#7a6a58'}; font-weight: bold;">${ppI} PP/nivel</span>)`;
+    }
+    if (textEse) {
+      textEse.innerHTML = `<strong>Esencia</strong> (Inteligencia / INT: <strong>${valINT}</strong> &rarr; <span style="color: ${ppINT > 0 ? '#1b6437' : '#7a6a58'}; font-weight: bold;">${ppINT} PP/nivel</span>)`;
+    }
+
     if (elBadge) elBadge.textContent = state.dominio_magia;
     if (elExp) elExp.innerHTML = regla.explicacion;
 
     if (elPPBox) {
       const caracPP = state.dominio_magia === "Esencia" ? "inteligencia" : "intuicion";
       const caracPPAbr = state.dominio_magia === "Esencia" ? "INT" : "I";
-      const valCarac = (state.caracteristicas[caracPP] && state.caracteristicas[caracPP].valor) || 50;
-      const bt1 = REGLAS_MERP.obtenerBonoBT1(valCarac);
-      const pp = bt1.pp || 0;
+      const valCarac = state.dominio_magia === "Esencia" ? valINT : valI;
+      const pp = state.dominio_magia === "Esencia" ? ppINT : ppI;
 
-      if (pp > 0) {
-        elPPBox.innerHTML = `<strong>Puntos de Poder (PP):</strong> Tu valor en ${caracPPAbr} (${valCarac}) te otorga <strong>${pp} PP por nivel</strong> en ${state.dominio_magia}.`;
+      if (regla.permite_cambio_dominio) {
+        if (ppI > 0 || ppINT > 0) {
+          elPPBox.innerHTML = `<strong>Puntos de Poder (PP) para ${state.profesion}:</strong> Con tus tiradas asignadas, <strong>Canalización</strong> te da <strong>${ppI} PP/nivel</strong> (I: ${valI}) y <strong>Esencia</strong> te da <strong>${ppINT} PP/nivel</strong> (INT: ${valINT}). Actualmente tienes elegido <strong>${state.dominio_magia}</strong> (&rarr; <strong>${pp} PP por nivel</strong>).`;
+        } else {
+          elPPBox.innerHTML = `<strong>Puntos de Poder (PP) para ${state.profesion}:</strong> Tus tiradas en INT (${valINT}) e I (${valI}) son menores de 75, por lo que tienes <strong>0 PP por nivel</strong> en ambos dominios (se necesita al menos 75 en la característica rectora para obtener PP según BT-1). Podrás elegir cualquiera de los dos dominios si deseas aprender listas abiertas de nivel 1-3.`;
+        }
       } else {
-        elPPBox.innerHTML = `<strong>Puntos de Poder (PP):</strong> Tu valor en ${caracPPAbr} (${valCarac}) es menor de 75, por lo que tienes <strong>0 PP por nivel</strong> (necesitas al menos 75 para disponer de Puntos de Poder naturales).`;
+        if (pp > 0) {
+          elPPBox.innerHTML = `<strong>Puntos de Poder (PP) para ${state.profesion}:</strong> Tu valor en ${caracPPAbr} (${valCarac}) te otorga <strong>${pp} PP por nivel</strong> en ${state.dominio_magia} (fijado por tu profesión).`;
+        } else {
+          elPPBox.innerHTML = `<strong>Puntos de Poder (PP) para ${state.profesion}:</strong> Tu valor en ${caracPPAbr} (${valCarac}) es menor de 75, por lo que tienes <strong>0 PP por nivel</strong> en ${state.dominio_magia} (fijado por tu profesión).`;
+        }
       }
     }
   }
@@ -974,13 +1000,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const bBadges = document.getElementById('prof-banner-badges');
     if (bName) bName.textContent = state.profesion;
     if (bDesc) {
-      bDesc.innerHTML = `<strong>CP:</strong> ${cpAbrActiva} (${reglaActiva.carac_principal_nombre}) • <strong>Dominio:</strong> ${state.dominio_magia} • <strong>Sortilegios:</strong> ${reglaActiva.resumen_listas}`;
+      const domDesc = reglaActiva.permite_cambio_dominio ? 'A elegir en Paso 4 (según tiradas INT/I)' : state.dominio_magia;
+      bDesc.innerHTML = `<strong>CP:</strong> ${cpAbrActiva} (${reglaActiva.carac_principal_nombre}) • <strong>Dominio:</strong> ${domDesc} • <strong>Sortilegios:</strong> ${reglaActiva.resumen_listas}`;
     }
     if (bBadges) {
+      const domBadge = reglaActiva.permite_cambio_dominio ? 'Dominio: Elección Paso 4' : `Dominio: ${state.dominio_magia}`;
       bBadges.innerHTML = `
         <span class="prof-selected-badge">✓ SELECCIONADA</span>
         <span class="badge-tag">CP: ${cpAbrActiva}</span>
-        <span class="badge-tag">Dominio: ${state.dominio_magia}</span>
+        <span class="badge-tag">${domBadge}</span>
       `;
     }
 
@@ -996,7 +1024,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const cpAbr = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[data.carac_principal]) || data.carac_principal;
       const regla = REGLAS_MAGIA_PROFESION[nombre] || {};
       const pd = data.puntos_desarrollo || {};
-      const domTexto = regla.permite_cambio_dominio ? 'Libre (Esencia o Canalización)' : regla.dominio_fijo;
+      const domTexto = regla.permite_cambio_dominio ? 'A elegir en Paso 4 (Esencia o Canalización)' : regla.dominio_fijo;
 
       card.innerHTML = `
         <div class="prof-header">
@@ -1049,7 +1077,23 @@ document.addEventListener('DOMContentLoaded', () => {
     if (reglaMagia.dominio_fijo) {
       state.dominio_magia = reglaMagia.dominio_fijo;
     } else {
-      if (!state.dominio_magia) state.dominio_magia = "Canalización";
+      // Si la profesión permite elegir dominio (Guerrero, Explorador),
+      // seleccionamos inicialmente el que otorgue más PP según las tiradas actuales de INT e I
+      const valINT = (state.caracteristicas["inteligencia"] && state.caracteristicas["inteligencia"].valor) || 0;
+      const bt1INT = REGLAS_MERP.obtenerBonoBT1(valINT);
+      const ppINT = bt1INT.pp || 0;
+
+      const valI = (state.caracteristicas["intuicion"] && state.caracteristicas["intuicion"].valor) || 0;
+      const bt1I = REGLAS_MERP.obtenerBonoBT1(valI);
+      const ppI = bt1I.pp || 0;
+
+      if (ppINT > ppI) {
+        state.dominio_magia = "Esencia";
+      } else if (ppI > ppINT) {
+        state.dominio_magia = "Canalización";
+      } else if (!state.dominio_magia) {
+        state.dominio_magia = "Canalización";
+      }
     }
 
     if (profData.puntos_desarrollo) {
@@ -1591,7 +1635,7 @@ document.addEventListener('DOMContentLoaded', () => {
               ${tablaCap.map(c => `<option value="${c.rango}" ${slot.rango === c.rango ? 'selected' : ''}>${c.rango}: ${c.capacidad.substring(0, 75)}...</option>`).join('')}
             </select>
           </div>
-          <button class="btn btn-sm btn-secondary btn-roll-cap" data-slot="${idx}">🎲 Tirar 1d100</button>
+          <button class="btn btn-sm btn-secondary btn-roll-cap" data-slot="${idx}">${ICON_DICE_SVG} Tirar 1d100</button>
         </div>
         <p class="small-text" id="desc-cap-${idx}" style="color: var(--c-crimson); font-weight: 600;"></p>
         <div id="extra-ctrl-cap-${idx}"></div>
@@ -1752,7 +1796,7 @@ document.addEventListener('DOMContentLoaded', () => {
               ${tablaObj.map(o => `<option value="${o.rango}" ${slot.rango === o.rango ? 'selected' : ''}>${o.rango}: ${o.objeto.substring(0, 75)}...</option>`).join('')}
             </select>
           </div>
-          <button class="btn btn-sm btn-secondary btn-roll-obj" data-slot="${idx}">🎲 Tirar 1d100</button>
+          <button class="btn btn-sm btn-secondary btn-roll-obj" data-slot="${idx}">${ICON_DICE_SVG} Tirar 1d100</button>
         </div>
         <div class="form-row">
           <label>Descripción / Nombre del Objeto:</label>
@@ -1798,7 +1842,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <label>Monedas de Oro Iniciales (CGT-2):</label>
             <span class="calc-highlight" id="disp-monedas-${idx}">10 mo</span>
           </div>
-          <button class="btn btn-sm btn-secondary btn-roll-mon" data-slot="${idx}">🎲 Tirar 1d100 (Monedas de Oro)</button>
+          <button class="btn btn-sm btn-secondary btn-roll-mon" data-slot="${idx}">${ICON_DICE_SVG} Tirar 1d100 (Monedas de Oro)</button>
         </div>
       `;
 
@@ -2137,15 +2181,14 @@ document.addEventListener('DOMContentLoaded', () => {
 
     state.idiomas.forEach((item, idx) => {
       const minGrado = item.min_grado || 0;
-      const fluidezInfo = cgt1[item.grado] || { titulo: "Básico", descripcion: "" };
+      const fluidezInfo = cgt1[item.grado] || { titulo: "", descripcion: "" };
 
       const tr = document.createElement('tr');
       if (item.materna) tr.classList.add('highlight-row');
 
       tr.innerHTML = `
         <td>
-          <strong>${item.nombre}</strong>
-          ${item.materna ? '<span class="badge-tag" style="margin-left: 6px; font-size: 10px;">Lengua materna</span>' : ''}
+          <strong style="${item.materna ? 'font-style: italic; font-weight: 700; color: #2d1d0f;' : 'font-weight: 600;'}">${item.nombre}</strong>
         </td>
         <td style="text-align: center;">
           <div style="display: inline-flex; align-items: center; gap: 6px;">
@@ -2158,8 +2201,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <span class="small-text">${minGrado > 0 ? `Nativo (Mín: ${minGrado})` : 'Aprendido'}</span>
         </td>
         <td>
-          <span class="fluency-pill">${fluidezInfo.titulo}</span>
-          <p class="small-text" style="margin: 2px 0 0 0; color: #555;">${fluidezInfo.descripcion}</p>
+          <p class="small-text" style="margin: 0; color: #4a3928; line-height: 1.45;">${fluidezInfo.descripcion || ''}</p>
         </td>
         <td style="text-align: center;">
           ${minGrado === 0 ? `<button class="btn btn-sm btn-outline btn-id-del" data-idx="${idx}">✕</button>` : '<span class="small-text">—</span>'}
@@ -2242,7 +2284,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (bRes) bRes.style.display = 'none';
     } else {
       actionCont.innerHTML = `
-        <button id="btn-roll-sortilegios" class="btn btn-accent">🎲 Tirar 1d100 (Necesitas ≤ ${probTotal}%)</button>
+        <button id="btn-roll-sortilegios" class="btn btn-accent">${ICON_DICE_SVG} Tirar 1d100 (Necesitas ≤ ${probTotal}%)</button>
       `;
       const btnRoll = document.getElementById('btn-roll-sortilegios');
       if (btnRoll) {
@@ -3237,6 +3279,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (s4RateDisp) s4RateDisp.textContent = `+${ppTasa} PP / nivel`;
     if (s4NivelNum) s4NivelNum.textContent = nivelPJ;
     if (s4TotalDisp) s4TotalDisp.textContent = `${ppTotalLvl} PP`;
+
+    actualizarDominioMagiaUI();
 
     // Apariencia APA
     const bonoPre = state.caracteristicas.presencia.bono_total;

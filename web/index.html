@@ -118,7 +118,7 @@
         <div class="vintage-card">
           <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
             <h3 class="card-title" style="margin: 0;">Raza y Cultura</h3>
-            <button id="btn-tirar-raza-cgt3" class="btn btn-sm btn-accent">🎲 Tirar en Tabla CGT-3 (1d100)</button>
+            <button id="btn-tirar-raza-cgt3" class="btn btn-sm btn-accent"><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirar en Tabla CGT-3 (1d100)</button>
           </div>
 
           <div class="form-row">
@@ -129,7 +129,7 @@
           </div>
 
           <div id="cgt3-roll-display" class="cgt3-roll-banner" style="display: none;">
-            <span>🎲 Tirada CGT-3:</span>
+            <span><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirada CGT-3:</span>
             <strong id="cgt3-roll-text" class="cgt3-roll-result"></strong>
           </div>
 
@@ -170,7 +170,7 @@
             <h3>Tirador Oficial de Características (Sección 3.4)</h3>
             <p class="small-text">Regla del libro: se tiran 6 resultados entre 20 y 100 (los menores de 20 se ignoran automáticamente). En el Paso 3 elegirás tu profesión para conocer tu Característica Principal (CP) antes de asignar estos resultados.</p>
           </div>
-          <button id="btn-tirar-caracs" class="btn btn-accent">🎲 Tirar 6 Dados (1d100)</button>
+          <button id="btn-tirar-caracs" class="btn btn-accent"><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirar 6 Dados (1d100)</button>
         </div>
 
         <div id="dice-pool-container" class="dice-pool-row"></div>
@@ -191,7 +191,7 @@
     <section id="step-3" class="wizard-panel">
       <div class="panel-header">
         <h2>Paso 3: Elección de Profesión (Tabla BT-6, Pág. 34)</h2>
-        <p>Elige tu profesión. Esto definirá tu Característica Principal (CP), tu Dominio de la Magia, tus bonificaciones por nivel (Paso 7) y tus puntos de desarrollo (Paso 8) que quedarán a la espera.</p>
+        <p>Elige tu profesión. Esto definirá tu Característica Principal (CP), tus bonificaciones por nivel (Paso 7) y tus puntos de desarrollo (Paso 8) que quedarán a la espera. El Dominio de la Magia se configurará en el Paso 4 tras asignar tus tiradas.</p>
       </div>
 
       <!-- Banner de Profesión Activa -->
@@ -206,25 +206,6 @@
 
       <div class="profesiones-list" id="profesiones-cards-container">
         <!-- Tarjetas interactivas de las 6 profesiones oficiales -->
-      </div>
-
-      <div class="vintage-card margin-top" id="dominio-magia-card">
-        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
-          <h3 class="card-title" style="margin: 0;">Dominio de la Magia y Acceso a Sortilegios (Sección 4.5)</h3>
-          <span id="dominio-active-badge" class="badge-tag" style="font-size: 13px; background: var(--c-gold); color: #1c1309; font-weight: bold;">Canalización</span>
-        </div>
-        <p id="dominio-explicacion-prof" style="font-size: 14px; margin-bottom: 12px; line-height: 1.5; color: #352518;"></p>
-        <div class="dominio-radio-group">
-          <label class="radio-item" id="label-radio-canalizacion">
-            <input type="radio" name="dominio-magia" value="Canalización" checked>
-            <span id="text-radio-canalizacion"><strong>Canalización</strong> (Poder de la Naturaleza y los Valar — Característica: Intuición / I)</span>
-          </label>
-          <label class="radio-item" id="label-radio-esencia">
-            <input type="radio" name="dominio-magia" value="Esencia">
-            <span id="text-radio-esencia"><strong>Esencia</strong> (Fuerzas místicas y arcanas — Característica: Inteligencia / INT)</span>
-          </label>
-        </div>
-        <div id="dominio-pp-info-box" style="margin-top: 10px; padding: 8px 12px; background: rgba(198, 156, 58, 0.12); border-left: 3px solid var(--c-gold); font-size: 13px; color: #3d2b17; border-radius: 0 4px 4px 0;"></div>
       </div>
 
       <div class="step-nav-footer">
@@ -284,6 +265,26 @@
           </tbody>
         </table>
 
+        <!-- Dominio de la Magia y Acceso a Sortilegios (Sección 4.5) -->
+        <div class="vintage-card margin-top" id="dominio-magia-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
+            <h3 class="card-title" style="margin: 0;">Dominio de la Magia y Acceso a Sortilegios (Sección 4.5)</h3>
+            <span id="dominio-active-badge" class="badge-tag" style="font-size: 13px; background: var(--c-gold); color: #1c1309; font-weight: bold;">Canalización</span>
+          </div>
+          <p id="dominio-explicacion-prof" style="font-size: 14px; margin-bottom: 12px; line-height: 1.5; color: #352518;"></p>
+          <div class="dominio-radio-group">
+            <label class="radio-item" id="label-radio-canalizacion">
+              <input type="radio" name="dominio-magia" value="Canalización" checked>
+              <span id="text-radio-canalizacion"><strong>Canalización</strong> (Poder de la Naturaleza y los Valar — Característica: Intuición / I)</span>
+            </label>
+            <label class="radio-item" id="label-radio-esencia">
+              <input type="radio" name="dominio-magia" value="Esencia">
+              <span id="text-radio-esencia"><strong>Esencia</strong> (Fuerzas místicas y arcanas — Característica: Inteligencia / INT)</span>
+            </label>
+          </div>
+          <div id="dominio-pp-info-box" style="margin-top: 10px; padding: 8px 12px; background: rgba(198, 156, 58, 0.12); border-left: 3px solid var(--c-gold); font-size: 13px; color: #3d2b17; border-radius: 0 4px 4px 0;"></div>
+        </div>
+
         <!-- Resumen complementario: Apariencia (APA) y Puntos de Poder (PP) -->
         <div class="step4-vitals-grid margin-top">
           <!-- Tarjeta Apariencia -->
@@ -296,7 +297,7 @@
               <div class="vital-control-row">
                 <span>Tirada 1d100:</span>
                 <input type="number" id="input-ap-val" value="50" class="num-box" style="width: 65px;">
-                <button id="btn-roll-ap" class="btn btn-sm btn-secondary" type="button">🎲 Tirar</button>
+                <button id="btn-roll-ap" class="btn btn-sm btn-secondary" type="button"><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirar</button>
               </div>
               <div class="vital-calc-row">
                 <span>Bono Presencia: <strong id="ap-bono-pre-val">+0</strong></span>
@@ -422,7 +423,7 @@
           <table class="manual-table">
             <thead>
               <tr>
-                <th>Idioma</th>
+                <th>Idioma <small style="font-weight: normal; font-style: italic; color: #785834;">(en cursiva: lengua materna según ST-1)</small></th>
                 <th style="width: 110px; text-align: center;">Grado (1-5)</th>
                 <th style="width: 140px;">Condición</th>
                 <th>Grado de Fluidez (Tabla CGT-1, Pág. 31)</th>
@@ -465,7 +466,7 @@
         </div>
 
         <div id="sp-result-banner" class="cgt3-roll-banner" style="display: none; margin-bottom: 14px;">
-          <span>🎲 Tirada de Sortilegios (1d100):</span>
+          <span><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirada de Sortilegios (1d100):</span>
           <strong id="sp-result-text" class="cgt3-roll-result"></strong>
         </div>
 
@@ -532,7 +533,7 @@
           </div>
 
           <div class="pv-roll-action">
-            <button id="btn-roll-pv-dice" class="btn btn-secondary">🎲 Tirar 1d10 por cada grado</button>
+            <button id="btn-roll-pv-dice" class="btn btn-secondary"><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirar 1d10 por cada grado</button>
             <div id="pv-dice-values" class="pv-dice-box"></div>
           </div>
 
@@ -851,8 +852,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261017e"></script>
-  <script src="js/dados.js?v=20261017e"></script>
-  <script src="js/app.js?v=20261017e"></script>
+  <script src="js/reglas.js?v=20261017f"></script>
+  <script src="js/dados.js?v=20261017f"></script>
+  <script src="js/app.js?v=20261017f"></script>
 </body>
 </html>

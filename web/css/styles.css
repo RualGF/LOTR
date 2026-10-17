@@ -741,9 +741,17 @@ textarea:focus {
 }
 
 .dice-card .dice-icon {
-  font-size: 16px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
   margin-bottom: 2px;
-  opacity: 0.85;
+  opacity: 0.9;
+}
+
+.dice-card .dice-icon svg {
+  width: 20px;
+  height: 20px;
+  stroke: var(--c-gold);
 }
 
 .dice-card .dice-label {
@@ -1077,6 +1085,17 @@ textarea:focus {
   margin-left: auto;
   font-size: 16px;
   color: var(--c-crimson);
+}
+
+.highlight-row {
+  background-color: rgba(198, 156, 58, 0.09) !important;
+}
+
+.icon-dice {
+  display: inline-block;
+  vertical-align: -2px;
+  stroke: currentColor;
+  margin-right: 4px;
 }
 
 .vintage-hr {
