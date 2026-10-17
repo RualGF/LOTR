@@ -540,12 +540,12 @@
           </div>
 
           <div class="calc-strip">
-            <span>Suma dados: <strong id="pv-dados-suma">24</strong></span> +
+            <span>Suma dados: <strong id="pv-dados-suma">0</strong></span> +
             <span id="pv-resistencia-span" style="display: none;">Resist. (+3/dado): <strong id="pv-resistencia-disp">+0</strong> + </span>
             <span id="pv-dfextra-span" style="display: none;">Historial DF: <strong id="pv-dfextra-disp">+0</strong> + </span>
-            <span>Bono CON: <strong id="pv-bono-con-disp">+20</strong></span> +
+            <span>Bono CON: <strong id="pv-bono-con-disp">+0</strong></span> +
             <span>Base: <strong>+5</strong></span> =
-            <span class="calc-highlight">Puntos de Vida: <strong id="pv-final-total">49</strong></span>
+            <span class="calc-highlight">Puntos de Vida: <strong id="pv-final-total">5</strong></span>
           </div>
 
           <hr class="vintage-hr">
@@ -553,8 +553,8 @@
           <h3 class="card-title">Puntos de Poder (PP)</h3>
           <div class="calc-strip">
             <span>Dominio: <strong id="pp-dominio-name">Canalización</strong></span> |
-            <span>PP / Nivel (BT-1): <strong id="pp-nivel-rate">1</strong></span> |
-            <span class="calc-highlight">Puntos de Poder: <strong id="pp-final-total">1</strong></span>
+            <span>PP / Nivel (BT-1): <strong id="pp-nivel-rate">0</strong></span> |
+            <span class="calc-highlight">Puntos de Poder: <strong id="pp-final-total">0</strong></span>
           </div>
 
           <hr class="vintage-hr">
@@ -564,12 +564,12 @@
           <div class="form-grid-2">
             <div class="form-row">
               <label for="input-peso-cargado">Peso cargado (kg):</label>
-              <input type="number" id="input-peso-cargado" value="35.7" step="0.5" class="num-box">
+              <input type="number" id="input-peso-cargado" value="0" step="0.5" class="num-box">
             </div>
             <div class="form-row">
               <label>Penalización de Carga:</label>
               <div class="calc-strip" style="margin: 0; padding: 6px;">
-                <span>FUE <span id="carga-disp-fue">+25</span> + (<span id="carga-disp-penal">-25</span>) = <strong id="carga-disp-tot">0</strong></span>
+                <span>FUE <span id="carga-disp-fue">+0</span> + (<span id="carga-disp-penal">0</span>) = <strong id="carga-disp-tot">0</strong></span>
               </div>
             </div>
           </div>
@@ -580,9 +580,9 @@
           <div class="form-row">
             <label for="eq-armadura-select">Armadura:</label>
             <select id="eq-armadura-select" class="select-prominent">
-              <option value="Sin armadura">Sin armadura</option>
+              <option value="Sin armadura" selected>Sin armadura</option>
               <option value="Cuero">Cuero</option>
-              <option value="Cuero endurecido" selected>Cuero endurecido</option>
+              <option value="Cuero endurecido">Cuero endurecido</option>
               <option value="Cota de malla">Cota de malla</option>
               <option value="Coraza">Coraza</option>
             </select>
@@ -597,7 +597,7 @@
 
           <div class="checkbox-row">
             <label class="check-box-label">
-              <input type="checkbox" id="eq-yelmo-check" checked>
+              <input type="checkbox" id="eq-yelmo-check">
               <span>Lleva Yelmo (-5 a Percepción)</span>
             </label>
           </div>
@@ -617,22 +617,14 @@
           </div>
 
           <div class="calc-strip">
-            <span>Bono AGI: <strong id="bd-agi-disp">+10</strong></span> +
+            <span>Bono AGI: <strong id="bd-agi-disp">+0</strong></span> +
             <span>Escudo: <strong id="bd-escudo-disp">+0</strong></span> =
-            <span class="calc-highlight">Bonificación Defensiva (BD): <strong id="bd-final-total">+10</strong></span>
+            <span class="calc-highlight">Bonificación Defensiva (BD): <strong id="bd-final-total">+0</strong></span>
           </div>
 
           <div class="form-row margin-top">
             <label for="eq-inventario-text">Inventario de Armas y Equipo:</label>
-            <textarea id="eq-inventario-text" rows="4">Espada ancha mágica de calidad (+15 BO, peso 1,5 kg)
-Armadura de cuero endurecido
-Yelmo de cuero (-5 a Percepción)
-Hacha (peso 1,5 kg)
-Arco compuesto (peso 1,5 kg)
-Carcaj con 20 flechas (peso 1,0 kg)
-Mochila con suministros y raciones
-Cuerda de 15 m con garfio
-2 gemas de oro y 15 monedas de plata</textarea>
+            <textarea id="eq-inventario-text" rows="4" placeholder="Armas, armaduras, equipo, provisiones..."></textarea>
           </div>
         </div>
       </div>
@@ -743,7 +735,7 @@ Cuerda de 15 m con garfio
             <div class="vitals-row-compact">
               <div class="vitals-cell">
                 <span class="rs1-tag">PROFESIÓN:</span>
-                <strong id="rs1-val-profesion" class="rs1-val-display">Montaraz</strong>
+                <strong id="rs1-val-profesion" class="rs1-val-display">Guerrero</strong>
               </div>
               <div class="vitals-cell">
                 <span class="rs1-tag">NIVEL:</span>
@@ -751,7 +743,7 @@ Cuerda de 15 m con garfio
               </div>
               <div class="vitals-cell">
                 <span class="rs1-tag">EXPERIENCIA:</span>
-                <strong id="rs1-val-exp" class="rs1-val-display">10.000</strong>
+                <strong id="rs1-val-exp" class="rs1-val-display">0</strong>
               </div>
             </div>
 
@@ -762,18 +754,18 @@ Cuerda de 15 m con garfio
               </div>
               <div class="vitals-cell">
                 <span class="rs1-tag">PP / NIVEL:</span>
-                <strong id="rs1-val-pp-rate" class="rs1-val-display">1</strong>
+                <strong id="rs1-val-pp-rate" class="rs1-val-display">0</strong>
               </div>
               <div class="vitals-cell">
                 <span class="rs1-tag">TOTAL PP:</span>
-                <strong id="rs1-val-pp-total" class="rs1-val-display highlight-box">1</strong>
+                <strong id="rs1-val-pp-total" class="rs1-val-display highlight-box">0</strong>
               </div>
             </div>
 
             <div class="vitals-row-compact">
               <div class="vitals-cell" style="flex: 2;">
                 <span class="rs1-tag">TOTAL PUNTOS DE VIDA:</span>
-                <strong id="rs1-val-pv" class="rs1-val-display highlight-box">49</strong>
+                <strong id="rs1-val-pv" class="rs1-val-display highlight-box">5</strong>
               </div>
               <div class="vitals-cell" style="flex: 1;">
                 <span class="rs1-tag">HERIDAS:</span>
@@ -784,7 +776,7 @@ Cuerda de 15 m con garfio
             <div class="vitals-row-compact">
               <div class="vitals-cell">
                 <span class="rs1-tag">BONIF. DEFENSIVA (BD):</span>
-                <strong id="rs1-val-bd" class="rs1-val-display highlight-box">+10</strong>
+                <strong id="rs1-val-bd" class="rs1-val-display highlight-box">+0</strong>
               </div>
               <div class="vitals-cell">
                 <span class="rs1-tag">PENALIZACIÓN CARGA:</span>
@@ -820,10 +812,10 @@ Cuerda de 15 m con garfio
           <div class="rs1-block rs1-equipment-box">
             <div class="rs1-block-title">EQUIPO Y CARGA</div>
             <div class="equipment-meta-line">
-              <span><strong>Armadura:</strong> <span id="rs1-meta-armadura">Cuero endurecido</span></span>
+              <span><strong>Armadura:</strong> <span id="rs1-meta-armadura">Sin armadura</span></span>
               <span><strong>Escudo:</strong> <span id="rs1-meta-escudo">No</span></span>
-              <span><strong>Yelmo:</strong> <span id="rs1-meta-yelmo">Sí (-5 perc)</span></span>
-              <span><strong>Peso cargado:</strong> <span id="rs1-meta-peso">35,7 kg</span></span>
+              <span><strong>Yelmo:</strong> <span id="rs1-meta-yelmo">No</span></span>
+              <span><strong>Peso cargado:</strong> <span id="rs1-meta-peso">0 kg</span></span>
             </div>
             <div id="rs1-equipment-lines" class="equipment-lines-text">
               <!-- Rellenado dinámicamente con inventario -->
@@ -833,12 +825,12 @@ Cuerda de 15 m con garfio
           <div class="rs1-block rs1-money-history-box">
             <div class="rs1-block-title">DINERO Y MONEDAS</div>
             <div class="money-grid-rs1">
-              <div class="money-cell"><span>MC (cobre):</span> <strong>0</strong></div>
-              <div class="money-cell"><span>MB (bronce):</span> <strong>0</strong></div>
-              <div class="money-cell"><span>MP (plata):</span> <strong id="rs1-val-mp">15</strong></div>
+              <div class="money-cell"><span>MC (cobre):</span> <strong id="rs1-val-mc">0</strong></div>
+              <div class="money-cell"><span>MB (bronce):</span> <strong id="rs1-val-mb">0</strong></div>
+              <div class="money-cell"><span>MP (plata):</span> <strong id="rs1-val-mp">0</strong></div>
               <div class="money-cell"><span>MO (oro):</span> <strong id="rs1-val-mo">0</strong></div>
-              <div class="money-cell"><span>MM (mithril):</span> <strong>0</strong></div>
-              <div class="money-cell"><span>Gemas:</span> <strong id="rs1-val-gemas">2</strong></div>
+              <div class="money-cell"><span>MM (mithril):</span> <strong id="rs1-val-mm">0</strong></div>
+              <div class="money-cell"><span>Gemas:</span> <strong id="rs1-val-gemas">0</strong></div>
             </div>
 
             <div class="rs1-block-title margin-top-small">HISTORIAL Y CAPACIDADES</div>
@@ -862,8 +854,8 @@ Cuerda de 15 m con garfio
 
   </main>
 
-  <script src="js/reglas.js?v=20261017a"></script>
-  <script src="js/dados.js?v=20261017a"></script>
-  <script src="js/app.js?v=20261017a"></script>
+  <script src="js/reglas.js?v=20261017b"></script>
+  <script src="js/dados.js?v=20261017b"></script>
+  <script src="js/app.js?v=20261017b"></script>
 </body>
 </html>

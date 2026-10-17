@@ -157,3 +157,7 @@ const REGLAS_MERP = {
     return this.limitesRangosMaximos[itemOrId];
   }
 };
+
+if (typeof module !== 'undefined' && module.exports) {
+  module.exports = REGLAS_MERP;
+}

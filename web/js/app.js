@@ -168,6 +168,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       aplicarRaza(state.raza, false);
       aplicarProfesion(state.profesion, false);
+      sincronizarDOMCombateYEquipo();
       recalcularTodo();
     } catch (e) {
       console.error("Error calculando estado inicial:", e);
@@ -217,6 +218,8 @@ document.addEventListener('DOMContentLoaded', () => {
       renderizarRanurasHistorial();
     } else if (sNum === 8) {
       renderizarHabilidadesInteractivas();
+    } else if (sNum === 9) {
+      sincronizarDOMCombateYEquipo();
     } else if (sNum === 10) {
       renderizarHojaRS1();
     }
@@ -2616,6 +2619,29 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function sincronizarDOMCombateYEquipo() {
+    const elPeso = document.getElementById('input-peso-cargado');
+    if (elPeso) elPeso.value = (state.combate && state.combate.peso_equipo !== undefined && state.combate.peso_equipo !== null) ? state.combate.peso_equipo : 0;
+
+    const elArm = document.getElementById('eq-armadura-select');
+    if (elArm) elArm.value = (state.equipo_protector && state.equipo_protector.armadura) || "Sin armadura";
+
+    const elEsc = document.getElementById('eq-escudo-check');
+    if (elEsc) elEsc.checked = !!(state.equipo_protector && state.equipo_protector.escudo);
+
+    const elYel = document.getElementById('eq-yelmo-check');
+    if (elYel) elYel.checked = !!(state.equipo_protector && state.equipo_protector.yelmo);
+
+    const elBrz = document.getElementById('eq-brazales-check');
+    if (elBrz) elBrz.checked = !!(state.equipo_protector && state.equipo_protector.brazales);
+
+    const elGre = document.getElementById('eq-grebas-check');
+    if (elGre) elGre.checked = !!(state.equipo_protector && state.equipo_protector.grebas);
+
+    const elInv = document.getElementById('eq-inventario-text');
+    if (elInv) elInv.value = state.equipo_texto || "";
+  }
+
   function initPaso9Combate() {
     document.getElementById('btn-roll-pv-dice').addEventListener('click', () => {
       sincronizarTiradasPV(true);
@@ -2863,8 +2889,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elFinalPP) elFinalPP.textContent = ppTotal;
 
     // 4. Carga y Penalizaciones (BT-5)
-    const pesoPJ = parseFloat(state.datos_generales.peso) || 100;
-    const pesoEq = state.combate.peso_equipo || 35.7;
+    const pesoPJ = parseFloat(state.datos_generales.peso) || 75;
+    const pesoEq = (state.combate && state.combate.peso_equipo !== undefined && state.combate.peso_equipo !== null) ? state.combate.peso_equipo : 0;
     const penBT5 = REGLAS_MERP.obtenerPenalizacionCarga(pesoPJ, pesoEq);
     state.combate.penalizacion_peso = penBT5;
 
@@ -2877,7 +2903,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const cPen = document.getElementById('carga-disp-penal');
     const cTot = document.getElementById('carga-disp-tot');
     if (cFue) cFue.textContent = `${fueBono >= 0 ? '+' : ''}${fueBono}`;
-    if (cPen) cPen.textContent = `-${penBT5}`;
+    if (cPen) cPen.textContent = penBT5 > 0 ? `-${penBT5}` : "0";
     if (cTot) cTot.textContent = penCargaFinal;
 
     // 5. Bonificación Defensiva (BD)
@@ -3224,19 +3250,22 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // 7. Equipo y Carga
-    document.getElementById('rs1-meta-armadura').textContent = state.equipo_protector.armadura;
-    document.getElementById('rs1-meta-escudo').textContent = state.equipo_protector.escudo ? "Sí (+25 BD)" : "No";
-    document.getElementById('rs1-meta-yelmo').textContent = state.equipo_protector.yelmo ? "Sí (-5 perc)" : "No";
-    document.getElementById('rs1-meta-peso').textContent = `${state.combate.peso_equipo} kg`;
+    document.getElementById('rs1-meta-armadura').textContent = (state.equipo_protector && state.equipo_protector.armadura) || "Sin armadura";
+    document.getElementById('rs1-meta-escudo').textContent = (state.equipo_protector && state.equipo_protector.escudo) ? "Sí (+25 BD)" : "No";
+    document.getElementById('rs1-meta-yelmo').textContent = (state.equipo_protector && state.equipo_protector.yelmo) ? "Sí (-5 perc)" : "No";
+    document.getElementById('rs1-meta-peso').textContent = `${(state.combate && state.combate.peso_equipo !== undefined && state.combate.peso_equipo !== null) ? state.combate.peso_equipo : 0} kg`;
 
-    const lines = state.equipo_texto.split('\n').filter(l => l.trim()).slice(0, 7);
+    const lines = (state.equipo_texto || "").split('\n').filter(l => l.trim()).slice(0, 7);
     document.getElementById('rs1-equipment-lines').innerHTML = lines.map(l => `<div>• ${l}</div>`).join('');
 
     // 8. Dinero e Historial
     const moTot = (state.monedas.mo || 0) + (state.dinero_mo_extra || 0);
     document.getElementById('rs1-val-mo').textContent = moTot;
-    document.getElementById('rs1-val-mp').textContent = state.monedas.mp || 15;
-    document.getElementById('rs1-val-gemas').textContent = state.monedas.gemas || 2;
+    if (document.getElementById('rs1-val-mc')) document.getElementById('rs1-val-mc').textContent = state.monedas.mc ?? 0;
+    if (document.getElementById('rs1-val-mb')) document.getElementById('rs1-val-mb').textContent = state.monedas.mb ?? 0;
+    if (document.getElementById('rs1-val-mm')) document.getElementById('rs1-val-mm').textContent = state.monedas.mm ?? 0;
+    document.getElementById('rs1-val-mp').textContent = state.monedas.mp ?? 0;
+    document.getElementById('rs1-val-gemas').textContent = state.monedas.gemas ?? 0;
 
     const histCont = document.getElementById('rs1-history-summary-box');
     const histSummary = [];
@@ -3306,9 +3335,25 @@ document.addEventListener('DOMContentLoaded', () => {
     state.historial_bonos_habilidades = {};
     state.historial_resistencia_dolor = false;
     state.listas_sortilegios = [];
-    state.combate.tiradas_pv = [];
-    sincronizarTiradasPV(true);
+    state.combate = {
+      puntos_vida: 0,
+      tiradas_pv: [],
+      puntos_poder: 0,
+      peso_equipo: 0,
+      penalizacion_peso: 0,
+      penalizacion_carga: 0
+    };
+    state.equipo_protector = {
+      armadura: "Sin armadura",
+      escudo: false,
+      yelmo: false,
+      brazales: false,
+      grebas: false
+    };
+    state.monedas = { mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 };
     state.equipo_texto = "";
+    state.bonos_objeto = {};
+    sincronizarTiradasPV(true);
 
     // Actualizar inputs del DOM
     document.getElementById('pj-nombre').value = "";
@@ -3340,6 +3385,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     aplicarRaza("Campesinos", false);
     aplicarProfesion("Guerrero");
+    sincronizarDOMCombateYEquipo();
     renderizarTablaIdiomas();
     renderizarInputsCaracteristicas();
     renderizarHabilidadesInteractivas();
@@ -3403,6 +3449,8 @@ ${nomVar} = {
         "penalizacion_carga": ${s.combate.penalizacion_carga},
         "equipo_protector": ${JSON.stringify(s.equipo_protector)}
     },
+    "bonos_objeto": ${JSON.stringify(s.bonos_objeto || {})},
+    "monedas": ${JSON.stringify(s.monedas || { mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 })},
     "idiomas": ${JSON.stringify(s.idiomas)},
     "listas_sortilegios": ${JSON.stringify(s.listas_sortilegios)},
     "grados_habilidad": ${JSON.stringify(gradosTot, null, 8)},
@@ -3525,17 +3573,40 @@ ${nomVar} = {
           });
         }
 
+        if (pj.monedas && typeof pj.monedas === 'object') {
+          Object.assign(state.monedas, pj.monedas);
+        } else if (nombreArch.includes('varak')) {
+          state.monedas = { mc: 0, mb: 0, mp: 15, mo: 0, mm: 0, gemas: 2 };
+        } else {
+          state.monedas = { mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 };
+        }
+
+        if (pj.bonos_objeto && typeof pj.bonos_objeto === 'object') {
+          state.bonos_objeto = Object.assign({}, pj.bonos_objeto);
+        } else {
+          state.bonos_objeto = {};
+        }
+
         if (pj.equipo_texto) state.equipo_texto = pj.equipo_texto;
         else if (Array.isArray(pj.equipo)) state.equipo_texto = pj.equipo.join('\n');
+        else state.equipo_texto = "";
 
         if (pj.combate) {
           if (pj.combate.dominio) state.dominio_magia = pj.combate.dominio;
           if (pj.combate.puntos_vida) state.combate.puntos_vida = pj.combate.puntos_vida;
           if (Array.isArray(pj.combate.tiradas_pv)) state.combate.tiradas_pv = pj.combate.tiradas_pv;
-          if (pj.combate.puntos_poder) state.combate.puntos_poder = pj.combate.puntos_poder;
-          if (pj.combate.peso_equipo) state.combate.peso_equipo = pj.combate.peso_equipo;
-          if (pj.combate.equipo_protector) Object.assign(state.equipo_protector, pj.combate.equipo_protector);
+          if (pj.combate.puntos_poder !== undefined) state.combate.puntos_poder = pj.combate.puntos_poder;
+          if (pj.combate.peso_equipo !== undefined) state.combate.peso_equipo = parseFloat(pj.combate.peso_equipo) || 0;
+          if (pj.combate.equipo_protector) {
+            const ep = pj.combate.equipo_protector;
+            state.equipo_protector.armadura = ep.armadura || "Sin armadura";
+            state.equipo_protector.escudo = typeof ep.escudo === 'boolean' ? ep.escudo : Boolean(ep.escudo && ep.escudo !== "No" && ep.escudo !== "");
+            state.equipo_protector.yelmo = typeof ep.yelmo === 'boolean' ? ep.yelmo : Boolean(ep.yelmo && ep.yelmo !== "No" && ep.yelmo !== "");
+            state.equipo_protector.brazales = typeof ep.brazales === 'boolean' ? ep.brazales : Boolean(ep.brazales && ep.brazales !== "No" && ep.brazales !== "");
+            state.equipo_protector.grebas = typeof ep.grebas === 'boolean' ? ep.grebas : Boolean(ep.grebas && ep.grebas !== "No" && ep.grebas !== "");
+          }
         }
+        sincronizarDOMCombateYEquipo();
 
         // Actualizar inputs del DOM
         document.getElementById('pj-nombre').value = state.datos_generales.nombre || "";
