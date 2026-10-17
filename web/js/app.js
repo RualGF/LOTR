@@ -2777,10 +2777,10 @@ document.addEventListener('DOMContentLoaded', () => {
           <tr>
             <th>Habilidad Secundaria</th>
             <th style="width: 85px; text-align: center;" title="Bono total de la característica asociada (Normal + Raza + Historial)">Bono Carac.</th>
+            <th style="width: 110px; text-align: center;" title="Grados totales de la habilidad (el historial establece el mínimo inicial no reducible; se incrementan asignando puntos de desarrollo)">Grados</th>
             <th style="width: 65px; text-align: center;" title="Grados otorgados por Opciones de Historial (Paso 9)">Historial</th>
-            <th style="width: 110px; text-align: center;" title="Grados desarrollados por nivel usando Puntos de Desarrollo">Desarrollo</th>
             <th style="width: 85px; text-align: center;" title="Total de grados acumulados (Historial + Desarrollo)">Total Grados</th>
-            <th style="width: 75px; text-align: center;" title="Bono por grados según tabla BT-4 (+5 por grado hasta 10, luego +2)">Bono Grado</th>
+            <th style="width: 75px; text-align: center;" title="Bono por grados según tabla BT-4 (+5 por grado hasta 10, luego +2 por grado)">Bono Grado</th>
             <th style="width: 75px; text-align: center;" title="Bonificación especial (p. ej. +15 por Capacidad Especial 51-55 de Historial) y objetos">Especial</th>
             <th style="width: 80px; text-align: center;" title="Bono final total = Bono Carac. + Bono Grado + Especial">Bono Total</th>
             <th style="width: 45px; text-align: center;">Acción</th>
@@ -2831,6 +2831,15 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const canRemove = s.agregada_manualmente && gHist === 0 && gDes === 0 && (s.bono_esp || 0) === 0;
 
+      const gradosCellHtml = `
+        <div style="display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
+          <button class="btn-point btn-sec-minus" data-id="${s.id}" ${gDes <= 0 ? `disabled title="Mínimo de historial: ${gHist} (no se puede bajar)"` : ''}>-</button>
+          <strong style="min-width: 22px; text-align: center;">${gTot}</strong>
+          <button class="btn-point btn-sec-plus" data-id="${s.id}">+</button>
+        </div>
+        ${gHist > 0 ? `<small style="display: block; font-size: 10px; color: #785834; margin-top: 2px;">(mín. ${gHist})</small>` : ''}
+      `;
+
       tableHtml += `
         <tr>
           <td>
@@ -2838,16 +2847,10 @@ document.addEventListener('DOMContentLoaded', () => {
             <small style="display: block; font-size: 11px; color: #6b7280;">${s.desc || ''}</small>
           </td>
           <td style="text-align: center;">${caracCellHtml}</td>
+          <td style="text-align: center;">${gradosCellHtml}</td>
           <td style="text-align: center;">${gHist > 0 ? `+${gHist}` : '0'}</td>
-          <td style="text-align: center;">
-            <div style="display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
-              <button class="btn-point btn-sec-minus" data-id="${s.id}" ${gDes <= 0 ? 'disabled' : ''}>-</button>
-              <strong style="min-width: 20px; text-align: center;">${gDes}</strong>
-              <button class="btn-point btn-sec-plus" data-id="${s.id}">+</button>
-            </div>
-          </td>
           <td style="text-align: center;"><strong>${gTot}</strong></td>
-          <td style="text-align: center;">${bonoGrado >= 0 ? '+' : ''}${bonoGrado}</td>
+          <td style="text-align: center;" title="Tabla BT-4: +5 por grado hasta 10 (+50), luego +2 por grado">${bonoGrado >= 0 ? '+' : ''}${bonoGrado}</td>
           <td style="text-align: center;">
             ${espTotal !== 0 ? `<span style="color: #15803d; font-weight: 600;">+${espTotal}</span>` : '<span style="color: #9ca3af;">—</span>'}
           </td>
