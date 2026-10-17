@@ -78,7 +78,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Paso 8 & 12: Puntos de desarrollo por profesión (CGT-4)
     puntos_desarrollo_profesion: { mm: 2, armas: 3, generales: 4, subterfugio: 2, magicas: 0, df: 2, idiomas: 1, sortilegios: 1 },
-    puntos_desarrollo_gastados: { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, comodin_idioma: 0, percepcion_origen: {} },
+    puntos_desarrollo_gastados: { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, idiomas_profesion_en_percepcion: 0, comodin_idioma: 0, percepcion_stack: [], percepcion_origen: {} },
     grados_desarrollo: {},
 
     // Paso 9: Opciones de historial (CGT-2)
@@ -86,6 +86,8 @@ document.addEventListener('DOMContentLoaded', () => {
     historial_grados_primaria: {},
     habilidades_secundarias: [],
     historial_bonos_carac: { fuerza: 0, agilidad: 0, constitucion: 0, inteligencia: 0, intuicion: 0, presencia: 0 },
+    historial_bonos_habilidades: {},
+    historial_resistencia_dolor: false,
     historial_puntos_idiomas: 0,
     historial_capacidades_texto: "",
     historial_objetos_texto: "",
@@ -105,7 +107,7 @@ document.addEventListener('DOMContentLoaded', () => {
     // Combate y Vida
     combate: {
       puntos_vida: 20,
-      tiradas_pv: [5],
+      tiradas_pv: [],
       puntos_poder: 0,
       peso_equipo: 0,
       penalizacion_peso: 0,
@@ -1590,10 +1592,12 @@ document.addEventListener('DOMContentLoaded', () => {
           <button class="btn btn-sm btn-secondary btn-roll-cap" data-slot="${idx}">🎲 Tirar 1d100</button>
         </div>
         <p class="small-text" id="desc-cap-${idx}" style="color: var(--c-crimson); font-weight: 600;"></p>
+        <div id="extra-ctrl-cap-${idx}"></div>
       `;
 
       const sel = body.querySelector('.sel-cap-esp');
       const desc = body.querySelector(`#desc-cap-${idx}`);
+      const extraDiv = body.querySelector(`#extra-ctrl-cap-${idx}`);
 
       function actualizarDesc() {
         if (!sel || !desc) return;
@@ -1603,6 +1607,36 @@ document.addEventListener('DOMContentLoaded', () => {
           desc.textContent = item.capacidad;
           slot.rango = item.rango;
           slot.detalle = item.capacidad;
+
+          if (extraDiv) {
+            extraDiv.innerHTML = '';
+            if (slot.rango === '01-50') {
+              const primarias = obtenerHabilidadesPrimariasDesarrollables();
+              if (!slot.hab_primaria_esp) slot.hab_primaria_esp = 'desarrollo_fisico';
+              extraDiv.innerHTML = `
+                <div class="form-row" style="margin-top: 6px;">
+                  <label class="small-text">Habilidad primaria que recibe la bonificación especial (+5):</label>
+                  <select class="sel-cap-hab-esp" data-slot="${idx}">
+                    ${primarias.map(h => `<option value="${h.id}" ${slot.hab_primaria_esp === h.id ? 'selected' : ''}>${h.nombre}</option>`).join('')}
+                  </select>
+                </div>
+              `;
+              const selHabEsp = extraDiv.querySelector('.sel-cap-hab-esp');
+              if (selHabEsp) {
+                selHabEsp.addEventListener('change', e => {
+                  slot.hab_primaria_esp = e.target.value;
+                  recalcularHistorialEfectos();
+                  recalcularTodo();
+                });
+              }
+            } else if (slot.rango === '96-00') {
+              extraDiv.innerHTML = `
+                <div style="margin-top: 6px; padding: 6px 10px; background: #dcfce7; border: 1px solid #86efac; border-radius: 4px; color: #166534; font-size: 12px; font-weight: 600;">
+                  🛡️ <strong>Resistencia al dolor activa:</strong> Otorga <strong>+3 puntos de vida</strong> a cada tirada de D10 de Desarrollo Físico.
+                </div>
+              `;
+            }
+          }
         }
       }
 
@@ -1718,6 +1752,8 @@ document.addEventListener('DOMContentLoaded', () => {
     state.habilidades_secundarias = [];
     state.historial_puntos_idiomas = 0;
     state.dinero_mo_extra = 0;
+    state.historial_bonos_habilidades = {};
+    state.historial_resistencia_dolor = false;
     state.historial_bonos_carac = {
       fuerza: 0,
       agilidad: 0,
@@ -1767,9 +1803,32 @@ document.addEventListener('DOMContentLoaded', () => {
         state.historial_puntos_idiomas += 5;
       } else if (slot.tipo === 'opcion_monetaria') {
         state.dinero_mo_extra += (slot.mo || 10);
+      } else if (slot.tipo === 'capacidades_especiales') {
+        if (slot.rango === '96-00' || (slot.detalle && slot.detalle.includes('Resistencia al dolor'))) {
+          state.historial_resistencia_dolor = true;
+        }
+        if (slot.rango === '01-50') {
+          const hId = slot.hab_primaria_esp || 'desarrollo_fisico';
+          state.historial_bonos_habilidades[hId] = (state.historial_bonos_habilidades[hId] || 0) + 5;
+        }
+        if (slot.rango === '81-85') {
+          state.historial_bonos_habilidades['percepcion'] = (state.historial_bonos_habilidades['percepcion'] || 0) + 10;
+          state.historial_bonos_habilidades['rastrear'] = (state.historial_bonos_habilidades['rastrear'] || 0) + 10;
+        }
+        if (slot.rango === '86-90') {
+          state.historial_bonos_habilidades['bonificacion_defensiva'] = (state.historial_bonos_habilidades['bonificacion_defensiva'] || 0) + 5;
+          state.historial_bonos_habilidades['bo_todas'] = (state.historial_bonos_habilidades['bo_todas'] || 0) + 5;
+        }
+        if (slot.rango === '91-95') {
+          state.historial_bonos_habilidades['liderazgo_influencia'] = (state.historial_bonos_habilidades['liderazgo_influencia'] || 0) + 10;
+        }
+        if (slot.rango === '76-80') {
+          state.historial_bonos_habilidades['mm_todas'] = (state.historial_bonos_habilidades['mm_todas'] || 0) + 10;
+        }
       }
     });
 
+    sincronizarTiradasPV(false);
     renderizarWizardSecundarias();
     actualizarIndicadoresIdiomas();
   }
@@ -1877,7 +1936,8 @@ document.addEventListener('DOMContentLoaded', () => {
     tot += state.historial_puntos_idiomas || 0;
     if (state.usar_idioma_profesion) {
       const profId = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
-      tot += profId;
+      const gastadosEnPerc = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion) || 0;
+      tot += Math.max(0, profId - gastadosEnPerc);
     }
     return tot;
   }
@@ -1903,9 +1963,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const elProf = document.getElementById('id-pts-prof');
     const elDisp = document.getElementById('id-pts-disponibles');
 
+    const profId = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
+    const gastadosEnPerc = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion) || 0;
+    const profLibres = Math.max(0, profId - gastadosEnPerc);
+
     if (elAdol) elAdol.textContent = state.grados_idiomas_adolescencia || 0;
     if (elHist) elHist.textContent = state.historial_puntos_idiomas || 0;
-    if (elProf) elProf.textContent = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
+    if (elProf) elProf.textContent = gastadosEnPerc > 0 ? `${profLibres} (${gastadosEnPerc} en Perc.)` : profId;
     if (elDisp) elDisp.textContent = restantes;
   }
 
@@ -2224,10 +2288,15 @@ document.addEventListener('DOMContentLoaded', () => {
       const ptsGastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[catKey]) || 0;
       const ptsRestantes = ptsMax - ptsGastados;
 
+      let headerPointsHtml = `<span class="pd-points-left">Puntos libres: <strong>${ptsRestantes}</strong> / ${ptsMax}</span>`;
+      if (catKey === "df") {
+        headerPointsHtml = `<span class="pd-points-left" title="Puntos exclusivos para Desarrollo Físico">Puntos libres de Desarrollo Físico: <strong>${ptsRestantes}</strong> / ${ptsMax}</span>`;
+      }
+
       card.innerHTML = `
         <div class="pd-category-header">
           <span>${cat.categoria}</span>
-          <span class="pd-points-left">Puntos libres: <strong>${ptsRestantes}</strong> / ${ptsMax}</span>
+          ${headerPointsHtml}
         </div>
         <table class="manual-table">
           <thead>
@@ -2294,17 +2363,25 @@ document.addEventListener('DOMContentLoaded', () => {
           totalGradosHtml = `<strong id="disp-gtot-${item.id}" ${alcanzaMax ? 'style="color: #b91c1c;"' : ''}>${gTot} / ${maxRango}</strong>`;
         }
 
+        const btnCat = item.id === 'percepcion' ? 'percepcion' : (item.id === 'desarrollo_fisico' ? 'df' : catKey);
         const gradosCellHtml = item.admiteGrados ? `
           <div style="display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
-            <button class="btn-point btn-des-minus" data-id="${item.id}" data-cat="${catKey}" ${gDes <= 0 ? `disabled title="Mínimo de adolescencia: ${gAdol} (no se puede bajar)"` : ''}>-</button>
+            <button class="btn-point btn-des-minus" data-id="${item.id}" data-cat="${btnCat}" ${gDes <= 0 ? `disabled title="Mínimo de adolescencia: ${gAdol} (no se puede bajar)"` : ''}>-</button>
             <strong id="disp-grados-${item.id}" style="min-width: 22px; text-align: center;">${gradosHabilidad}</strong>
-            <button class="btn-point btn-des-plus" data-id="${item.id}" data-cat="${catKey}" ${alcanzaMax ? `disabled title="Límite máximo de ${maxRango} rangos alcanzado"` : ''}>+</button>
+            <button class="btn-point btn-des-plus" data-id="${item.id}" data-cat="${btnCat}" ${alcanzaMax ? `disabled title="Límite máximo de ${maxRango} rangos alcanzado"` : ''}>+</button>
           </div>
           ${gAdol > 0 ? `<small style="display: block; font-size: 10px; color: #785834; margin-top: 2px;">(mín. ${gAdol})</small>` : ''}
         ` : '<span class="small-text" style="color: #9ca3af;">xx</span>';
 
+        let itemTitleHtml = `<strong>${item.nombre}</strong>${maxRango !== undefined ? ` <small style="color: #6b7280; font-weight: normal;">(máx ${maxRango})</small>` : ''}`;
+        if (item.id === "percepcion") {
+          itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #6b7280;">(Se financia con Idiomas de prof. o categorías primarias; no DF)</small>`;
+        } else if (item.id === "desarrollo_fisico") {
+          itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #15803d;">(Exclusivo puntos DF: 1 grado = 1d10 PV)</small>`;
+        }
+
         tr.innerHTML = `
-          <td><strong>${item.nombre}</strong>${maxRango !== undefined ? ` <small style="color: #6b7280; font-weight: normal;">(máx ${maxRango})</small>` : ''}</td>
+          <td>${itemTitleHtml}</td>
           <td style="text-align: center;">${caracCellHtml}</td>
           <td style="text-align: center;">${gradosCellHtml}</td>
           <td style="text-align: center;">${gHist > 0 ? `+${gHist}` : '0'}</td>
@@ -2354,39 +2431,54 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       if (habId === "percepcion") {
-        // Regla especial de CGT-4: Percepción puede gastar de cualquier categoría
-        const catsDisponibles = ["mm", "armas", "generales", "subterfugio", "magicas", "df"];
-        const catConPuntos = catsDisponibles.find(c => {
-          const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[c]) || 0;
-          const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[c]) || 0;
-          return max - gastados > 0;
-        });
+        if (!state.puntos_desarrollo_gastados.percepcion_stack) {
+          state.puntos_desarrollo_gastados.percepcion_stack = [];
+        }
 
-        if (catConPuntos) {
-          state.puntos_desarrollo_gastados[catConPuntos] = (state.puntos_desarrollo_gastados[catConPuntos] || 0) + 1;
-          state.puntos_desarrollo_gastados.percepcion_origen[habId] = catConPuntos;
-          state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
-        } else if (!state.usar_idioma_profesion && (state.puntos_desarrollo_gastados.comodin_idioma || 0) < 1) {
-          // Usar el punto comodín guardado de profesión
-          state.puntos_desarrollo_gastados.comodin_idioma = 1;
-          state.puntos_desarrollo_gastados.percepcion_origen[habId] = "comodin_idioma";
+        // Regla CGT-4: Percepción NO puede gastar de Desarrollo Físico.
+        // Puede gastar puntos de Idiomas otorgados por la profesión (la opción habitual)
+        // o puntos de categorías primarias (generales, subterfugio, mm, armas, magicas).
+        const profId = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
+        const idEnPercepcion = state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion || 0;
+        const adolYHist = (state.grados_idiomas_adolescencia || 0) + (state.historial_puntos_idiomas || 0);
+        const gastadosEnIdiomasTab = calcularPuntosIdiomasGastados();
+        const excesoEnIdiomas = Math.max(0, gastadosEnIdiomasTab - adolYHist);
+        const profIdDisponibles = Math.max(0, profId - idEnPercepcion - excesoEnIdiomas);
+
+        if (profIdDisponibles > 0) {
+          state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion = idEnPercepcion + 1;
+          state.puntos_desarrollo_gastados.percepcion_stack.push("idioma_prof");
           state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
         } else {
-          alert("No quedan puntos de desarrollo disponibles en ninguna categoría para Percepción.");
-          return;
+          // Si no quedan idiomas de profesión disponibles, gastar de categorías primarias (EXCEPTO "df")
+          const catsDisponibles = ["generales", "subterfugio", "mm", "armas", "magicas"];
+          const catConPuntos = catsDisponibles.find(c => {
+            const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[c]) || 0;
+            const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[c]) || 0;
+            return max - gastados > 0;
+          });
+
+          if (catConPuntos) {
+            state.puntos_desarrollo_gastados[catConPuntos] = (state.puntos_desarrollo_gastados[catConPuntos] || 0) + 1;
+            state.puntos_desarrollo_gastados.percepcion_stack.push(catConPuntos);
+            state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
+          } else {
+            alert("No quedan puntos de desarrollo disponibles para Percepción. No hay puntos libres en Idiomas de profesión ni en Generales, Subterfugio, MM, Armas o Mágicas.\n\n(Recuerda que los puntos de Desarrollo Físico solo se pueden usar exclusivamente para Desarrollo Físico).");
+            return;
+          }
         }
       } else {
-        const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[catKey]) || 0;
-        const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[catKey]) || 0;
+        const catDestino = habId === "desarrollo_fisico" ? "df" : catKey;
+        const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[catDestino]) || 0;
+        const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[catDestino]) || 0;
         if (gastados < max) {
-          state.puntos_desarrollo_gastados[catKey] = gastados + 1;
+          state.puntos_desarrollo_gastados[catDestino] = gastados + 1;
           state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
-        } else if (!state.usar_idioma_profesion && (state.puntos_desarrollo_gastados.comodin_idioma || 0) < 1) {
-          // Usar punto libre comodín guardado de idioma de profesión
+        } else if (catDestino !== "df" && !state.usar_idioma_profesion && (state.puntos_desarrollo_gastados.comodin_idioma || 0) < 1) {
           state.puntos_desarrollo_gastados.comodin_idioma = 1;
           state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
         } else {
-          alert(`No quedan puntos de desarrollo libres en la categoría ${catKey.toUpperCase()}.`);
+          alert(`No quedan puntos de desarrollo libres en la categoría ${catDestino.toUpperCase()}.${catDestino === 'df' ? ' Los puntos de Desarrollo Físico son exclusivos y limitados por profesión.' : ''}`);
           return;
         }
       }
@@ -2395,20 +2487,29 @@ document.addEventListener('DOMContentLoaded', () => {
       if (actual <= 0) return;
 
       if (habId === "percepcion") {
-        const origen = state.puntos_desarrollo_gastados.percepcion_origen[habId] || "generales";
-        if (origen === "comodin_idioma") {
-          state.puntos_desarrollo_gastados.comodin_idioma = 0;
-        } else {
+        if (!state.puntos_desarrollo_gastados.percepcion_stack) {
+          state.puntos_desarrollo_gastados.percepcion_stack = [];
+        }
+        const origen = state.puntos_desarrollo_gastados.percepcion_stack.pop();
+        if (origen === "idioma_prof") {
+          state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion = Math.max(0, (state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion || 0) - 1);
+        } else if (origen) {
           state.puntos_desarrollo_gastados[origen] = Math.max(0, (state.puntos_desarrollo_gastados[origen] || 0) - 1);
+        } else {
+          const cats = ["generales", "subterfugio", "mm", "armas", "magicas"];
+          const c = cats.find(k => (state.puntos_desarrollo_gastados[k] || 0) > 0);
+          if (c) state.puntos_desarrollo_gastados[c]--;
         }
         state.grados_desarrollo[habId] = actual - 1;
       } else {
-        state.puntos_desarrollo_gastados[catKey] = Math.max(0, (state.puntos_desarrollo_gastados[catKey] || 0) - 1);
+        const catDestino = habId === "desarrollo_fisico" ? "df" : catKey;
+        state.puntos_desarrollo_gastados[catDestino] = Math.max(0, (state.puntos_desarrollo_gastados[catDestino] || 0) - 1);
         state.grados_desarrollo[habId] = actual - 1;
       }
     }
 
     renderizarHabilidadesInteractivas();
+    actualizarIndicadoresIdiomas();
     recalcularTodo();
   }
 
@@ -2444,6 +2545,16 @@ document.addEventListener('DOMContentLoaded', () => {
       chip.innerHTML = `<span>${c.label}:</span> <strong>${max - gastados} libres</strong> <small>(${gastados}/${max})</small>`;
       cont.appendChild(chip);
     });
+
+    const profIdiomas = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
+    if (profIdiomas > 0) {
+      const idEnPerc = state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion || 0;
+      const chipId = document.createElement('div');
+      chipId.className = `pd-chip ${idEnPerc >= profIdiomas ? 'completed' : ''}`;
+      chipId.style.borderColor = '#0284c7';
+      chipId.innerHTML = `<span>Idiomas Profesión:</span> <strong>${profIdiomas - idEnPerc} libres</strong> <small>(${idEnPerc}/${profIdiomas} en Percepción)</small>`;
+      cont.appendChild(chipId);
+    }
 
     if (!state.usar_idioma_profesion) {
       const gastadoComodin = state.puntos_desarrollo_gastados.comodin_idioma || 0;
@@ -2481,14 +2592,33 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   // COMBATE, VIDA Y EQUIPO (BT-5)
   // =========================================================================
+  function sincronizarTiradasPV(forzar = false) {
+    const gDF = (state.grados_adolescencia.desarrollo_fisico || 0) + 
+                (state.grados_desarrollo.desarrollo_fisico || 0) + 
+                (state.historial_grados_primaria.desarrollo_fisico || 0);
+    
+    if (!Array.isArray(state.combate.tiradas_pv)) {
+      state.combate.tiradas_pv = [];
+    }
+
+    if (forzar) {
+      state.combate.tiradas_pv = [];
+      for (let i = 0; i < gDF; i++) {
+        state.combate.tiradas_pv.push(Math.floor(Math.random() * 10) + 1);
+      }
+    } else {
+      while (state.combate.tiradas_pv.length < gDF) {
+        state.combate.tiradas_pv.push(Math.floor(Math.random() * 10) + 1);
+      }
+      while (state.combate.tiradas_pv.length > gDF) {
+        state.combate.tiradas_pv.pop();
+      }
+    }
+  }
+
   function initPaso9Combate() {
     document.getElementById('btn-roll-pv-dice').addEventListener('click', () => {
-      const gDF = (state.grados_adolescencia.desarrollo_fisico || 0) + (state.grados_desarrollo.desarrollo_fisico || 0) + (state.historial_grados_primaria.desarrollo_fisico || 0);
-      const tiradas = [];
-      for (let i = 0; i < Math.max(1, gDF); i++) {
-        tiradas.push(Math.floor(Math.random() * 10) + 1);
-      }
-      state.combate.tiradas_pv = tiradas;
+      sincronizarTiradasPV(true);
       recalcularTodo();
     });
 
@@ -2675,27 +2805,46 @@ document.addEventListener('DOMContentLoaded', () => {
     if (apTotDisp) apTotDisp.textContent = apTot;
 
     // 2. Puntos de Vida
+    sincronizarTiradasPV(false);
     const gDF = (state.grados_adolescencia.desarrollo_fisico || 0) + (state.grados_desarrollo.desarrollo_fisico || 0) + (state.historial_grados_primaria.desarrollo_fisico || 0);
     const dfCount = document.getElementById('df-grados-count');
-    if (dfCount) dfCount.textContent = gDF;
+    if (dfCount) dfCount.textContent = `${gDF} (${gDF}d10)`;
 
     const sumaDados = (state.combate.tiradas_pv || []).reduce((a, b) => a + b, 0);
+    const bonoResistencia = state.historial_resistencia_dolor ? (3 * (state.combate.tiradas_pv || []).length) : 0;
+    const bonoDFExtra = (state.historial_bonos_habilidades && state.historial_bonos_habilidades.desarrollo_fisico) || 0;
     const bonoCON = state.caracteristicas.constitucion.bono_total;
     const baseVida = 5;
-    const pvTotal = sumaDados + bonoCON + baseVida;
+    const pvTotal = sumaDados + bonoResistencia + bonoDFExtra + bonoCON + baseVida;
     state.combate.puntos_vida = pvTotal;
 
     const elDadosSuma = document.getElementById('pv-dados-suma');
+    const elResistSpan = document.getElementById('pv-resistencia-span');
+    const elResistDisp = document.getElementById('pv-resistencia-disp');
+    const elDfExtraSpan = document.getElementById('pv-dfextra-span');
+    const elDfExtraDisp = document.getElementById('pv-dfextra-disp');
     const elBonoCON = document.getElementById('pv-bono-con-disp');
     const elFinalPV = document.getElementById('pv-final-total');
 
     if (elDadosSuma) elDadosSuma.textContent = sumaDados;
+    if (elResistSpan) {
+      elResistSpan.style.display = bonoResistencia > 0 ? 'inline' : 'none';
+      if (elResistDisp) elResistDisp.textContent = `+${bonoResistencia}`;
+    }
+    if (elDfExtraSpan) {
+      elDfExtraSpan.style.display = bonoDFExtra !== 0 ? 'inline' : 'none';
+      if (elDfExtraDisp) elDfExtraDisp.textContent = `${bonoDFExtra >= 0 ? '+' : ''}${bonoDFExtra}`;
+    }
     if (elBonoCON) elBonoCON.textContent = `${bonoCON >= 0 ? '+' : ''}${bonoCON}`;
     if (elFinalPV) elFinalPV.textContent = pvTotal;
 
     const pvDiceCont = document.getElementById('pv-dice-values');
     if (pvDiceCont) {
-      pvDiceCont.innerHTML = (state.combate.tiradas_pv || []).map(d => `<span class="pv-die">${d}</span>`).join('');
+      pvDiceCont.innerHTML = (state.combate.tiradas_pv || []).map((d, idx) => `
+        <span class="pv-die" title="Dado #${idx+1}: ${d}${state.historial_resistencia_dolor ? ' (+3 Resistencia al dolor)' : ''}">
+          ${d}${state.historial_resistencia_dolor ? '<small style="font-size:9px; color:#15803d; margin-left:1px;">+3</small>' : ''}
+        </span>
+      `).join('');
     }
 
     // 3. Puntos de Poder
@@ -2752,6 +2901,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function actualizarTotalesHabilidades() {
+    sincronizarTiradasPV(false);
+    const sumaDados = (state.combate.tiradas_pv || []).reduce((a, b) => a + b, 0);
+    const bonoResistencia = state.historial_resistencia_dolor ? (3 * (state.combate.tiradas_pv || []).length) : 0;
+    const bonoDFExtra = (state.historial_bonos_habilidades && state.historial_bonos_habilidades.desarrollo_fisico) || 0;
+    const bonoCON = state.caracteristicas.constitucion.bono_total || 0;
+    const baseVida = 5;
+    const pvTotal = sumaDados + bonoResistencia + bonoDFExtra + bonoCON + baseVida;
+
     (REGLAS_MERP.habilidadesRS1 || []).forEach(cat => {
       const catKey = mapearCategoriaKey(cat.categoria);
       const bProf = state.bonificaciones_profesion || {};
@@ -2763,9 +2920,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const gHist = state.historial_grados_primaria[item.id] || 0;
         const gTot = gAdol + gDes + gHist;
 
-        const bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, item.admiteGrados);
+        let bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, item.admiteGrados);
         const caracKey = item.carac;
-        const bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
+        let bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
 
         let esp1 = item.esp1Fijo !== null && item.esp1Fijo !== undefined ? item.esp1Fijo : 0;
         let esp2 = 0;
@@ -2775,13 +2932,25 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (state.bonos_objeto && state.bonos_objeto[item.id]) esp2 += state.bonos_objeto[item.id];
 
+        if (state.historial_bonos_habilidades) {
+          if (state.historial_bonos_habilidades[item.id]) esp2 += state.historial_bonos_habilidades[item.id];
+          if (catKey === "armas" && state.historial_bonos_habilidades['bo_todas']) esp2 += state.historial_bonos_habilidades['bo_todas'];
+          if (catKey === "mm" && state.historial_bonos_habilidades['mm_todas']) esp2 += state.historial_bonos_habilidades['mm_todas'];
+        }
+
         if (item.id === "percepcion" && state.equipo_protector.yelmo) esp2 -= 5;
         if (catKey === "armas" && state.equipo_protector.brazales) esp2 -= 5;
         if (catKey === "mm" && state.equipo_protector.grebas) esp2 -= 5;
 
         let total = bonoGrado + bonoCarac + esp1 + esp2;
         if (item.id === "bonificacion_defensiva") {
-          total = state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0);
+          total = state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0) + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
+        } else if (item.id === "desarrollo_fisico") {
+          bonoGrado = sumaDados + bonoResistencia;
+          esp1 = baseVida;
+          esp2 = bonoDFExtra;
+          bonoCarac = bonoCON;
+          total = pvTotal;
         }
 
         const maxRango = obtenerLimiteRango(item);
@@ -2805,7 +2974,13 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
 
-        if (dBG) dBG.textContent = item.admiteGrados ? `${bonoGrado >= 0 ? '+' : ''}${bonoGrado}` : 'xx';
+        if (dBG) {
+          if (item.id === "desarrollo_fisico") {
+            dBG.innerHTML = `<strong>${bonoGrado}</strong> <small style="color: #785834; font-size:11px;">(${gTot}d10${state.historial_resistencia_dolor ? '+3' : ''})</small>`;
+          } else {
+            dBG.textContent = item.admiteGrados ? `${bonoGrado >= 0 ? '+' : ''}${bonoGrado}` : 'xx';
+          }
+        }
 
         if (dPesp) {
           if (esp1 !== 0) {
@@ -2823,7 +2998,13 @@ document.addEventListener('DOMContentLoaded', () => {
           }
         }
 
-        if (dBTot) dBTot.textContent = `${total >= 0 ? '+' : ''}${total}`;
+        if (dBTot) {
+          if (item.id === "desarrollo_fisico") {
+            dBTot.innerHTML = `<strong class="calc-highlight" style="color: var(--c-burgundy);">${total} PV</strong>`;
+          } else {
+            dBTot.textContent = `${total >= 0 ? '+' : ''}${total}`;
+          }
+        }
 
         // Actualizar el valor del stepper integrado de grados (Adolescencia + Desarrollo)
         const dGrados = document.getElementById(`disp-grados-${item.id}`);
@@ -2972,6 +3153,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const skillsTbody = document.getElementById('rs1-skills-table-body');
     skillsTbody.innerHTML = '';
 
+    const sumaDados = (state.combate.tiradas_pv || []).reduce((a, b) => a + b, 0);
+    const bonoResistencia = state.historial_resistencia_dolor ? (3 * (state.combate.tiradas_pv || []).length) : 0;
+    const bonoDFExtra = (state.historial_bonos_habilidades && state.historial_bonos_habilidades.desarrollo_fisico) || 0;
+    const bonoCON = state.caracteristicas.constitucion.bono_total || 0;
+    const baseVida = 5;
+    const pvTotal = sumaDados + bonoResistencia + bonoDFExtra + bonoCON + baseVida;
+
     (REGLAS_MERP.habilidadesRS1 || []).forEach(cat => {
       const catRow = document.createElement('tr');
       catRow.className = 'rs1-category-row';
@@ -2988,9 +3176,9 @@ document.addEventListener('DOMContentLoaded', () => {
         const gHist = state.historial_grados_primaria[item.id] || 0;
         const gTot = gAdol + gDes + gHist;
 
-        const bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, item.admiteGrados);
+        let bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, item.admiteGrados);
         const caracKey = item.carac;
-        const bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
+        let bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
 
         let esp1 = item.esp1Fijo !== null ? item.esp1Fijo : 0;
         let esp2 = 0;
@@ -2999,24 +3187,37 @@ document.addEventListener('DOMContentLoaded', () => {
         else if (bProf[catKey]) esp2 += bProf[catKey] * nivel;
 
         if (state.bonos_objeto[item.id]) esp2 += state.bonos_objeto[item.id];
+
+        if (state.historial_bonos_habilidades) {
+          if (state.historial_bonos_habilidades[item.id]) esp2 += state.historial_bonos_habilidades[item.id];
+          if (catKey === "armas" && state.historial_bonos_habilidades['bo_todas']) esp2 += state.historial_bonos_habilidades['bo_todas'];
+          if (catKey === "mm" && state.historial_bonos_habilidades['mm_todas']) esp2 += state.historial_bonos_habilidades['mm_todas'];
+        }
+
         if (item.id === "percepcion" && state.equipo_protector.yelmo) esp2 -= 5;
         if (catKey === "armas" && state.equipo_protector.brazales) esp2 -= 5;
         if (catKey === "mm" && state.equipo_protector.grebas) esp2 -= 5;
 
         let total = bonoGrado + bonoCarac + esp1 + esp2;
         if (item.id === "bonificacion_defensiva") {
-          total = state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0);
+          total = state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0) + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
+        } else if (item.id === "desarrollo_fisico") {
+          bonoGrado = sumaDados + bonoResistencia;
+          esp1 = baseVida;
+          esp2 = bonoDFExtra;
+          bonoCarac = bonoCON;
+          total = pvTotal;
         }
 
         const tr = document.createElement('tr');
         tr.innerHTML = `
           <td class="col-hab">${item.nombre}</td>
           <td class="col-grados">${item.admiteGrados ? gTot : 'xx'}</td>
-          <td class="col-bono">${item.admiteGrados ? `${bonoGrado >= 0 ? '+' : ''}${bonoGrado}` : 'xx'}</td>
+          <td class="col-bono">${item.admiteGrados ? (item.id === "desarrollo_fisico" ? `${bonoGrado}` : `${bonoGrado >= 0 ? '+' : ''}${bonoGrado}`) : 'xx'}</td>
           <td class="col-bono">${item.abr ? `${bonoCarac >= 0 ? '+' : ''}${bonoCarac} ${item.abr}` : '—'}</td>
           <td class="col-esp">${esp1 !== 0 ? `${esp1 >= 0 ? '+' : ''}${esp1}` : '—'}</td>
           <td class="col-esp">${esp2 !== 0 ? `${esp2 >= 0 ? '+' : ''}${esp2}` : '—'}</td>
-          <td class="col-total"><strong>${total >= 0 ? '+' : ''}${total} ${item.sufijo || ''}</strong></td>
+          <td class="col-total"><strong>${total >= 0 ? '+' : ''}${total} ${item.id === "desarrollo_fisico" ? 'PV' : (item.sufijo || '')}</strong></td>
         `;
         skillsTbody.appendChild(tr);
       });
@@ -3101,9 +3302,12 @@ document.addEventListener('DOMContentLoaded', () => {
     state.historial_grados_primaria = {};
     state.habilidades_secundarias = [];
     state.elecciones_historial = [];
-    state.puntos_desarrollo_gastados = { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, comodin_idioma: 0, percepcion_origen: {} };
+    state.puntos_desarrollo_gastados = { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, idiomas_profesion_en_percepcion: 0, comodin_idioma: 0, percepcion_stack: [], percepcion_origen: {} };
+    state.historial_bonos_habilidades = {};
+    state.historial_resistencia_dolor = false;
     state.listas_sortilegios = [];
-    state.combate.tiradas_pv = [5];
+    state.combate.tiradas_pv = [];
+    sincronizarTiradasPV(true);
     state.equipo_texto = "";
 
     // Actualizar inputs del DOM
@@ -3193,6 +3397,7 @@ ${nomVar} = {
     "combate": {
         "dominio": "${s.dominio_magia}",
         "puntos_vida": ${s.combate.puntos_vida},
+        "tiradas_pv": ${JSON.stringify(s.combate.tiradas_pv || [])},
         "puntos_poder": ${s.combate.puntos_poder},
         "peso_equipo": ${s.combate.peso_equipo},
         "penalizacion_carga": ${s.combate.penalizacion_carga},
@@ -3326,6 +3531,7 @@ ${nomVar} = {
         if (pj.combate) {
           if (pj.combate.dominio) state.dominio_magia = pj.combate.dominio;
           if (pj.combate.puntos_vida) state.combate.puntos_vida = pj.combate.puntos_vida;
+          if (Array.isArray(pj.combate.tiradas_pv)) state.combate.tiradas_pv = pj.combate.tiradas_pv;
           if (pj.combate.puntos_poder) state.combate.puntos_poder = pj.combate.puntos_poder;
           if (pj.combate.peso_equipo) state.combate.peso_equipo = pj.combate.peso_equipo;
           if (pj.combate.equipo_protector) Object.assign(state.equipo_protector, pj.combate.equipo_protector);
