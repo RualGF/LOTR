@@ -1463,6 +1463,26 @@ document.addEventListener('DOMContentLoaded', () => {
     return 'Objeto mágico especial';
   }
 
+  const TITULOS_CORTOS_CAPACIDADES = {
+    '01-50': 'Bonificación +5 a Habilidad Primaria',
+    '51-55': 'Bonificación +15 a Habilidad Secundaria',
+    '56-60': 'Empatía con una especie animal',
+    '61-65': 'Infravisión (30 metros)',
+    '66-70': 'Resistencia (+10 a TR)',
+    '71-75': 'Eficacia con los sortilegios',
+    '76-80': 'Buenas aptitudes para MM (+10)',
+    '81-85': 'Muy observador (+10 Percepción/Rastrear)',
+    '86-90': 'Reflejos rápidos (+5 BD / +5 BO)',
+    '91-95': 'Carismático (+10 Liderazgo/Influencia)',
+    '96-00': 'Resistencia al dolor (+3 PV por D10)'
+  };
+
+  const TITULOS_CORTOS_OBJETOS = {
+    '01-60': 'Objeto mágico +10 (o sortilegio adicional)',
+    '61-89': 'Objeto con sortilegios diarios',
+    '90-00': 'Objeto mágico +15 (o 2 sortilegios adicionales)'
+  };
+
   function renderizarSubopcionHistorial(idx) {
     const slot = state.elecciones_historial[idx];
     const body = document.getElementById(`slot-body-${idx}`);
@@ -1667,7 +1687,10 @@ document.addEventListener('DOMContentLoaded', () => {
           <div style="flex: 1; min-width: 250px;">
             <label>Capacidad Especial (Tabla CGT-2):</label>
             <select class="sel-cap-esp" data-slot="${idx}">
-              ${tablaCap.map(c => `<option value="${c.rango}" ${slot.rango === c.rango ? 'selected' : ''}>${c.rango}: ${c.capacidad.substring(0, 60)}...</option>`).join('')}
+              ${tablaCap.map(c => {
+                const tit = c.titulo_corto || TITULOS_CORTOS_CAPACIDADES[c.rango] || c.capacidad;
+                return `<option value="${c.rango}" ${slot.rango === c.rango ? 'selected' : ''}>${c.rango}: ${tit}</option>`;
+              }).join('')}
             </select>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
@@ -1866,7 +1889,10 @@ document.addEventListener('DOMContentLoaded', () => {
           <div style="flex: 1; min-width: 250px;">
             <label>Objeto Especial (Tabla CGT-2):</label>
             <select class="sel-obj-esp" data-slot="${idx}">
-              ${tablaObj.map(o => `<option value="${o.rango}" ${slot.rango === o.rango ? 'selected' : ''}>${o.rango}: ${o.objeto.substring(0, 60)}...</option>`).join('')}
+              ${tablaObj.map(o => {
+                const tit = o.titulo_corto || TITULOS_CORTOS_OBJETOS[o.rango] || o.objeto;
+                return `<option value="${o.rango}" ${slot.rango === o.rango ? 'selected' : ''}>${o.rango}: ${tit}</option>`;
+              }).join('')}
             </select>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
