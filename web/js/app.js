@@ -1138,6 +1138,21 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   // PASOS 4 Y 5: ASIGNACIÓN DE TIRADAS, 90 Y BONIFICACIONES (BT-1 Y BT-3)
   // =========================================================================
+  function aplicarRegla90CP() {
+    const prof = REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[state.profesion];
+    const cpKey = prof ? prof.carac_principal : "constitucion";
+    // Si tenía un dado asignado del pool, liberarlo para que vuelva a estar disponible
+    if (state.asignacion_dados && state.asignacion_dados[cpKey] !== null && state.asignacion_dados[cpKey] !== undefined) {
+      state.asignacion_dados[cpKey] = null;
+    }
+    state.caracteristicas[cpKey].tirada_base = 90;
+    state.caracteristicas[cpKey].valor = 90 + (state.caracteristicas[cpKey].inc_historial || 0);
+    state.caracteristicas[cpKey].cp_sustituido_90 = true;
+    renderizarPoolDadosMini();
+    renderizarInputsCaracteristicas();
+    recalcularTodo();
+  }
+
   function initPaso4Asignacion() {
     renderizarPoolDadosMini();
 
@@ -1151,15 +1166,10 @@ document.addEventListener('DOMContentLoaded', () => {
       btnFreeAll.addEventListener('click', liberarTodosLosDados);
     }
 
-    document.getElementById('btn-aplicar-90').addEventListener('click', () => {
-      const prof = REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[state.profesion];
-      const cpKey = prof ? prof.carac_principal : "constitucion";
-      state.caracteristicas[cpKey].tirada_base = 90;
-      state.caracteristicas[cpKey].valor = 90 + (state.caracteristicas[cpKey].inc_historial || 0);
-      state.caracteristicas[cpKey].cp_sustituido_90 = true;
-      renderizarInputsCaracteristicas();
-      recalcularTodo();
-    });
+    const btnApp90 = document.getElementById('btn-aplicar-90');
+    if (btnApp90) {
+      btnApp90.addEventListener('click', aplicarRegla90CP);
+    }
 
     document.getElementById('btn-roll-ap').addEventListener('click', () => {
       const r = rollD100();
@@ -1221,6 +1231,12 @@ document.addEventListener('DOMContentLoaded', () => {
         </button>
       `;
 
+      const btnSustituir90Html = esCP ? `
+        <button type="button" class="btn-substituir-90-row" data-carac="${c.key}" title="Regla oficial 3.4 (Pág. 28): Si la tirada en tu Característica Principal es menor de 90, ¡puedes sustituirla automáticamente por 90!">
+          ⭐ Sustituir por 90
+        </button>
+      ` : '';
+
       const btnQuitarHtml = dadoAsignado ? `
         <button type="button" class="btn-unassign-row" data-carac="${c.key}" title="Liberar tirada y devolverla a la reserva">
           ✕
@@ -1253,7 +1269,10 @@ document.addEventListener('DOMContentLoaded', () => {
         </td>
         <td>
           <div class="assign-cell-controls">
-            ${btnMayorHtml}
+            <div style="display: inline-flex; gap: 4px; align-items: center; flex-wrap: wrap;">
+              ${btnMayorHtml}
+              ${btnSustituir90Html}
+            </div>
             ${selectHtml}
             ${btnQuitarHtml}
           </div>
@@ -1327,6 +1346,12 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.addEventListener('click', e => {
         const caracKey = e.currentTarget.dataset.carac;
         asignarMayorACarac(caracKey);
+      });
+    });
+
+    tbody.querySelectorAll('.btn-substituir-90-row').forEach(btn => {
+      btn.addEventListener('click', () => {
+        aplicarRegla90CP();
       });
     });
 
@@ -1429,6 +1454,13 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const elRest = document.getElementById('historial-puntos-restantes');
     if (elRest) elRest.textContent = "0 (Todas asignadas)";
+  }
+
+  function sugerirNombreObjetoPorRango(rango) {
+    if (rango === '01-60') return 'Espada ancha (+10 BO) o Anillo de +10';
+    if (rango === '61-89') return 'Cantimplora inagotable (o sortilegio 1º niv. 4/día)';
+    if (rango === '90-00') return 'Espada ancha mágica (+15 BO)';
+    return 'Objeto mágico especial';
   }
 
   function renderizarSubopcionHistorial(idx) {
@@ -1627,23 +1659,38 @@ document.addEventListener('DOMContentLoaded', () => {
 
     } else if (slot.tipo === 'capacidades_especiales') {
       const tablaCap = (REGLAS_MERP.tablaCGT2 && REGLAS_MERP.tablaCGT2.capacidades_especiales && REGLAS_MERP.tablaCGT2.capacidades_especiales.tabla) || [];
+      if (!slot.rango) slot.rango = '01-50';
+      const itemActual = tablaCap.find(c => c.rango === slot.rango) || tablaCap[0];
+
       body.innerHTML = `
-        <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 8px;">
-          <div style="flex: 1;">
+        <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 8px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 250px;">
             <label>Capacidad Especial (Tabla CGT-2):</label>
             <select class="sel-cap-esp" data-slot="${idx}">
-              ${tablaCap.map(c => `<option value="${c.rango}" ${slot.rango === c.rango ? 'selected' : ''}>${c.rango}: ${c.capacidad.substring(0, 75)}...</option>`).join('')}
+              ${tablaCap.map(c => `<option value="${c.rango}" ${slot.rango === c.rango ? 'selected' : ''}>${c.rango}: ${c.capacidad.substring(0, 60)}...</option>`).join('')}
             </select>
           </div>
-          <button class="btn btn-sm btn-secondary btn-roll-cap" data-slot="${idx}">${ICON_DICE_SVG} Tirar 1d100</button>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button class="btn btn-sm btn-secondary btn-roll-cap" data-slot="${idx}">${ICON_DICE_SVG} Tirar 1d100</button>
+            <span class="roll-result-badge" id="badge-roll-cap-${idx}" style="${slot.tirada ? '' : 'display: none;'}">
+              🎲 Tirada: <strong>${slot.tirada || ''}</strong> <span style="font-weight: normal; font-size: 11px; opacity: 0.85;">(Rango ${slot.rango})</span>
+            </span>
+          </div>
         </div>
-        <p class="small-text" id="desc-cap-${idx}" style="color: var(--c-crimson); font-weight: 600;"></p>
+
+        <!-- Descripción completa oficial fuera del selector -->
+        <div id="box-desc-cap-${idx}" class="historial-detail-box">
+          <strong style="color: #785834; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Descripción Oficial (Tabla CGT-2, Pág. 34):</strong>
+          <span id="desc-cap-${idx}" style="color: #2d1d0f;">${itemActual ? itemActual.capacidad : ''}</span>
+        </div>
+
         <div id="extra-ctrl-cap-${idx}"></div>
       `;
 
       const sel = body.querySelector('.sel-cap-esp');
       const desc = body.querySelector(`#desc-cap-${idx}`);
       const extraDiv = body.querySelector(`#extra-ctrl-cap-${idx}`);
+      const badgeRoll = body.querySelector(`#badge-roll-cap-${idx}`);
 
       function actualizarDesc() {
         if (!sel || !desc) return;
@@ -1766,6 +1813,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (sel) {
         sel.addEventListener('change', () => {
+          slot.tirada = null;
+          if (badgeRoll) badgeRoll.style.display = 'none';
           actualizarDesc();
           recalcularHistorialEfectos();
           recalcularTodo();
@@ -1776,8 +1825,16 @@ document.addEventListener('DOMContentLoaded', () => {
       if (btnCap) {
         btnCap.addEventListener('click', () => {
           const d = rollD100();
+          slot.tirada = d;
           const item = tablaCap.find(c => d >= c.tirada_min && d <= c.tirada_max) || tablaCap[0];
           if (sel) sel.value = item.rango;
+          if (badgeRoll) {
+            badgeRoll.style.display = 'inline-flex';
+            badgeRoll.innerHTML = `🎲 Tirada: <strong>${d}</strong> <span style="font-weight: normal; font-size: 11px; opacity: 0.85;">(Rango ${item.rango})</span>`;
+            badgeRoll.style.animation = 'none';
+            badgeRoll.offsetHeight;
+            badgeRoll.style.animation = 'pulseBadge 0.4s ease';
+          }
           actualizarDesc();
           recalcularHistorialEfectos();
           recalcularTodo();
@@ -1788,35 +1845,83 @@ document.addEventListener('DOMContentLoaded', () => {
 
     } else if (slot.tipo === 'objetos_especiales') {
       const tablaObj = (REGLAS_MERP.tablaCGT2 && REGLAS_MERP.tablaCGT2.objetos_especiales && REGLAS_MERP.tablaCGT2.objetos_especiales.tabla) || [];
+      if (!slot.rango) slot.rango = '01-60';
+      const itemActual = tablaObj.find(o => o.rango === slot.rango) || tablaObj[0];
+
+      // Nombres genéricos para autocompletar si no se ha escrito uno personalizado
+      const NOMBRES_GENERICOS = [
+        'Espada ancha mágica (+15 BO)',
+        'Espada (+10 BO) o Anillo de +10',
+        'Espada ancha (+10 BO) o Anillo de +10',
+        'Cantimplora inagotable (o sortilegio 1º niv. 4/día)',
+        'Espada mágica (+15 BO)',
+        'Objeto mágico especial'
+      ];
+      if (!slot.nombre_obj || NOMBRES_GENERICOS.includes(slot.nombre_obj)) {
+        slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango);
+      }
+
       body.innerHTML = `
-        <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 8px;">
-          <div style="flex: 1;">
+        <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 8px; flex-wrap: wrap;">
+          <div style="flex: 1; min-width: 250px;">
             <label>Objeto Especial (Tabla CGT-2):</label>
             <select class="sel-obj-esp" data-slot="${idx}">
-              ${tablaObj.map(o => `<option value="${o.rango}" ${slot.rango === o.rango ? 'selected' : ''}>${o.rango}: ${o.objeto.substring(0, 75)}...</option>`).join('')}
+              ${tablaObj.map(o => `<option value="${o.rango}" ${slot.rango === o.rango ? 'selected' : ''}>${o.rango}: ${o.objeto.substring(0, 60)}...</option>`).join('')}
             </select>
           </div>
-          <button class="btn btn-sm btn-secondary btn-roll-obj" data-slot="${idx}">${ICON_DICE_SVG} Tirar 1d100</button>
+          <div style="display: flex; align-items: center; gap: 8px;">
+            <button class="btn btn-sm btn-secondary btn-roll-obj" data-slot="${idx}">${ICON_DICE_SVG} Tirar 1d100</button>
+            <span class="roll-result-badge" id="badge-roll-obj-${idx}" style="${slot.tirada ? '' : 'display: none;'}">
+              🎲 Tirada: <strong>${slot.tirada || ''}</strong> <span style="font-weight: normal; font-size: 11px; opacity: 0.85;">(Rango ${slot.rango})</span>
+            </span>
+          </div>
         </div>
-        <div class="form-row">
-          <label>Descripción / Nombre del Objeto:</label>
-          <input type="text" class="inp-obj-nombre" data-slot="${idx}" value="${slot.nombre_obj || 'Espada ancha mágica (+15 BO)'}">
+
+        <!-- Descripción completa oficial fuera del selector -->
+        <div id="box-desc-obj-${idx}" class="historial-detail-box">
+          <strong style="color: #785834; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Descripción Oficial (Tabla CGT-2, Pág. 34):</strong>
+          <span id="desc-obj-${idx}" style="color: #2d1d0f;">${itemActual ? itemActual.objeto : ''}</span>
+        </div>
+
+        <div class="form-row" style="margin-top: 8px;">
+          <label>Descripción / Nombre específico del Objeto (para tu hoja RS-1):</label>
+          <input type="text" class="inp-obj-nombre" data-slot="${idx}" value="${slot.nombre_obj || ''}" placeholder="Ej. Espada ancha mágica (+10 BO), Anillo de sigilo...">
         </div>
       `;
 
       const sel = body.querySelector('.sel-obj-esp');
+      const textDesc = body.querySelector(`#desc-obj-${idx}`);
+      const badgeRoll = body.querySelector(`#badge-roll-obj-${idx}`);
+      const inpObj = body.querySelector('.inp-obj-nombre');
+
+      function actualizarDescObj(porTirada = false) {
+        if (!sel) return;
+        const selVal = sel.value;
+        const item = tablaObj.find(o => o.rango === selVal);
+        if (item) {
+          slot.rango = item.rango;
+          if (textDesc) textDesc.textContent = item.objeto;
+          if (porTirada || !slot.nombre_personalizado) {
+            slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango);
+            if (inpObj) inpObj.value = slot.nombre_obj;
+          }
+        }
+      }
+
       if (sel) {
         sel.addEventListener('change', () => {
-          slot.rango = sel.value;
+          slot.tirada = null;
+          if (badgeRoll) badgeRoll.style.display = 'none';
+          actualizarDescObj(false);
           recalcularHistorialEfectos();
           recalcularTodo();
         });
       }
 
-      const inpObj = body.querySelector('.inp-obj-nombre');
       if (inpObj) {
         inpObj.addEventListener('input', e => {
           slot.nombre_obj = e.target.value;
+          slot.nombre_personalizado = true;
           recalcularHistorialEfectos();
           recalcularTodo();
         });
@@ -1826,13 +1931,24 @@ document.addEventListener('DOMContentLoaded', () => {
       if (btnObj) {
         btnObj.addEventListener('click', () => {
           const d = rollD100();
+          slot.tirada = d;
           const item = tablaObj.find(o => d >= o.tirada_min && d <= o.tirada_max) || tablaObj[0];
           if (sel) sel.value = item.rango;
           slot.rango = item.rango;
+          if (badgeRoll) {
+            badgeRoll.style.display = 'inline-flex';
+            badgeRoll.innerHTML = `🎲 Tirada: <strong>${d}</strong> <span style="font-weight: normal; font-size: 11px; opacity: 0.85;">(Rango ${item.rango})</span>`;
+            badgeRoll.style.animation = 'none';
+            badgeRoll.offsetHeight;
+            badgeRoll.style.animation = 'pulseBadge 0.4s ease';
+          }
+          actualizarDescObj(true);
           recalcularHistorialEfectos();
           recalcularTodo();
         });
       }
+
+      actualizarDescObj(false);
 
     } else if (slot.tipo === 'opcion_monetaria') {
       const tablaMon = (REGLAS_MERP.tablaCGT2 && REGLAS_MERP.tablaCGT2.opcion_monetaria && REGLAS_MERP.tablaCGT2.opcion_monetaria.tabla) || [];
