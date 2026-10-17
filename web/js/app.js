@@ -1632,6 +1632,84 @@ document.addEventListener('DOMContentLoaded', () => {
                   recalcularTodo();
                 });
               }
+            } else if (slot.rango === '51-55') {
+              const secundarias = REGLAS_MERP.habilidadesSecundarias || [];
+              if (!slot.hab_secundaria_esp) {
+                const yaElegida = state.habilidades_secundarias.length > 0 ? state.habilidades_secundarias[0].id : (secundarias[0] ? secundarias[0].id : 'navegar');
+                slot.hab_secundaria_esp = yaElegida;
+              }
+              extraDiv.innerHTML = `
+                <div class="form-row" style="margin-top: 6px;">
+                  <label class="small-text">Habilidad secundaria que recibe la bonificación especial (+15):</label>
+                  <select class="sel-cap-sec-esp" data-slot="${idx}">
+                    ${secundarias.map(s => `<option value="${s.id}" ${slot.hab_secundaria_esp === s.id ? 'selected' : ''}>${s.nombre} (${s.abr})</option>`).join('')}
+                  </select>
+                </div>
+                <div style="margin-top: 4px; padding: 4px 8px; background: #e0f2fe; border: 1px solid #7dd3fc; border-radius: 4px; color: #0369a1; font-size: 11px;">
+                  💡 Esta habilidad secundaria se añade automáticamente al personaje con un bono especial de <strong>+15</strong> en ESP. 2, y podrás desarrollarla por nivel en la pestaña de Puntos de Desarrollo.
+                </div>
+              `;
+              const selSecEsp = extraDiv.querySelector('.sel-cap-sec-esp');
+              if (selSecEsp) {
+                selSecEsp.addEventListener('change', e => {
+                  slot.hab_secundaria_esp = e.target.value;
+                  recalcularHistorialEfectos();
+                  recalcularTodo();
+                });
+              }
+            } else if (slot.rango === '56-60') {
+              if (!slot.especie_animal) slot.especie_animal = 'Halcón';
+              extraDiv.innerHTML = `
+                <div class="form-row" style="margin-top: 6px;">
+                  <label class="small-text">Especie animal acompañante (+25 especial a maniobras):</label>
+                  <input type="text" class="inp-cap-animal" data-slot="${idx}" value="${slot.especie_animal}" placeholder="Ej. Halcón, Caballo, Perro, etc.">
+                </div>
+              `;
+              const inpAnimal = extraDiv.querySelector('.inp-cap-animal');
+              if (inpAnimal) {
+                inpAnimal.addEventListener('input', e => {
+                  slot.especie_animal = e.target.value;
+                  recalcularHistorialEfectos();
+                  recalcularTodo();
+                });
+              }
+            } else if (slot.rango === '61-65') {
+              extraDiv.innerHTML = `
+                <div style="margin-top: 6px; padding: 6px 10px; background: #fef3c7; border: 1px solid #fde68a; border-radius: 4px; color: #92400e; font-size: 12px; font-weight: 600;">
+                  👁️ <strong>Infravisión activa:</strong> Ver fuentes de calor en la oscuridad hasta 30 metros.
+                </div>
+              `;
+            } else if (slot.rango === '66-70') {
+              if (!slot.tr_elegida) slot.tr_elegida = 'todas';
+              extraDiv.innerHTML = `
+                <div class="form-row" style="margin-top: 6px;">
+                  <label class="small-text">Tirada de Resistencia que recibe la bonificación (+10):</label>
+                  <select class="sel-cap-tr-esp" data-slot="${idx}">
+                    <option value="todas" ${slot.tr_elegida === 'todas' ? 'selected' : ''}>Todas las TR (+10 a Esencia, Canalización, Venenos y Enfermedad)</option>
+                    <option value="tr_esencia" ${slot.tr_elegida === 'tr_esencia' ? 'selected' : ''}>TR Esencia (+10)</option>
+                    <option value="tr_canalizacion" ${slot.tr_elegida === 'tr_canalizacion' ? 'selected' : ''}>TR Canalización (+10)</option>
+                    <option value="tr_venenos" ${slot.tr_elegida === 'tr_venenos' ? 'selected' : ''}>TR Venenos (+10)</option>
+                    <option value="tr_enfermedad" ${slot.tr_elegida === 'tr_enfermedad' ? 'selected' : ''}>TR Enfermedad (+10)</option>
+                  </select>
+                </div>
+                <div style="margin-top: 4px; padding: 4px 8px; background: #dcfce7; border: 1px solid #86efac; border-radius: 4px; color: #166534; font-size: 11px;">
+                  🛡️ Aplica <strong>+10</strong> a la columna ESP. 2 de las Tiradas de Resistencia en la hoja RS-1.
+                </div>
+              `;
+              const selTrEsp = extraDiv.querySelector('.sel-cap-tr-esp');
+              if (selTrEsp) {
+                selTrEsp.addEventListener('change', e => {
+                  slot.tr_elegida = e.target.value;
+                  recalcularHistorialEfectos();
+                  recalcularTodo();
+                });
+              }
+            } else if (slot.rango === '71-75') {
+              extraDiv.innerHTML = `
+                <div style="margin-top: 6px; padding: 6px 10px; background: #e0e7ff; border: 1px solid #c7d2fe; border-radius: 4px; color: #3730a3; font-size: 12px; font-weight: 600;">
+                  ✨ <strong>Eficacia con los sortilegios:</strong> Otorga una lista de sortilegios extra al personaje.
+                </div>
+              `;
             } else if (slot.rango === '96-00') {
               extraDiv.innerHTML = `
                 <div style="margin-top: 6px; padding: 6px 10px; background: #dcfce7; border: 1px solid #86efac; border-radius: 4px; color: #166534; font-size: 12px; font-weight: 600;">
@@ -1752,11 +1830,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function recalcularHistorialEfectos() {
     state.historial_grados_primaria = {};
-    state.habilidades_secundarias = [];
     state.historial_puntos_idiomas = 0;
     state.dinero_mo_extra = 0;
     state.historial_bonos_habilidades = {};
     state.historial_resistencia_dolor = false;
+    state.historial_sortilegio_extra = false;
     state.historial_bonos_carac = {
       fuerza: 0,
       agilidad: 0,
@@ -1766,19 +1844,56 @@ document.addEventListener('DOMContentLoaded', () => {
       presencia: 0
     };
 
+    // Preservar grados de desarrollo previamente asignados e ítems manuales
+    const desarrolloPrevio = {};
+    const manualesPrevias = [];
+    (state.habilidades_secundarias || []).forEach(s => {
+      desarrolloPrevio[s.id] = s.grados_desarrollo || 0;
+      if (s.agregada_manualmente) {
+        manualesPrevias.push(s);
+      }
+    });
+
+    const secDict = {};
+    manualesPrevias.forEach(s => {
+      secDict[s.id] = Object.assign({}, s, {
+        grados_historial: 0,
+        grados_desarrollo: s.grados_desarrollo || 0,
+        bono_esp: 0
+      });
+    });
+
+    function obtenerOInicializarSec(hId) {
+      if (!hId) return null;
+      if (!secDict[hId]) {
+        const secDef = (REGLAS_MERP.habilidadesSecundarias || []).find(x => x.id === hId) || {
+          id: hId,
+          nombre: formatearNombreHab(hId),
+          carac: "inteligencia",
+          abr: "INT",
+          sufijo: "ME"
+        };
+        secDict[hId] = {
+          id: secDef.id,
+          nombre: secDef.nombre,
+          carac: secDef.carac,
+          abr: secDef.abr,
+          sufijo: secDef.sufijo || "ME",
+          categoria_pd: secDef.sufijo === "MM" ? "mm" : (secDef.sufijo === "PE" ? "subterfugio" : "generales"),
+          grados_historial: 0,
+          grados_desarrollo: desarrolloPrevio[hId] || 0,
+          bono_esp: 0,
+          bono_obj: 0
+        };
+      }
+      return secDict[hId];
+    }
+
     state.elecciones_historial.forEach(slot => {
       if (slot.tipo === 'grados_no_profesionales') {
         if (slot.subopcion === 'secundaria') {
-          const secItem = (REGLAS_MERP.habilidadesSecundarias || []).find(s => s.id === slot.hab) || { id: slot.hab, nombre: slot.hab, abr: "INT", carac: "inteligencia" };
-          state.habilidades_secundarias.push({
-            id: secItem.id,
-            nombre: secItem.nombre,
-            carac: secItem.carac,
-            abr: secItem.abr,
-            grados: 5,
-            obj: 0,
-            esp: 0
-          });
+          const sObj = obtenerOInicializarSec(slot.hab || 'navegar');
+          if (sObj) sObj.grados_historial = (sObj.grados_historial || 0) + 5;
         } else {
           const hId = slot.hab || 'de_filo';
           state.historial_grados_primaria[hId] = (state.historial_grados_primaria[hId] || 0) + 2;
@@ -1814,6 +1929,25 @@ document.addEventListener('DOMContentLoaded', () => {
           const hId = slot.hab_primaria_esp || 'desarrollo_fisico';
           state.historial_bonos_habilidades[hId] = (state.historial_bonos_habilidades[hId] || 0) + 5;
         }
+        if (slot.rango === '51-55') {
+          const secId = slot.hab_secundaria_esp || (slot.hab || 'navegar');
+          const sObj = obtenerOInicializarSec(secId);
+          if (sObj) sObj.bono_esp = (sObj.bono_esp || 0) + 15;
+        }
+        if (slot.rango === '66-70') {
+          const trElegida = slot.tr_elegida || 'todas';
+          if (trElegida === 'todas') {
+            state.historial_bonos_habilidades['tr_esencia'] = (state.historial_bonos_habilidades['tr_esencia'] || 0) + 10;
+            state.historial_bonos_habilidades['tr_canalizacion'] = (state.historial_bonos_habilidades['tr_canalizacion'] || 0) + 10;
+            state.historial_bonos_habilidades['tr_venenos'] = (state.historial_bonos_habilidades['tr_venenos'] || 0) + 10;
+            state.historial_bonos_habilidades['tr_enfermedad'] = (state.historial_bonos_habilidades['tr_enfermedad'] || 0) + 10;
+          } else {
+            state.historial_bonos_habilidades[trElegida] = (state.historial_bonos_habilidades[trElegida] || 0) + 10;
+          }
+        }
+        if (slot.rango === '71-75') {
+          state.historial_sortilegio_extra = true;
+        }
         if (slot.rango === '81-85') {
           state.historial_bonos_habilidades['percepcion'] = (state.historial_bonos_habilidades['percepcion'] || 0) + 10;
           state.historial_bonos_habilidades['rastrear'] = (state.historial_bonos_habilidades['rastrear'] || 0) + 10;
@@ -1831,6 +1965,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    state.habilidades_secundarias = Object.values(secDict);
     sincronizarTiradasPV(false);
     renderizarWizardSecundarias();
     actualizarIndicadoresIdiomas();
@@ -2291,9 +2426,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const ptsGastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[catKey]) || 0;
       const ptsRestantes = ptsMax - ptsGastados;
 
-      let headerPointsHtml = `<span class="pd-points-left">Puntos libres: <strong>${ptsRestantes}</strong> / ${ptsMax}</span>`;
+      let headerPointsHtml = `<span id="pd-header-pts-${catKey}" class="pd-points-left">Puntos libres: <strong>${ptsRestantes}</strong> / ${ptsMax}</span>`;
       if (catKey === "df") {
-        headerPointsHtml = `<span class="pd-points-left" title="Puntos exclusivos para Desarrollo Físico">Puntos libres de Desarrollo Físico: <strong>${ptsRestantes}</strong> / ${ptsMax}</span>`;
+        headerPointsHtml = `<span id="pd-header-pts-${catKey}" class="pd-points-left" title="Puntos exclusivos para Desarrollo Físico">Puntos libres de Desarrollo Físico: <strong>${ptsRestantes}</strong> / ${ptsMax}</span>`;
       }
 
       card.innerHTML = `
@@ -2381,6 +2516,8 @@ document.addEventListener('DOMContentLoaded', () => {
           itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #6b7280;">(Se financia con Idiomas de prof. o categorías primarias; no DF)</small>`;
         } else if (item.id === "desarrollo_fisico") {
           itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #15803d;">(Exclusivo puntos DF: 1 grado = 1d10 PV)</small>`;
+        } else if (item.id.startsWith("tr_")) {
+          itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #6b7280;">(Bono Carac. + Mod. Raza + Especiales)</small>`;
         }
 
         tr.innerHTML = `
@@ -2416,6 +2553,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     actualizarTotalesHabilidades();
+    renderizarWizardSecundarias();
   }
 
   function asignarPuntoDesarrollo(habId, catKey, delta) {
@@ -2547,6 +2685,16 @@ document.addEventListener('DOMContentLoaded', () => {
       chip.className = `pd-chip ${gastados >= max ? 'completed' : ''}`;
       chip.innerHTML = `<span>${c.label}:</span> <strong>${max - gastados} libres</strong> <small>(${gastados}/${max})</small>`;
       cont.appendChild(chip);
+
+      const headerSpan = document.getElementById(`pd-header-pts-${c.key}`);
+      if (headerSpan) {
+        const libres = max - gastados;
+        if (c.key === "df") {
+          headerSpan.innerHTML = `Puntos libres de Desarrollo Físico: <strong>${libres}</strong> / ${max}`;
+        } else {
+          headerSpan.innerHTML = `Puntos libres: <strong>${libres}</strong> / ${max}`;
+        }
+      }
     });
 
     const profIdiomas = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
@@ -2574,22 +2722,271 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!cont) return;
     cont.innerHTML = '';
 
-    if (state.habilidades_secundarias.length === 0) {
-      cont.innerHTML = '<p class="small-text" style="color: #777;">No se han seleccionado habilidades secundarias todavía. Puedes escogerlas en las Opciones de Historial (Paso 9).</p>';
+    const secundariasDisponibles = (REGLAS_MERP.habilidadesSecundarias || []).filter(s => {
+      return !(state.habilidades_secundarias || []).some(existing => existing.id === s.id);
+    });
+
+    let addSectionHtml = `
+      <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; padding: 10px 14px; background: #fffdfa; border: 1px solid var(--c-sepia-border); border-radius: 6px;">
+        <div style="display: flex; align-items: center; gap: 8px; flex-grow: 1;">
+          <label for="sel-nueva-secundaria" style="font-weight: 600; font-size: 13px; color: var(--c-sepia-dark); white-space: nowrap;">Añadir otra Habilidad Secundaria:</label>
+          <select id="sel-nueva-secundaria" class="form-control" style="max-width: 320px; font-size: 13px; padding: 4px 8px;">
+            ${secundariasDisponibles.length > 0 
+              ? secundariasDisponibles.map(s => `<option value="${s.id}">${s.nombre} (${s.abr} - ${s.sufijo})</option>`).join('')
+              : '<option disabled>Todas las habilidades secundarias han sido añadidas</option>'
+            }
+          </select>
+          <button id="btn-add-secundaria" class="btn btn-secondary btn-small" ${secundariasDisponibles.length === 0 ? 'disabled' : ''} style="padding: 4px 12px; font-size: 12px; font-weight: 600;">
+            + Añadir
+          </button>
+        </div>
+        <div style="font-size: 11px; color: #785834; max-width: 380px;">
+          📖 Las secundarias se desarrollan por nivel con puntos de <strong>Generales</strong>, <strong>MM</strong> o <strong>Subterfugio</strong> según su tipo (Pág. 18).
+        </div>
+      </div>
+    `;
+
+    if (!state.habilidades_secundarias || state.habilidades_secundarias.length === 0) {
+      cont.innerHTML = `
+        ${addSectionHtml}
+        <p class="small-text" style="color: #666; font-style: italic; padding: 12px; background: rgba(0,0,0,0.02); border-radius: 4px; text-align: center;">
+          No tienes ninguna habilidad secundaria seleccionada aún. Puedes añadir una arriba o seleccionarla en las Opciones de Historial (Paso 9: Grados no profesionales o Capacidad Especial +15).
+        </p>
+      `;
+      setupAddSecundariaListener();
       return;
     }
 
+    let tableHtml = `
+      ${addSectionHtml}
+      <table class="manual-table">
+        <thead>
+          <tr>
+            <th>Habilidad Secundaria</th>
+            <th style="width: 85px; text-align: center;" title="Bono total de la característica asociada (Normal + Raza + Historial)">Bono Carac.</th>
+            <th style="width: 65px; text-align: center;" title="Grados otorgados por Opciones de Historial (Paso 9)">Historial</th>
+            <th style="width: 110px; text-align: center;" title="Grados desarrollados por nivel usando Puntos de Desarrollo">Desarrollo</th>
+            <th style="width: 85px; text-align: center;" title="Total de grados acumulados (Historial + Desarrollo)">Total Grados</th>
+            <th style="width: 75px; text-align: center;" title="Bono por grados según tabla BT-4 (+5 por grado hasta 10, luego +2)">Bono Grado</th>
+            <th style="width: 75px; text-align: center;" title="Bonificación especial (p. ej. +15 por Capacidad Especial 51-55 de Historial) y objetos">Especial</th>
+            <th style="width: 80px; text-align: center;" title="Bono final total = Bono Carac. + Bono Grado + Especial">Bono Total</th>
+            <th style="width: 45px; text-align: center;">Acción</th>
+          </tr>
+        </thead>
+        <tbody>
+    `;
+
     state.habilidades_secundarias.forEach(s => {
-      const div = document.createElement('div');
-      div.className = 'secundaria-row-interactive';
-      div.innerHTML = `
-        <span class="badge-tag">Secundaria (Pág. 18)</span>
-        <strong>${s.nombre}</strong>
-        <span>Carac: ${s.abr}</span>
-        <span>Grados: +${s.grados}</span>
+      const gHist = s.grados_historial || 0;
+      const gDes = s.grados_desarrollo || 0;
+      const gTot = gHist + gDes;
+      const bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, true);
+      const caracKey = s.carac;
+      const stat = caracKey ? state.caracteristicas[caracKey] : null;
+      const bonoCarac = stat ? (stat.bono_total || 0) : 0;
+      const abr = s.abr || '';
+      let espTotal = (s.bono_esp || 0) + (s.bono_obj || 0);
+      if (s.sufijo === "MM" && state.historial_bonos_habilidades && state.historial_bonos_habilidades['mm_todas']) {
+        espTotal += state.historial_bonos_habilidades['mm_todas'];
+      }
+      const total = bonoGrado + bonoCarac + espTotal;
+
+      const caracLabel = (CARACS_KEYS.find(k => k.key === caracKey) || {}).label || caracKey;
+      const baseVal = stat ? (stat.tirada_base !== undefined ? stat.tirada_base : stat.valor) : 50;
+      const incH = stat ? (stat.inc_historial || 0) : 0;
+
+      let caracCellHtml = '';
+      if (stat) {
+        caracCellHtml = `
+          <div class="carac-badge-interactive" tabindex="0" role="button" aria-label="${caracLabel}: ${bonoCarac >= 0 ? '+' : ''}${bonoCarac} ${abr}" title="Pasa el ratón para ver el valor y desglose de ${caracLabel}">
+            <span class="carac-badge-text"><strong>${bonoCarac >= 0 ? '+' : ''}${bonoCarac}</strong> <small>${abr}</small></span>
+            <div class="carac-popover">
+              <div class="popover-title"><strong>${caracLabel} (${abr})</strong>: Valor <strong>${stat.valor}</strong></div>
+              <div class="popover-line">• Tirada base: ${baseVal}${incH > 0 ? ` (+${incH} Historial)` : ''}</div>
+              <div class="popover-line">• Bono Normal (BT-1): ${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}</div>
+              <div class="popover-line">• Mod. Raza (BT-3): ${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}</div>
+              <div class="popover-footer">➔ Bono Total Característica: <strong>${bonoCarac >= 0 ? '+' : ''}${bonoCarac}</strong></div>
+            </div>
+          </div>
+        `;
+      } else {
+        caracCellHtml = `<span class="small-text" style="color: #9ca3af;">—</span>`;
+      }
+
+      let tipoBadge = `<span class="badge-tag" style="font-size: 10px; margin-left: 6px;">${s.sufijo || 'ME'}</span>`;
+      let noteEsp = s.bono_esp > 0 ? `<span class="badge-tag" style="background: #e0f2fe; color: #0284c7; border-color: #7dd3fc; font-size: 10px; margin-left: 4px;">+${s.bono_esp} Historial</span>` : '';
+
+      const canRemove = s.agregada_manualmente && gHist === 0 && gDes === 0 && (s.bono_esp || 0) === 0;
+
+      tableHtml += `
+        <tr>
+          <td>
+            <strong>${s.nombre}</strong> ${tipoBadge} ${noteEsp}
+            <small style="display: block; font-size: 11px; color: #6b7280;">${s.desc || ''}</small>
+          </td>
+          <td style="text-align: center;">${caracCellHtml}</td>
+          <td style="text-align: center;">${gHist > 0 ? `+${gHist}` : '0'}</td>
+          <td style="text-align: center;">
+            <div style="display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
+              <button class="btn-point btn-sec-minus" data-id="${s.id}" ${gDes <= 0 ? 'disabled' : ''}>-</button>
+              <strong style="min-width: 20px; text-align: center;">${gDes}</strong>
+              <button class="btn-point btn-sec-plus" data-id="${s.id}">+</button>
+            </div>
+          </td>
+          <td style="text-align: center;"><strong>${gTot}</strong></td>
+          <td style="text-align: center;">${bonoGrado >= 0 ? '+' : ''}${bonoGrado}</td>
+          <td style="text-align: center;">
+            ${espTotal !== 0 ? `<span style="color: #15803d; font-weight: 600;">+${espTotal}</span>` : '<span style="color: #9ca3af;">—</span>'}
+          </td>
+          <td style="text-align: center;">
+            <strong class="calc-highlight">${total >= 0 ? '+' : ''}${total} ${s.sufijo || ''}</strong>
+          </td>
+          <td style="text-align: center;">
+            ${canRemove ? `<button class="btn-sec-remove" data-id="${s.id}" title="Eliminar de la lista" style="background: none; border: none; cursor: pointer; color: #b91c1c; font-size: 14px;">🗑️</button>` : '—'}
+          </td>
+        </tr>
       `;
-      cont.appendChild(div);
     });
+
+    tableHtml += `
+        </tbody>
+      </table>
+    `;
+
+    cont.innerHTML = tableHtml;
+    setupAddSecundariaListener();
+
+    cont.querySelectorAll('.btn-sec-plus').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const sId = e.currentTarget.dataset.id;
+        asignarPuntoDesarrolloSecundaria(sId, 1);
+      });
+    });
+
+    cont.querySelectorAll('.btn-sec-minus').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const sId = e.currentTarget.dataset.id;
+        asignarPuntoDesarrolloSecundaria(sId, -1);
+      });
+    });
+
+    cont.querySelectorAll('.btn-sec-remove').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const sId = e.currentTarget.dataset.id;
+        state.habilidades_secundarias = (state.habilidades_secundarias || []).filter(x => x.id !== sId);
+        renderizarWizardSecundarias();
+        renderizarHojaRS1();
+      });
+    });
+  }
+
+  function setupAddSecundariaListener() {
+    const btnAdd = document.getElementById('btn-add-secundaria');
+    const selAdd = document.getElementById('sel-nueva-secundaria');
+    if (!btnAdd || !selAdd) return;
+
+    btnAdd.addEventListener('click', () => {
+      const hId = selAdd.value;
+      if (!hId) return;
+      const def = (REGLAS_MERP.habilidadesSecundarias || []).find(x => x.id === hId);
+      if (!def) return;
+      if (!Array.isArray(state.habilidades_secundarias)) state.habilidades_secundarias = [];
+      if (state.habilidades_secundarias.some(x => x.id === hId)) {
+        alert("Esa habilidad secundaria ya está en tu lista.");
+        return;
+      }
+      state.habilidades_secundarias.push({
+        id: def.id,
+        nombre: def.nombre,
+        carac: def.carac,
+        abr: def.abr,
+        sufijo: def.sufijo || "ME",
+        desc: def.desc || "",
+        categoria_pd: def.sufijo === "MM" ? "mm" : (def.sufijo === "PE" ? "subterfugio" : "generales"),
+        grados_historial: 0,
+        grados_desarrollo: 0,
+        bono_esp: 0,
+        bono_obj: 0,
+        agregada_manualmente: true
+      });
+      renderizarWizardSecundarias();
+      renderizarHojaRS1();
+    });
+  }
+
+  function asignarPuntoDesarrolloSecundaria(secId, delta) {
+    const sObj = (state.habilidades_secundarias || []).find(s => s.id === secId);
+    if (!sObj) return;
+
+    if (!state.puntos_desarrollo_gastados.secundarias_stack) {
+      state.puntos_desarrollo_gastados.secundarias_stack = [];
+    }
+
+    if (delta > 0) {
+      let candidateCats = [];
+      if (sObj.sufijo === "MM") {
+        candidateCats = ["mm", "generales"];
+      } else if (sObj.sufijo === "PE") {
+        candidateCats = ["subterfugio", "generales"];
+      } else {
+        candidateCats = ["generales", "subterfugio", "mm"];
+      }
+
+      const catConPuntos = candidateCats.find(c => {
+        const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[c]) || 0;
+        const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[c]) || 0;
+        return max - gastados > 0;
+      });
+
+      if (catConPuntos) {
+        state.puntos_desarrollo_gastados[catConPuntos] = (state.puntos_desarrollo_gastados[catConPuntos] || 0) + 1;
+        state.puntos_desarrollo_gastados.secundarias_stack.push({ secId: secId, cat: catConPuntos });
+        sObj.grados_desarrollo = (sObj.grados_desarrollo || 0) + 1;
+      } else if (!state.usar_idioma_profesion && (state.puntos_desarrollo_gastados.comodin_idioma || 0) < 1) {
+        state.puntos_desarrollo_gastados.comodin_idioma = 1;
+        state.puntos_desarrollo_gastados.secundarias_stack.push({ secId: secId, cat: "comodin" });
+        sObj.grados_desarrollo = (sObj.grados_desarrollo || 0) + 1;
+      } else {
+        alert(`No quedan puntos de desarrollo libres para financiar "${sObj.nombre}".\nEsta habilidad (${sObj.sufijo}) requiere puntos libres en ${candidateCats.map(c => c.toUpperCase()).join(" o ")}.\n\n(Recuerda que los puntos de Desarrollo Físico son exclusivos para Desarrollo Físico).`);
+        return;
+      }
+    } else {
+      if ((sObj.grados_desarrollo || 0) <= 0) return;
+
+      const stack = state.puntos_desarrollo_gastados.secundarias_stack;
+      let lastIdx = -1;
+      for (let i = stack.length - 1; i >= 0; i--) {
+        if (stack[i].secId === secId) {
+          lastIdx = i;
+          break;
+        }
+      }
+
+      if (lastIdx !== -1) {
+        const entry = stack.splice(lastIdx, 1)[0];
+        if (entry.cat === "comodin") {
+          state.puntos_desarrollo_gastados.comodin_idioma = 0;
+        } else {
+          state.puntos_desarrollo_gastados[entry.cat] = Math.max(0, (state.puntos_desarrollo_gastados[entry.cat] || 0) - 1);
+        }
+      } else {
+        const catPref = sObj.categoria_pd || "generales";
+        if ((state.puntos_desarrollo_gastados[catPref] || 0) > 0) {
+          state.puntos_desarrollo_gastados[catPref]--;
+        } else {
+          const cats = ["generales", "subterfugio", "mm"];
+          const c = cats.find(k => (state.puntos_desarrollo_gastados[k] || 0) > 0);
+          if (c) state.puntos_desarrollo_gastados[c]--;
+        }
+      }
+
+      sObj.grados_desarrollo = Math.max(0, (sObj.grados_desarrollo || 0) - 1);
+    }
+
+    actualizarIndicadoresDesarrollo();
+    actualizarTotalesHabilidades();
+    renderizarWizardSecundarias();
+    renderizarHojaRS1();
   }
 
   // =========================================================================
@@ -2960,8 +3357,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (state.historial_bonos_habilidades) {
           if (state.historial_bonos_habilidades[item.id]) esp2 += state.historial_bonos_habilidades[item.id];
-          if (catKey === "armas" && state.historial_bonos_habilidades['bo_todas']) esp2 += state.historial_bonos_habilidades['bo_todas'];
-          if (catKey === "mm" && state.historial_bonos_habilidades['mm_todas']) esp2 += state.historial_bonos_habilidades['mm_todas'];
+          if ((catKey === "armas" || item.sufijo === "BO") && state.historial_bonos_habilidades['bo_todas']) esp2 += state.historial_bonos_habilidades['bo_todas'];
+          if ((catKey === "mm" || item.sufijo === "MM") && state.historial_bonos_habilidades['mm_todas']) esp2 += state.historial_bonos_habilidades['mm_todas'];
         }
 
         if (item.id === "percepcion" && state.equipo_protector.yelmo) esp2 -= 5;
@@ -2970,13 +3367,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let total = bonoGrado + bonoCarac + esp1 + esp2;
         if (item.id === "bonificacion_defensiva") {
-          total = state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0) + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
+          esp2 = (state.equipo_protector.escudo ? 25 : 0) + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
+          total = state.caracteristicas.agilidad.bono_total + esp2;
         } else if (item.id === "desarrollo_fisico") {
           bonoGrado = sumaDados + bonoResistencia;
           esp1 = baseVida;
           esp2 = bonoDFExtra;
           bonoCarac = bonoCON;
           total = pvTotal;
+        } else if (item.id.startsWith("tr_")) {
+          const trKeyMap = {
+            "tr_esencia": "esencia",
+            "tr_canalizacion": "canalizacion",
+            "tr_venenos": "veneno",
+            "tr_enfermedad": "enfermedad"
+          };
+          const trKey = trKeyMap[item.id];
+          const razaBt3Key = resolverClaveBt3(state.raza);
+          const trData = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaBt3Key] && REGLAS_MERP.tablaBT3[razaBt3Key].tr) || {};
+          esp1 = (trKey && trData[trKey] !== undefined) ? trData[trKey] : 0;
+          total = bonoCarac + esp1 + esp2;
         }
 
         const maxRango = obtenerLimiteRango(item);
@@ -3216,8 +3626,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (state.historial_bonos_habilidades) {
           if (state.historial_bonos_habilidades[item.id]) esp2 += state.historial_bonos_habilidades[item.id];
-          if (catKey === "armas" && state.historial_bonos_habilidades['bo_todas']) esp2 += state.historial_bonos_habilidades['bo_todas'];
-          if (catKey === "mm" && state.historial_bonos_habilidades['mm_todas']) esp2 += state.historial_bonos_habilidades['mm_todas'];
+          if ((catKey === "armas" || item.sufijo === "BO") && state.historial_bonos_habilidades['bo_todas']) esp2 += state.historial_bonos_habilidades['bo_todas'];
+          if ((catKey === "mm" || item.sufijo === "MM") && state.historial_bonos_habilidades['mm_todas']) esp2 += state.historial_bonos_habilidades['mm_todas'];
         }
 
         if (item.id === "percepcion" && state.equipo_protector.yelmo) esp2 -= 5;
@@ -3226,13 +3636,26 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let total = bonoGrado + bonoCarac + esp1 + esp2;
         if (item.id === "bonificacion_defensiva") {
-          total = state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0) + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
+          esp2 = (state.equipo_protector.escudo ? 25 : 0) + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
+          total = state.caracteristicas.agilidad.bono_total + esp2;
         } else if (item.id === "desarrollo_fisico") {
           bonoGrado = sumaDados + bonoResistencia;
           esp1 = baseVida;
           esp2 = bonoDFExtra;
           bonoCarac = bonoCON;
           total = pvTotal;
+        } else if (item.id.startsWith("tr_")) {
+          const trKeyMap = {
+            "tr_esencia": "esencia",
+            "tr_canalizacion": "canalizacion",
+            "tr_venenos": "veneno",
+            "tr_enfermedad": "enfermedad"
+          };
+          const trKey = trKeyMap[item.id];
+          const razaBt3Key = resolverClaveBt3(state.raza);
+          const trData = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaBt3Key] && REGLAS_MERP.tablaBT3[razaBt3Key].tr) || {};
+          esp1 = (trKey && trData[trKey] !== undefined) ? trData[trKey] : 0;
+          total = bonoCarac + esp1 + esp2;
         }
 
         const tr = document.createElement('tr');
@@ -3248,6 +3671,41 @@ document.addEventListener('DOMContentLoaded', () => {
         skillsTbody.appendChild(tr);
       });
     });
+
+    // 6.b. Habilidades Secundarias (Pág. 18, Sec. 2.33)
+    if (state.habilidades_secundarias && state.habilidades_secundarias.length > 0) {
+      const secCatRow = document.createElement('tr');
+      secCatRow.className = 'rs1-category-row';
+      secCatRow.innerHTML = `<td colspan="7"><strong>HABILIDADES SECUNDARIAS (Pág. 18, Sec. 2.33)</strong></td>`;
+      skillsTbody.appendChild(secCatRow);
+
+      state.habilidades_secundarias.forEach(s => {
+        const gHist = s.grados_historial || 0;
+        const gDes = s.grados_desarrollo || 0;
+        const gTot = gHist + gDes;
+        const bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, true);
+        const caracKey = s.carac;
+        const bonoCarac = caracKey && state.caracteristicas[caracKey] ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
+        const esp1 = 0;
+        let esp2 = (s.bono_esp || 0) + (s.bono_obj || 0);
+        if (s.sufijo === "MM" && state.historial_bonos_habilidades && state.historial_bonos_habilidades['mm_todas']) {
+          esp2 += state.historial_bonos_habilidades['mm_todas'];
+        }
+        const total = bonoGrado + bonoCarac + esp1 + esp2;
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="col-hab">${s.nombre}</td>
+          <td class="col-grados">${gTot}</td>
+          <td class="col-bono">${bonoGrado >= 0 ? '+' : ''}${bonoGrado}</td>
+          <td class="col-bono">${s.abr ? `${bonoCarac >= 0 ? '+' : ''}${bonoCarac} ${s.abr}` : '—'}</td>
+          <td class="col-esp">${esp1 !== 0 ? `${esp1 >= 0 ? '+' : ''}${esp1}` : '—'}</td>
+          <td class="col-esp">${esp2 !== 0 ? `${esp2 >= 0 ? '+' : ''}${esp2}` : '—'}</td>
+          <td class="col-total"><strong>${total >= 0 ? '+' : ''}${total} ${s.sufijo || ''}</strong></td>
+        `;
+        skillsTbody.appendChild(tr);
+      });
+    }
 
     // 7. Equipo y Carga
     document.getElementById('rs1-meta-armadura').textContent = (state.equipo_protector && state.equipo_protector.armadura) || "Sin armadura";
@@ -3286,8 +3744,26 @@ document.addEventListener('DOMContentLoaded', () => {
           const c3 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c3Key]) || c3Key.toUpperCase();
           histSummary.push(`Incremento Carac: +1 a ${c1}, ${c2}, ${c3}`);
         }
-      } else if (e.tipo === 'capacidades_especiales') histSummary.push(`Cap. Especial: ${e.detalle || e.rango}`);
-      else if (e.tipo === 'objetos_especiales') histSummary.push(`Objeto: ${e.nombre_obj || 'Mágico'}`);
+      } else if (e.tipo === 'capacidades_especiales') {
+        if (e.rango === '51-55') {
+          const secObj = (REGLAS_MERP.habilidadesSecundarias || []).find(s => s.id === (e.hab_secundaria_esp || e.hab)) || { nombre: formatearNombreHab(e.hab_secundaria_esp || e.hab) };
+          histSummary.push(`Cap. Especial: +15 especial a ${secObj.nombre}`);
+        } else if (e.rango === '66-70') {
+          const trNomMap = {
+            'todas': 'todas las TR',
+            'tr_esencia': 'TR Esencia',
+            'tr_canalizacion': 'TR Canalización',
+            'tr_venenos': 'TR Venenos',
+            'tr_enfermedad': 'TR Enfermedad'
+          };
+          const trNom = trNomMap[e.tr_elegida] || 'todas las TR';
+          histSummary.push(`Cap. Especial: +10 especial a ${trNom}`);
+        } else if (e.rango === '01-50') {
+          histSummary.push(`Cap. Especial: +5 especial a ${formatearNombreHab(e.hab_primaria_esp || 'habilidad primaria')}`);
+        } else {
+          histSummary.push(`Cap. Especial: ${e.detalle || e.rango}`);
+        }
+      } else if (e.tipo === 'objetos_especiales') histSummary.push(`Objeto: ${e.nombre_obj || 'Mágico'}`);
       else if (e.tipo === 'grados_no_profesionales') histSummary.push(`Grados: +${e.subopcion === 'secundaria' ? '5 sec' : '2 prim'} en ${formatearNombreHab(e.hab)}`);
       else if (e.tipo === 'idiomas') histSummary.push(`Idiomas: +5 grados aprendidos`);
       else if (e.tipo === 'opcion_monetaria') histSummary.push(`Dinero: +${e.mo || 10} mo`);
@@ -3331,7 +3807,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.historial_grados_primaria = {};
     state.habilidades_secundarias = [];
     state.elecciones_historial = [];
-    state.puntos_desarrollo_gastados = { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, idiomas_profesion_en_percepcion: 0, comodin_idioma: 0, percepcion_stack: [], percepcion_origen: {} };
+    state.puntos_desarrollo_gastados = { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, idiomas_profesion_en_percepcion: 0, comodin_idioma: 0, percepcion_stack: [], percepcion_origen: {}, secundarias_stack: [] };
     state.historial_bonos_habilidades = {};
     state.historial_resistencia_dolor = false;
     state.listas_sortilegios = [];
@@ -3556,7 +4032,45 @@ ${nomVar} = {
         }
 
         if (pj.listas_sortilegios) state.listas_sortilegios = pj.listas_sortilegios;
-        if (pj.habilidades_secundarias) state.habilidades_secundarias = pj.habilidades_secundarias;
+        if (pj.habilidades_secundarias && Array.isArray(pj.habilidades_secundarias)) {
+          state.habilidades_secundarias = pj.habilidades_secundarias.map(s => {
+            if (typeof s === 'string') {
+              const def = (REGLAS_MERP.habilidadesSecundarias || []).find(x => x.id === s) || { id: s, nombre: formatearNombreHab(s), carac: 'intuicion', abr: 'I', sufijo: 'ME' };
+              return {
+                id: def.id,
+                nombre: def.nombre,
+                carac: def.carac,
+                abr: def.abr,
+                sufijo: def.sufijo || 'ME',
+                desc: def.desc || '',
+                categoria_pd: def.sufijo === 'MM' ? 'mm' : (def.sufijo === 'PE' ? 'subterfugio' : 'generales'),
+                grados_historial: 5,
+                grados_desarrollo: 0,
+                bono_esp: 0,
+                bono_obj: 0,
+                agregada_manualmente: false
+              };
+            }
+            if (s && typeof s === 'object') {
+              const def = (REGLAS_MERP.habilidadesSecundarias || []).find(x => x.id === s.id) || {};
+              return Object.assign({
+                id: s.id || (s.nombre ? s.nombre.toLowerCase().replace(/\s+/g, '_') : 'secundaria'),
+                nombre: s.nombre || (def.nombre || 'Secundaria'),
+                carac: s.carac || def.carac || 'intuicion',
+                abr: s.abr || def.abr || 'I',
+                sufijo: s.sufijo || def.sufijo || 'ME',
+                desc: s.desc || def.desc || '',
+                categoria_pd: def.sufijo === 'MM' ? 'mm' : (def.sufijo === 'PE' ? 'subterfugio' : 'generales'),
+                grados_historial: s.grados_historial !== undefined ? s.grados_historial : (s.grados || 0),
+                grados_desarrollo: s.grados_desarrollo || 0,
+                bono_esp: s.bono_esp || 0,
+                bono_obj: s.bono_obj || s.obj || 0,
+                agregada_manualmente: s.agregada_manualmente || false
+              }, s);
+            }
+            return s;
+          });
+        }
         if (pj.elecciones_historial) state.elecciones_historial = pj.elecciones_historial;
 
         if (pj.grados_adolescencia) state.grados_adolescencia = pj.grados_adolescencia;

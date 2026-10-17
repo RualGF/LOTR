@@ -186,7 +186,8 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
     secundarias = pj.get("habilidades_secundarias", [])
     for sec in secundarias:
         if isinstance(sec, dict) and sec.get("nombre") and sec.get("nombre").strip():
-            lineas.append(f'        {{"nombre": "{sec.get("nombre")}", "carac": "{sec.get("carac", "")}", "grados": {sec.get("grados", 0)}, "obj": {sec.get("obj", 0)}}},')
+            total_g = sec.get("grados", 0) if ("grados" in sec and sec.get("grados") is not None) else (sec.get("grados_historial", 0) + sec.get("grados_desarrollo", 0))
+            lineas.append(f'        {{"id": "{sec.get("id", "")}", "nombre": "{sec.get("nombre")}", "carac": "{sec.get("carac", "")}", "abr": "{sec.get("abr", "")}", "sufijo": "{sec.get("sufijo", "ME")}", "grados": {total_g}, "grados_historial": {sec.get("grados_historial", 0)}, "grados_desarrollo": {sec.get("grados_desarrollo", 0)}, "bono_esp": {sec.get("bono_esp", 0)}, "obj": {sec.get("bono_obj", sec.get("obj", 0))}}},')
 
     lineas.extend([
         '    ],',
