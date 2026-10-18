@@ -443,35 +443,50 @@
     <!-- ================= PASO 11: SORTILEGIOS (CGT-5 + CGT-4) ================= -->
     <section id="step-7" class="wizard-panel">
       <div class="panel-header">
-        <h2>Paso 11: Aprendizaje de Listas de Sortilegios (CGT-5 y CGT-4, Pág. 31)</h2>
-        <p>Probabilidad total = % por Raza (CGT-5) + Grados de profesión en sortilegios × 20% (CGT-4). Con 100% la elección es directa; con menos, se tira 1d100.</p>
+        <h2>Paso 11: Aprendizaje de Listas de Sortilegios (Págs. 18, 31, 36)</h2>
+        <p>La probabilidad total para aprender listas de sortilegios es la suma del % racial de la adolescencia (CGT-5) y los grados de sortilegios de la profesión (CGT-4, a 20% por grado), pudiendo alcanzar hasta 140%. Debes elegir primero la lista o listas a aprender y asignarles probabilidad. Con 100% aseguras la lista de forma automática; con menos del 100%, deberás superar la tirada de 1d100 para aprenderla.</p>
       </div>
 
       <div class="vintage-card">
+        <!-- Banner de Probabilidad Disponible -->
         <div class="spell-prob-banner">
           <div class="spell-prob-math">
-            Fórmula oficial: % Raza (<span id="sp-math-raza">10%</span>) + Grados Profesión × 20% (<span id="sp-math-prof">1 × 20% = 20%</span>) =
+            Fórmula oficial: % Raza (<span id="sp-math-raza">0%</span>) + Puntos Profesión en Sortilegios × 20% (<span id="sp-math-prof">0 × 20% = 0%</span>) =
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
             <div>
-              <span class="spell-prob-big">Probabilidad Total: <span id="sp-prob-total-disp">30%</span></span>
+              <span class="spell-prob-big">Probabilidad Total: <span id="sp-prob-total-disp">0%</span></span>
             </div>
-            <div id="sp-action-container">
-              <!-- Botón tirar o insignia directa -->
+            <div class="spell-prob-status-pills">
+              <span class="badge-tag" style="background: rgba(255,255,255,0.15); color: #fff;">Asignada: <strong id="sp-prob-asignada">0%</strong></span>
+              <span class="badge-tag" id="badge-sp-restante" style="background: #92e090; color: #112e11; font-weight: bold;">Libre: <strong id="sp-prob-restante">0%</strong></span>
             </div>
           </div>
         </div>
 
-        <div id="sp-result-banner" class="cgt3-roll-banner" style="display: none; margin-bottom: 14px;">
-          <span><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirada de Sortilegios (1d100):</span>
-          <strong id="sp-result-text" class="cgt3-roll-result"></strong>
+        <!-- Bloque opcional de Historial 71-75 (Eficacia con los sortilegios) -->
+        <div id="sp-historial-section" style="display: none; margin-bottom: 16px;"></div>
+
+        <!-- Panel de Listas Elegidas para Aprender (Intentos de Estudio) -->
+        <div class="spell-attempts-section" style="margin-bottom: 24px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; flex-wrap: wrap; gap: 8px;">
+            <div>
+              <h3 class="card-title" style="margin: 0;">1. Listas Elegidas para Estudiar y Tiradas</h3>
+              <p class="small-text" style="margin: 3px 0 0 0;">Asigna la probabilidad deseada a cada lista elegida. Con 100% se aprende automáticamente; con menos de 100%, tira 1d100 para determinar si la aprendes.</p>
+            </div>
+            <div id="sp-global-actions"></div>
+          </div>
+
+          <div id="sp-attempts-container" class="spell-attempts-list">
+            <!-- Renderizado dinámico de tarjetas de intentos -->
+          </div>
         </div>
 
-        <!-- Selector de listas aprendidas -->
+        <!-- Catálogo de Listas Accesibles (Sección 4.5) -->
         <div id="sp-selector-section">
-          <h3 class="card-title">Listas de Sortilegios Aprendidas</h3>
-          <p class="small-text">Selecciona la lista que aprende tu personaje (dentro de los límites de tu profesión y dominio de magia):</p>
-          <div class="spell-lists-grid" id="spells-interactive-grid"></div>
+          <h3 class="card-title" style="margin-bottom: 4px;">2. Catálogo de Listas Accesibles para <span id="sp-prof-cat-title">tu Profesión</span></h3>
+          <p class="small-text" style="margin-bottom: 12px;">Haz clic en <strong>"+ Estudiar lista"</strong> para seleccionarla y adjudicarle probabilidad de aprendizaje de tu reserva disponible:</p>
+          <div id="spells-interactive-grid"></div>
         </div>
       </div>
 
@@ -849,8 +864,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261018b"></script>
-  <script src="js/dados.js?v=20261018b"></script>
-  <script src="js/app.js?v=20261018b"></script>
+  <script src="js/reglas.js?v=20261018c"></script>
+  <script src="js/dados.js?v=20261018c"></script>
+  <script src="js/app.js?v=20261018c"></script>
 </body>
 </html>

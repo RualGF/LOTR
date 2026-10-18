@@ -1899,4 +1899,4 @@ def calcular_probabilidad_sortilegios(raza: str, profesion: str) -> int:
         sortilegios_prof = TABLA_CGT4["puntos_por_profesion"][profesion].get("sortilegios", 0)
 
     total_prob = prob_raza + (sortilegios_prof * 20)
-    return min(100, max(0, total_prob))
+    return max(0, total_prob)

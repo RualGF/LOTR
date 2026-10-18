@@ -104,6 +104,8 @@ document.addEventListener('DOMContentLoaded', () => {
     sortilegio_tirada: null,
     sortilegio_exito: false,
     listas_sortilegios: [],
+    intentos_sortilegios: [],
+    lista_sortilegio_historial: null,
 
     // Combate y Vida
     combate: {
@@ -2393,61 +2395,389 @@ document.addEventListener('DOMContentLoaded', () => {
   // =========================================================================
   function initPaso7Sortilegios() {
     actualizarFormulaSortilegios();
+    renderizarHistorialSortilegio();
+    renderizarIntentosSortilegios();
     poblarListasSortilegiosCheckboxes();
+  }
+
+  function obtenerListasAccesiblesPersonaje() {
+    const regla = REGLAS_MAGIA_PROFESION[state.profesion] || REGLAS_MAGIA_PROFESION["Guerrero"];
+    const dominioActivo = state.dominio_magia || "Esencia";
+    const res = [];
+
+    // 1. Propias
+    let propias = [];
+    if (regla.listas_propias_prof === "Mago") {
+      propias = ["Ley de la tierra", "Ley del hielo", "Ley de la luz", "Ley del fuego", "Puente sublime", "Ley del agua", "Cambios vitales", "Ley del viento"];
+    } else if (regla.listas_propias_prof === "Animista") {
+      propias = ["Dominio de las plantas", "Canalización directa", "Dominio de los animales", "Vías de los músculos y huesos", "Vías de la sangre", "Vías de los órganos", "Purificaciones", "Creaciones"];
+    } else if (regla.listas_propias_prof === "Bardo") {
+      propias = ["Canciones de control", "Conocimiento de los objetos", "Sabiduría", "Control del sonido"];
+    } else if (regla.listas_propias_prof === "Montaraz") {
+      propias = ["Dominio de las sendas", "Vías de movimiento", "Maneras de la naturaleza", "Vías de la naturaleza"];
+    }
+
+    propias.forEach(nombre => {
+      res.push({
+        nombre,
+        tipo: `Propia de ${state.profesion}`,
+        maxNivel: `Niv. 1-${regla.propias_max_nivel}`
+      });
+    });
+
+    // 2. Abiertas
+    const maxNivelAbiertas = regla.abiertas_max_nivel || 3;
+    const abiertas = dominioActivo === "Esencia" ? [
+      "Enaltecimiento físico", "Mano de la Esencia", "Ilusiones", "Vías de apertura",
+      "Vías de los sortilegios", "Vías de la Esencia", "Dominio espiritual", "Percepciones de la Esencia"
+    ] : [
+      "Maestría en la detección", "Vías de la luz y del sonido", "Serenar espíritus", "Vías de la superficie",
+      "Protecciones", "Defensa de sortilegios", "Movimiento de la naturaleza", "Conocimiento de la naturaleza"
+    ];
+
+    abiertas.forEach(nombre => {
+      res.push({
+        nombre,
+        tipo: `Abierta de ${dominioActivo}`,
+        maxNivel: `Hasta Niv. ${maxNivelAbiertas}`
+      });
+    });
+
+    return { propias, abiertas, todas: res };
+  }
+
+  function sincronizarListasAprendidas() {
+    const aprendidas = [];
+    if (state.historial_sortilegio_extra && state.lista_sortilegio_historial) {
+      if (!aprendidas.includes(state.lista_sortilegio_historial)) {
+        aprendidas.push(state.lista_sortilegio_historial);
+      }
+    }
+    (state.intentos_sortilegios || []).forEach(it => {
+      if (it.prob >= 100) {
+        it.exito = true;
+        if (!aprendidas.includes(it.lista)) aprendidas.push(it.lista);
+      } else if (it.exito === true) {
+        if (!aprendidas.includes(it.lista)) aprendidas.push(it.lista);
+      }
+    });
+    state.listas_sortilegios = aprendidas;
   }
 
   function actualizarFormulaSortilegios() {
     const probRaza = state.prob_sortilegios_raza || 0;
     const gradosProf = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.sortilegios) || 0;
     const probProf = gradosProf * 20;
-    const probTotal = Math.min(100, probRaza + probProf);
+    const probTotal = probRaza + probProf;
     state.sortilegio_prob_total = probTotal;
+
+    // Limpiar intentos con listas que ya no sean accesibles si cambió profesión o dominio
+    const { todas } = obtenerListasAccesiblesPersonaje();
+    const nombresAccesibles = todas.map(t => t.nombre);
+    if (state.intentos_sortilegios) {
+      state.intentos_sortilegios = state.intentos_sortilegios.filter(it => nombresAccesibles.includes(it.lista));
+    }
+
+    const probAsignada = (state.intentos_sortilegios || []).reduce((acc, it) => acc + (it.prob || 0), 0);
+    const probRestante = Math.max(0, probTotal - probAsignada);
 
     const elRaza = document.getElementById('sp-math-raza');
     const elProf = document.getElementById('sp-math-prof');
     const elTot = document.getElementById('sp-prob-total-disp');
+    const elAsig = document.getElementById('sp-prob-asignada');
+    const elRest = document.getElementById('sp-prob-restante');
+    const badgeRest = document.getElementById('badge-sp-restante');
+    const titleProf = document.getElementById('sp-prof-cat-title');
 
     if (elRaza) elRaza.textContent = `${probRaza}%`;
     if (elProf) elProf.textContent = `${gradosProf} × 20% = ${probProf}%`;
     if (elTot) elTot.textContent = `${probTotal}%`;
+    if (elAsig) elAsig.textContent = `${probAsignada}%`;
+    if (elRest) elRest.textContent = `${probRestante}%`;
 
-    const actionCont = document.getElementById('sp-action-container');
-    if (!actionCont) return;
-    actionCont.innerHTML = '';
+    if (badgeRest) {
+      if (probRestante > 0) {
+        badgeRest.style.background = '#92e090';
+        badgeRest.style.color = '#112e11';
+      } else {
+        badgeRest.style.background = '#e2e8f0';
+        badgeRest.style.color = '#475569';
+      }
+    }
 
-    if (probTotal >= 100) {
-      actionCont.innerHTML = `
-        <span class="badge-tag" style="background: var(--c-gold); color: #111; font-weight: bold; font-size: 13px; padding: 6px 12px;">
-          ✓ 100% Elección Directa Automática
-        </span>
+    if (titleProf) {
+      titleProf.textContent = `${state.profesion} (${state.dominio_magia || 'Sin Dominio'})`;
+    }
+
+    sincronizarListasAprendidas();
+    return { probTotal, probAsignada, probRestante };
+  }
+
+  function renderizarHistorialSortilegio() {
+    const histCont = document.getElementById('sp-historial-section');
+    if (!histCont) return;
+
+    if (!state.historial_sortilegio_extra) {
+      histCont.style.display = 'none';
+      histCont.innerHTML = '';
+      return;
+    }
+
+    histCont.style.display = 'block';
+    const { todas } = obtenerListasAccesiblesPersonaje();
+    if (!state.lista_sortilegio_historial && todas.length > 0) {
+      state.lista_sortilegio_historial = todas[0].nombre;
+    }
+
+    histCont.innerHTML = `
+      <div style="background: #fefce8; border: 1.5px solid #eab308; border-radius: 6px; padding: 12px 14px; box-shadow: 0 1px 3px rgba(0,0,0,0.05);">
+        <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <div>
+            <span style="font-weight: 700; color: #854d0e; font-size: 13.5px;">✨ Capacidad Especial de Historial (71-75 — Eficacia con los sortilegios):</span>
+            <p style="margin: 2px 0 0 0; font-size: 12.5px; color: #713f12;">Otorga 1 lista de sortilegios extra garantizada (100% directa, sin consumir tu reserva de probabilidad):</p>
+          </div>
+          <div>
+            <select id="sel-spell-historial" style="padding: 6px 10px; font-weight: 600; font-size: 13px; border: 1.5px solid #ca8a04; border-radius: 4px; background: #fff;">
+              ${todas.map(l => `<option value="${l.nombre}" ${state.lista_sortilegio_historial === l.nombre ? 'selected' : ''}>${l.nombre} (${l.tipo})</option>`).join('')}
+            </select>
+          </div>
+        </div>
+      </div>
+    `;
+
+    const sel = histCont.querySelector('#sel-spell-historial');
+    if (sel) {
+      sel.addEventListener('change', e => {
+        state.lista_sortilegio_historial = e.target.value;
+        sincronizarListasAprendidas();
+        actualizarFormulaSortilegios();
+        renderizarIntentosSortilegios();
+        poblarListasSortilegiosCheckboxes();
+        recalcularTodo();
+      });
+    }
+  }
+
+  function renderizarIntentosSortilegios() {
+    const cont = document.getElementById('sp-attempts-container');
+    const globalActions = document.getElementById('sp-global-actions');
+    if (!cont) return;
+
+    const { probTotal, probAsignada, probRestante } = actualizarFormulaSortilegios();
+    cont.innerHTML = '';
+    if (globalActions) globalActions.innerHTML = '';
+
+    if (!state.intentos_sortilegios) state.intentos_sortilegios = [];
+
+    // Botón global de tirar todas las pendientes si hay más de 1
+    const pendientes = state.intentos_sortilegios.filter(it => it.prob < 100 && it.tirada === null);
+    if (pendientes.length > 1 && globalActions) {
+      globalActions.innerHTML = `
+        <button id="btn-roll-all-spells" class="btn btn-sm btn-accent">${ICON_DICE_SVG} Tirar todas las pendientes (${pendientes.length})</button>
       `;
-      state.sortilegio_exito = true;
-      const bRes = document.getElementById('sp-result-banner');
-      if (bRes) bRes.style.display = 'none';
-    } else {
-      actionCont.innerHTML = `
-        <button id="btn-roll-sortilegios" class="btn btn-accent">${ICON_DICE_SVG} Tirar 1d100 (Necesitas ≤ ${probTotal}%)</button>
-      `;
-      const btnRoll = document.getElementById('btn-roll-sortilegios');
-      if (btnRoll) {
-        btnRoll.addEventListener('click', () => {
-          const d = rollD100();
-          state.sortilegio_tirada = d;
-          state.sortilegio_exito = d <= probTotal;
-
-          const banner = document.getElementById('sp-result-banner');
-          banner.style.display = 'flex';
-          const resText = document.getElementById('sp-result-text');
-
-          if (state.sortilegio_exito) {
-            resText.innerHTML = `<span style="color: #92e090;">Resultado: ${d} ≤ ${probTotal}% — ¡Éxito! Aprendes una lista de sortilegios.</span>`;
-          } else {
-            resText.innerHTML = `<span style="color: #e09292;">Resultado: ${d} > ${probTotal}% — No superada. Se conserva el grado para el aprendizaje.</span>`;
-          }
+      const btnAll = document.getElementById('btn-roll-all-spells');
+      if (btnAll) {
+        btnAll.addEventListener('click', () => {
+          pendientes.forEach(it => {
+            const d = rollD100();
+            it.tirada = d;
+            it.exito = d <= it.prob;
+          });
+          sincronizarListasAprendidas();
+          actualizarFormulaSortilegios();
+          renderizarIntentosSortilegios();
+          poblarListasSortilegiosCheckboxes();
           recalcularTodo();
         });
       }
     }
+
+    if (state.intentos_sortilegios.length === 0) {
+      cont.innerHTML = `
+        <div class="empty-attempts-box" style="text-align: center; padding: 22px 16px; border: 1.5px dashed #d5c8b5; border-radius: 8px; background: rgba(255,255,255,0.45); color: #786650;">
+          <div style="font-size: 15px; font-weight: 700; margin-bottom: 4px;">📖 Ninguna lista seleccionada para estudiar todavía</div>
+          <span style="font-size: 13px; opacity: 0.9;">Haz clic en <strong>"+ Estudiar lista"</strong> en el catálogo inferior para seleccionar las listas que intentará aprender tu personaje y asignarles probabilidad.</span>
+        </div>
+      `;
+      return;
+    }
+
+    const { todas } = obtenerListasAccesiblesPersonaje();
+
+    state.intentos_sortilegios.forEach((it, idx) => {
+      const card = document.createElement('div');
+      const es100 = it.prob >= 100;
+      const aprendida = es100 || it.exito === true;
+      const fallida = !es100 && it.exito === false;
+      card.className = `spell-attempt-card ${aprendida ? 'learned' : (fallida ? 'failed' : '')}`;
+
+      const meta = todas.find(t => t.nombre === it.lista) || { tipo: 'Lista accesible', maxNivel: '' };
+
+      let resolucionHtml = '';
+      if (es100) {
+        resolucionHtml = `
+          <div class="spell-badge-auto">
+            ✓ 100% Asegurada (Éxito automático)
+          </div>
+        `;
+      } else if (it.tirada === null) {
+        resolucionHtml = `
+          <div class="spell-resolution-box">
+            <button class="btn btn-sm btn-accent btn-roll-attempt" data-idx="${idx}">
+              ${ICON_DICE_SVG} Tirar 1d100 (≤ ${it.prob}%)
+            </button>
+            <span class="small-text" style="color: #6b5a45;">Pendiente de tirada</span>
+          </div>
+        `;
+      } else if (it.exito === true) {
+        resolucionHtml = `
+          <div class="spell-resolution-box">
+            <div class="spell-badge-success">
+              🎲 Tirada: <strong>${it.tirada}</strong> ≤ ${it.prob}% ➔ ¡Éxito! Aprendida
+            </div>
+            <button class="btn btn-sm btn-secondary btn-reroll-attempt" data-idx="${idx}" title="Repetir tirada de prueba">
+              🔄 Repetir
+            </button>
+          </div>
+        `;
+      } else {
+        resolucionHtml = `
+          <div class="spell-resolution-box">
+            <div class="spell-badge-failure">
+              <strong>🎲 Tirada: ${it.tirada} > ${it.prob}% ➔ No aprendida</strong>
+              <span>Puntos/probabilidad (${it.prob}%) conservados para el siguiente nivel</span>
+            </div>
+            <button class="btn btn-sm btn-secondary btn-reroll-attempt" data-idx="${idx}" title="Repetir tirada de prueba">
+              🔄 Repetir
+            </button>
+          </div>
+        `;
+      }
+
+      card.innerHTML = `
+        <div class="spell-attempt-header">
+          <div class="spell-attempt-title">
+            <span>${aprendida ? '⭐' : (fallida ? '❌' : '📜')} ${it.lista}</span>
+            <span class="spell-level-badge" style="font-size: 11px;">${meta.tipo} ${meta.maxNivel ? '• ' + meta.maxNivel : ''}</span>
+          </div>
+          <div>
+            <button class="btn btn-sm btn-outline btn-remove-attempt" data-idx="${idx}" title="Quitar lista y liberar probabilidad">✕ Quitar</button>
+          </div>
+        </div>
+        <div class="spell-attempt-body">
+          <div class="spell-prob-control-group">
+            <label class="small-text" style="font-weight: 600; color: #4a3828;">Probabilidad asignada:</label>
+            <div class="spell-prob-inputs">
+              <button class="btn btn-sm btn-secondary btn-step-prob" data-idx="${idx}" data-delta="-20" title="-20%">-20%</button>
+              <button class="btn btn-sm btn-secondary btn-step-prob" data-idx="${idx}" data-delta="-10" title="-10%">-10%</button>
+              <input type="number" min="1" max="100" class="spell-prob-val-input" value="${it.prob}" data-idx="${idx}">
+              <span style="font-weight: bold; color: #4a3828;">%</span>
+              <button class="btn btn-sm btn-secondary btn-step-prob" data-idx="${idx}" data-delta="10" title="+10%">+10%</button>
+              <button class="btn btn-sm btn-secondary btn-step-prob" data-idx="${idx}" data-delta="20" title="+20%">+20%</button>
+            </div>
+            <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-top: 4px;">
+              <span class="small-text" style="font-size: 10.5px; opacity: 0.8; align-self: center;">Preajustes:</span>
+              <button class="btn-prob-preset" data-idx="${idx}" data-val="100">100%</button>
+              <button class="btn-prob-preset" data-idx="${idx}" data-val="80">80%</button>
+              <button class="btn-prob-preset" data-idx="${idx}" data-val="60">60%</button>
+              <button class="btn-prob-preset" data-idx="${idx}" data-val="50">50%</button>
+              <button class="btn-prob-preset" data-idx="${idx}" data-val="40">40%</button>
+              <button class="btn-prob-preset" data-idx="${idx}" data-val="20">20%</button>
+              <button class="btn-prob-preset" data-idx="${idx}" data-val="max">Máx. posible</button>
+            </div>
+          </div>
+          <div>
+            ${resolucionHtml}
+          </div>
+        </div>
+      `;
+
+      cont.appendChild(card);
+    });
+
+    // Event listeners para controles en tarjetas
+    cont.querySelectorAll('.btn-remove-attempt').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const idx = parseInt(e.currentTarget.dataset.idx, 10);
+        state.intentos_sortilegios.splice(idx, 1);
+        sincronizarListasAprendidas();
+        actualizarFormulaSortilegios();
+        renderizarIntentosSortilegios();
+        poblarListasSortilegiosCheckboxes();
+        recalcularTodo();
+      });
+    });
+
+    function actualizarProbIntento(idx, nuevoVal) {
+      const it = state.intentos_sortilegios[idx];
+      if (!it) return;
+      const { probTotal } = actualizarFormulaSortilegios();
+      const otros = state.intentos_sortilegios.filter((_, i) => i !== idx).reduce((sum, x) => sum + (x.prob || 0), 0);
+      const maxPermitido = Math.max(1, Math.min(100, probTotal - otros));
+      const valFinal = Math.max(1, Math.min(maxPermitido, nuevoVal));
+
+      if (valFinal !== it.prob) {
+        it.prob = valFinal;
+        it.tirada = null;
+        it.exito = null;
+        sincronizarListasAprendidas();
+        actualizarFormulaSortilegios();
+        renderizarIntentosSortilegios();
+        poblarListasSortilegiosCheckboxes();
+        recalcularTodo();
+      }
+    }
+
+    cont.querySelectorAll('.spell-prob-val-input').forEach(inp => {
+      inp.addEventListener('change', e => {
+        const idx = parseInt(e.target.dataset.idx, 10);
+        const val = parseInt(e.target.value, 10) || 20;
+        actualizarProbIntento(idx, val);
+      });
+    });
+
+    cont.querySelectorAll('.btn-step-prob').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const idx = parseInt(e.currentTarget.dataset.idx, 10);
+        const delta = parseInt(e.currentTarget.dataset.delta, 10);
+        const it = state.intentos_sortilegios[idx];
+        if (it) {
+          actualizarProbIntento(idx, it.prob + delta);
+        }
+      });
+    });
+
+    cont.querySelectorAll('.btn-prob-preset').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const idx = parseInt(e.currentTarget.dataset.idx, 10);
+        const valStr = e.currentTarget.dataset.val;
+        if (valStr === 'max') {
+          const { probTotal } = actualizarFormulaSortilegios();
+          const otros = state.intentos_sortilegios.filter((_, i) => i !== idx).reduce((sum, x) => sum + (x.prob || 0), 0);
+          const maxPermitido = Math.max(1, Math.min(100, probTotal - otros));
+          actualizarProbIntento(idx, maxPermitido);
+        } else {
+          actualizarProbIntento(idx, parseInt(valStr, 10));
+        }
+      });
+    });
+
+    cont.querySelectorAll('.btn-roll-attempt, .btn-reroll-attempt').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const idx = parseInt(e.currentTarget.dataset.idx, 10);
+        const it = state.intentos_sortilegios[idx];
+        if (it) {
+          const d = rollD100();
+          it.tirada = d;
+          it.exito = d <= it.prob;
+          sincronizarListasAprendidas();
+          actualizarFormulaSortilegios();
+          renderizarIntentosSortilegios();
+          poblarListasSortilegiosCheckboxes();
+          recalcularTodo();
+        }
+      });
+    });
   }
 
   function poblarListasSortilegiosCheckboxes() {
@@ -2456,35 +2786,71 @@ document.addEventListener('DOMContentLoaded', () => {
     cont.innerHTML = '';
 
     const regla = REGLAS_MAGIA_PROFESION[state.profesion] || REGLAS_MAGIA_PROFESION["Guerrero"];
-    const dominioActivo = state.dominio_magia;
+    const dominioActivo = state.dominio_magia || "Esencia";
+    const { probRestante } = actualizarFormulaSortilegios();
 
-    // Helper para crear checkbox de sortilegio
-    function crearItemSortilegio(nombre, badgeTexto, accesible = true) {
-      const label = document.createElement('label');
-      const aprendida = state.listas_sortilegios.includes(nombre);
-      label.className = `spell-checkbox-item ${aprendida ? 'checked' : ''} ${accesible ? '' : 'disabled'}`;
+    // Helper para crear tarjeta de catálogo de sortilegio
+    function crearItemCatalogo(nombre, badgeTexto, accesible = true) {
+      const card = document.createElement('div');
+      const intento = (state.intentos_sortilegios || []).find(it => it.lista === nombre);
+      const esHistorial = state.historial_sortilegio_extra && state.lista_sortilegio_historial === nombre;
+      const aprendida = esHistorial || (intento && (intento.prob >= 100 || intento.exito === true));
+      const fallida = intento && intento.exito === false && intento.prob < 100;
+      const enEstudio = intento && intento.tirada === null && intento.prob < 100;
 
-      label.innerHTML = `
-        <input type="checkbox" class="check-spell-list" value="${nombre}" ${aprendida ? 'checked' : ''} ${accesible ? '' : 'disabled'}>
-        <span style="font-weight: ${aprendida ? 'bold' : 'normal'};">${nombre}</span>
-        <span class="spell-level-badge">${badgeTexto}</span>
-      `;
+      let cls = 'spell-card-catalog-item';
+      if (aprendida) cls += ' is-learned';
+      else if (fallida) cls += ' is-failed';
+      else if (enEstudio) cls += ' in-attempt';
+      if (!accesible) cls += ' disabled';
+      card.className = cls;
 
-      const inp = label.querySelector('input');
-      if (inp && accesible) {
-        inp.addEventListener('change', e => {
-          if (e.target.checked) {
-            if (!state.listas_sortilegios.includes(nombre)) state.listas_sortilegios.push(nombre);
-            label.classList.add('checked');
-          } else {
-            state.listas_sortilegios = state.listas_sortilegios.filter(l => l !== nombre);
-            label.classList.remove('checked');
-          }
-          recalcularTodo();
-        });
+      let estadoHtml = '';
+      if (!accesible) {
+        estadoHtml = `<span class="spell-level-badge" style="background:#fee2e2; color:#991b1b;">No accesible</span>`;
+      } else if (esHistorial) {
+        estadoHtml = `<span class="badge-tag" style="background:#fef3c7; color:#854d0e; font-weight:bold;">✨ Historial (100%)</span>`;
+      } else if (aprendida) {
+        estadoHtml = `
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="badge-tag" style="background:#dcfce7; color:#15803d; font-weight:bold;">✓ Aprendida (${intento ? intento.prob + '%' : '100%'})</span>
+            ${intento ? `<button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button>` : ''}
+          </div>
+        `;
+      } else if (enEstudio) {
+        estadoHtml = `
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="badge-tag" style="background:#fef3c7; color:#92400e; font-weight:bold;">⏳ En estudio (${intento.prob}%)</span>
+            <button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button>
+          </div>
+        `;
+      } else if (fallida) {
+        estadoHtml = `
+          <div style="display: flex; align-items: center; gap: 6px;">
+            <span class="badge-tag" style="background:#fee2e2; color:#991b1b; font-weight:bold;">❌ Fallo (${intento.prob}%)</span>
+            <button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button>
+          </div>
+        `;
+      } else {
+        const puedeAnadir = probRestante > 0;
+        estadoHtml = `
+          <button class="btn btn-sm ${puedeAnadir ? 'btn-secondary' : 'btn-outline'} btn-cat-add" data-lista="${nombre}" ${puedeAnadir ? '' : 'disabled'} title="${puedeAnadir ? 'Añadir esta lista a tus intentos de estudio' : 'No queda probabilidad libre disponible'}">
+            + Estudiar lista
+          </button>
+        `;
       }
 
-      return label;
+      card.innerHTML = `
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <strong style="color: #2d1e11;">${nombre}</strong>
+          <span class="spell-level-badge">${badgeTexto}</span>
+        </div>
+        <div>
+          ${estadoHtml}
+        </div>
+      `;
+
+      return card;
     }
 
     // Banner informativo superior
@@ -2496,7 +2862,7 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
     cont.appendChild(bannerInfo);
 
-    // 1. Listas Propias de la Profesión (Mago, Animista, Bardo, Montaraz)
+    // 1. Listas Propias de la Profesión
     if (regla.listas_propias_prof) {
       let listasPropias = [];
       if (regla.listas_propias_prof === "Mago") {
@@ -2520,12 +2886,12 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
       const grid = groupBox.querySelector('.spell-lists-grid');
       listasPropias.forEach(nombre => {
-        grid.appendChild(crearItemSortilegio(nombre, `Niv. 1-${regla.propias_max_nivel}`, true));
+        grid.appendChild(crearItemCatalogo(nombre, `Niv. 1-${regla.propias_max_nivel}`, true));
       });
       cont.appendChild(groupBox);
     }
 
-    // 2. Listas Abiertas de su Dominio (Esencia o Canalización)
+    // 2. Listas Abiertas de su Dominio
     const maxNivelAbiertas = regla.abiertas_max_nivel;
     const listasAbiertas = dominioActivo === "Esencia" ? [
       "Enaltecimiento físico", "Mano de la Esencia", "Ilusiones", "Vías de apertura",
@@ -2546,13 +2912,13 @@ document.addEventListener('DOMContentLoaded', () => {
     `;
     const gridAbiertas = groupBoxAbiertas.querySelector('.spell-lists-grid');
     listasAbiertas.forEach(nombre => {
-      gridAbiertas.appendChild(crearItemSortilegio(nombre, `Hasta Niv. ${maxNivelAbiertas}`, true));
+      gridAbiertas.appendChild(crearItemCatalogo(nombre, `Hasta Niv. ${maxNivelAbiertas}`, true));
     });
     cont.appendChild(groupBoxAbiertas);
 
-    // 3. Acordeón / Bloque de otras listas de MERP (no accesibles para esta profesión)
+    // 3. Acordeón / Bloque de otras listas de MERP
     const listasOtras = (REGLAS_MERP.listasSortilegios || []).filter(nombre => {
-      return !cont.querySelector(`input[value="${nombre}"]`);
+      return !cont.querySelector(`[data-lista="${nombre}"]`);
     });
 
     if (listasOtras.length > 0) {
@@ -2567,10 +2933,47 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
       const gridOtras = details.querySelector('.spell-lists-grid');
       listasOtras.forEach(nombre => {
-        gridOtras.appendChild(crearItemSortilegio(nombre, "No accesible", false));
+        gridOtras.appendChild(crearItemCatalogo(nombre, "No accesible", false));
       });
       cont.appendChild(details);
     }
+
+    // Event listeners en el catálogo
+    cont.querySelectorAll('.btn-cat-add').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const nombre = e.currentTarget.dataset.lista;
+        if (!state.intentos_sortilegios) state.intentos_sortilegios = [];
+        const { probRestante } = actualizarFormulaSortilegios();
+        if (probRestante <= 0) {
+          alert('No queda probabilidad disponible. Reduce o elimina otra lista para asignar a esta.');
+          return;
+        }
+        const asig = Math.min(100, probRestante);
+        state.intentos_sortilegios.push({
+          lista: nombre,
+          prob: asig,
+          tirada: null,
+          exito: null
+        });
+        sincronizarListasAprendidas();
+        actualizarFormulaSortilegios();
+        renderizarIntentosSortilegios();
+        poblarListasSortilegiosCheckboxes();
+        recalcularTodo();
+      });
+    });
+
+    cont.querySelectorAll('.btn-cat-quitar').forEach(btn => {
+      btn.addEventListener('click', e => {
+        const nombre = e.currentTarget.dataset.lista;
+        state.intentos_sortilegios = (state.intentos_sortilegios || []).filter(it => it.lista !== nombre);
+        sincronizarListasAprendidas();
+        actualizarFormulaSortilegios();
+        renderizarIntentosSortilegios();
+        poblarListasSortilegiosCheckboxes();
+        recalcularTodo();
+      });
+    });
   }
 
   // =========================================================================
@@ -3742,12 +4145,26 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3. Sortilegios RS-1 (1 a 8)
     const spellsCont = document.getElementById('rs1-spells-list');
     spellsCont.innerHTML = '';
+    const aprendidas = state.listas_sortilegios || [];
+    const fallidas = (state.intentos_sortilegios || [])
+      .filter(it => it.exito === false && !aprendidas.includes(it.lista))
+      .map(it => `${it.lista} (${it.prob}% acum.)`);
+
+    const todasLineas = [
+      ...aprendidas.map(nom => ({ nom, aprendida: true })),
+      ...fallidas.map(nom => ({ nom, aprendida: false }))
+    ];
+
     for (let i = 0; i < 8; i++) {
-      const spellName = state.listas_sortilegios[i];
+      const it = todasLineas[i];
       const div = document.createElement('div');
       div.className = 'rs1-spell-item';
-      if (spellName) {
-        div.innerHTML = `<span class="spell-num">${i + 1})</span> <span class="spell-name">${spellName}</span> <span class="spell-mark">(X)</span>`;
+      if (it) {
+        if (it.aprendida) {
+          div.innerHTML = `<span class="spell-num">${i + 1})</span> <span class="spell-name">${it.nom}</span> <span class="spell-mark" style="color: #15803d; font-weight: bold;">(X)</span>`;
+        } else {
+          div.innerHTML = `<span class="spell-num">${i + 1})</span> <span class="spell-name" style="color: #854d0e; font-style: italic;">${it.nom}</span> <span class="spell-mark">( )</span>`;
+        }
       } else {
         div.innerHTML = `<span class="spell-num">${i + 1})</span> <span class="spell-name empty-line"></span> <span class="spell-mark">( )</span>`;
       }
@@ -4020,6 +4437,9 @@ document.addEventListener('DOMContentLoaded', () => {
     state.historial_bonos_habilidades = {};
     state.historial_resistencia_dolor = false;
     state.listas_sortilegios = [];
+    state.intentos_sortilegios = [];
+    state.lista_sortilegio_historial = null;
+    state.sortilegio_prob_total = 0;
     state.combate = {
       puntos_vida: 0,
       tiradas_pv: [],
@@ -4138,6 +4558,8 @@ ${nomVar} = {
     "monedas": ${JSON.stringify(s.monedas || { mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 })},
     "idiomas": ${JSON.stringify(s.idiomas)},
     "listas_sortilegios": ${JSON.stringify(s.listas_sortilegios)},
+    "intentos_sortilegios": ${JSON.stringify(s.intentos_sortilegios || [])},
+    "lista_sortilegio_historial": ${JSON.stringify(s.lista_sortilegio_historial || null)},
     "grados_habilidad": ${JSON.stringify(gradosTot, null, 8)},
     "grados_adolescencia": ${JSON.stringify(s.grados_adolescencia)},
     "grados_desarrollo": ${JSON.stringify(s.grados_desarrollo)},
@@ -4241,6 +4663,8 @@ ${nomVar} = {
         }
 
         if (pj.listas_sortilegios) state.listas_sortilegios = pj.listas_sortilegios;
+        if (pj.intentos_sortilegios) state.intentos_sortilegios = pj.intentos_sortilegios;
+        if (pj.lista_sortilegio_historial) state.lista_sortilegio_historial = pj.lista_sortilegio_historial;
         if (pj.habilidades_secundarias && Array.isArray(pj.habilidades_secundarias)) {
           state.habilidades_secundarias = pj.habilidades_secundarias.map(s => {
             if (typeof s === 'string') {

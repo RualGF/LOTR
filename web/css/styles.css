@@ -1741,6 +1741,180 @@ textarea:focus {
   color: #92e090;
 }
 
+.spell-prob-status-pills {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.spell-attempts-list {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.spell-attempt-card {
+  background: #fffefb;
+  border: 1.5px solid var(--c-gold, #c69c3a);
+  border-radius: 8px;
+  padding: 14px 16px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+  transition: all 0.2s ease;
+}
+
+.spell-attempt-card.learned {
+  border-color: #22c55e;
+  background: #f6fef9;
+}
+
+.spell-attempt-card.failed {
+  border-color: #f59e0b;
+  background: #fffbf2;
+}
+
+.spell-attempt-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  border-bottom: 1px solid #ebdcc5;
+  padding-bottom: 8px;
+}
+
+.spell-attempt-title {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-weight: 700;
+  color: #2d1e11;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.spell-attempt-body {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.spell-prob-control-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.spell-prob-inputs {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.spell-prob-val-input {
+  width: 65px;
+  text-align: center;
+  font-weight: bold;
+  font-size: 15px;
+  padding: 4px 6px;
+  border: 1.5px solid #d4c7b2;
+  border-radius: 4px;
+  background: #fff;
+}
+
+.btn-prob-preset {
+  background: #f4ede2;
+  border: 1px solid #dcd1be;
+  border-radius: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  cursor: pointer;
+  color: #5a4835;
+  transition: all 0.15s ease;
+}
+
+.btn-prob-preset:hover {
+  background: var(--c-gold);
+  color: #111;
+}
+
+.spell-resolution-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.spell-badge-auto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #dcfce7;
+  color: #15803d;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid #86efac;
+}
+
+.spell-badge-success {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #dcfce7;
+  color: #15803d;
+  font-weight: 700;
+  font-size: 13px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid #86efac;
+}
+
+.spell-badge-failure {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 2px;
+  background: #fef2f2;
+  color: #991b1b;
+  font-size: 12px;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid #fecaca;
+}
+
+.spell-card-catalog-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: #fffdf9;
+  border: 1px solid #d4c7b2;
+  border-radius: 4px;
+  padding: 8px 12px;
+  font-size: 13px;
+  transition: all 0.15s ease;
+}
+
+.spell-card-catalog-item.in-attempt {
+  border-color: var(--c-gold);
+  background: #fefbf3;
+}
+
+.spell-card-catalog-item.is-learned {
+  border-color: #22c55e;
+  background: #f0fdf4;
+}
+
+.spell-card-catalog-item.is-failed {
+  border-color: #f59e0b;
+  background: #fffbeb;
+  opacity: 0.85;
+}
+
 .pd-category-card {
   background: #fff;
   border: 1px solid #d9ccb8;
