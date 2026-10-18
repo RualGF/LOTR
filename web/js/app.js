@@ -2807,26 +2807,34 @@ document.addEventListener('DOMContentLoaded', () => {
 
       let estadoHtml = '';
       if (!accesible) {
-        estadoHtml = `<span class="spell-level-badge" style="background:#fee2e2; color:#991b1b;">No accesible</span>`;
+        estadoHtml = `
+          <div class="spell-cat-status">
+            <span class="badge-tag" style="background:#fee2e2; color:#991b1b; font-weight:600; width: 100%;">No accesible</span>
+          </div>
+        `;
       } else if (esHistorial) {
-        estadoHtml = `<span class="badge-tag" style="background:#fef3c7; color:#854d0e; font-weight:bold;">✨ Historial (100%)</span>`;
+        estadoHtml = `
+          <div class="spell-cat-status">
+            <span class="badge-tag" style="background:#fef3c7; color:#854d0e; font-weight:bold; width: 100%;">✨ Historial (100%)</span>
+          </div>
+        `;
       } else if (aprendida) {
         estadoHtml = `
-          <div style="display: flex; align-items: center; gap: 6px;">
+          <div class="spell-cat-status">
             <span class="badge-tag" style="background:#dcfce7; color:#15803d; font-weight:bold;">✓ Aprendida (${intento ? intento.prob + '%' : '100%'})</span>
             ${intento ? `<button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button>` : ''}
           </div>
         `;
       } else if (enEstudio) {
         estadoHtml = `
-          <div style="display: flex; align-items: center; gap: 6px;">
+          <div class="spell-cat-status">
             <span class="badge-tag" style="background:#fef3c7; color:#92400e; font-weight:bold;">⏳ En estudio (${intento.prob}%)</span>
             <button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button>
           </div>
         `;
       } else if (fallida) {
         estadoHtml = `
-          <div style="display: flex; align-items: center; gap: 6px;">
+          <div class="spell-cat-status">
             <span class="badge-tag" style="background:#fee2e2; color:#991b1b; font-weight:bold;">❌ Fallo (${intento.prob}%)</span>
             <button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button>
           </div>
@@ -2841,11 +2849,11 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       card.innerHTML = `
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <strong style="color: #2d1e11;">${nombre}</strong>
+        <div class="spell-cat-header">
+          <strong class="spell-cat-name">${nombre}</strong>
           <span class="spell-level-badge">${badgeTexto}</span>
         </div>
-        <div>
+        <div class="spell-cat-action">
           ${estadoHtml}
         </div>
       `;
@@ -4135,9 +4143,9 @@ document.addEventListener('DOMContentLoaded', () => {
       const div = document.createElement('div');
       div.className = 'rs1-lang-item';
       if (idData && idData.nombre) {
-        div.innerHTML = `<span class="lang-num">${i + 1})</span> <span class="lang-name">${idData.nombre}</span> <strong class="lang-grade">${idData.grado}</strong>`;
+        div.innerHTML = `<div class="lang-name-group"><span class="lang-num">${i + 1})</span> <span class="lang-name">${idData.nombre}</span></div> <strong class="lang-grade">${idData.grado}</strong>`;
       } else {
-        div.innerHTML = `<span class="lang-num">${i + 1})</span> <span class="lang-name empty-line"></span> <span class="lang-grade"></span>`;
+        div.innerHTML = `<div class="lang-name-group"><span class="lang-num">${i + 1})</span> <span class="lang-name empty-line"></span></div> <span class="lang-grade"></span>`;
       }
       langsCont.appendChild(div);
     }
@@ -4146,13 +4154,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const spellsCont = document.getElementById('rs1-spells-list');
     spellsCont.innerHTML = '';
     const aprendidas = state.listas_sortilegios || [];
-    const fallidas = (state.intentos_sortilegios || [])
-      .filter(it => it.exito === false && !aprendidas.includes(it.lista))
-      .map(it => `${it.lista} (${it.prob}% acum.)`);
+    const noAprendidas = (state.intentos_sortilegios || [])
+      .filter(it => !aprendidas.includes(it.lista));
 
     const todasLineas = [
-      ...aprendidas.map(nom => ({ nom, aprendida: true })),
-      ...fallidas.map(nom => ({ nom, aprendida: false }))
+      ...aprendidas.map(nom => ({ nom, aprendida: true, mark: '(X)' })),
+      ...noAprendidas.map(it => ({ nom: it.lista, aprendida: false, mark: `(${it.prob}%)` }))
     ];
 
     for (let i = 0; i < 8; i++) {
@@ -4161,12 +4168,12 @@ document.addEventListener('DOMContentLoaded', () => {
       div.className = 'rs1-spell-item';
       if (it) {
         if (it.aprendida) {
-          div.innerHTML = `<span class="spell-num">${i + 1})</span> <span class="spell-name">${it.nom}</span> <span class="spell-mark" style="color: #15803d; font-weight: bold;">(X)</span>`;
+          div.innerHTML = `<div class="spell-name-group"><span class="spell-num">${i + 1})</span> <span class="spell-name">${it.nom}</span></div> <span class="spell-mark" style="color: #15803d; font-weight: bold;">(X)</span>`;
         } else {
-          div.innerHTML = `<span class="spell-num">${i + 1})</span> <span class="spell-name" style="color: #854d0e; font-style: italic;">${it.nom}</span> <span class="spell-mark">( )</span>`;
+          div.innerHTML = `<div class="spell-name-group"><span class="spell-num">${i + 1})</span> <span class="spell-name" style="color: #854d0e; font-style: italic;">${it.nom}</span></div> <span class="spell-mark" style="color: #854d0e; font-weight: bold;">${it.mark}</span>`;
         }
       } else {
-        div.innerHTML = `<span class="spell-num">${i + 1})</span> <span class="spell-name empty-line"></span> <span class="spell-mark">( )</span>`;
+        div.innerHTML = `<div class="spell-name-group"><span class="spell-num">${i + 1})</span> <span class="spell-name empty-line"></span></div> <span class="spell-mark">( )</span>`;
       }
       spellsCont.appendChild(div);
     }

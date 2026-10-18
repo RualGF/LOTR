@@ -1105,8 +1105,8 @@ textarea:focus {
 
 .spell-lists-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 6px;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
   margin-top: 8px;
 }
 
@@ -1273,10 +1273,13 @@ textarea:focus {
   margin-left: 10px;
 }
 
-/* Idiomas y Sortilegios */
-.rs1-box-header {
+/* Idiomas y Sortilegios RS-1 */
+.rs1-box-header,
+.rs1-spells-header,
+.rs1-languages-box .rs1-block-title {
   display: flex;
   justify-content: space-between;
+  align-items: center;
   border-bottom: 1px solid #000;
   padding-bottom: 2px;
   margin-bottom: 4px;
@@ -1286,13 +1289,65 @@ textarea:focus {
   letter-spacing: 0.5px;
 }
 
-.rs1-row-line {
+.rs1-spells-header .prob-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.5px;
+}
+
+.rs1-row-line,
+.rs1-spell-item,
+.rs1-lang-item {
   display: flex;
   justify-content: space-between;
   align-items: center;
   font-size: 13px;
   margin-bottom: 1px;
   border-bottom: 1px dotted #ccc;
+  min-height: 20px;
+  padding-bottom: 1px;
+}
+
+.rs1-spell-item .spell-name-group,
+.rs1-lang-item .lang-name-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rs1-spell-item .spell-num,
+.rs1-lang-item .lang-num {
+  font-weight: 600;
+  min-width: 16px;
+}
+
+.rs1-spell-item .spell-name,
+.rs1-lang-item .lang-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rs1-spell-item .spell-mark {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  text-align: right;
+  min-width: 44px;
+  margin-left: 6px;
+  white-space: nowrap;
+}
+
+.rs1-lang-item .lang-grade {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 12px;
+  text-align: right;
+  min-width: 20px;
+  margin-left: 6px;
 }
 
 .prob-box {
@@ -1888,15 +1943,23 @@ textarea:focus {
 
 .spell-card-catalog-item {
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
   gap: 8px;
   background: #fffdf9;
   border: 1px solid #d4c7b2;
-  border-radius: 4px;
-  padding: 8px 12px;
+  border-radius: 6px;
+  padding: 10px 12px;
   font-size: 13px;
+  min-height: 78px;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
   transition: all 0.15s ease;
+  box-sizing: border-box;
+}
+
+.spell-card-catalog-item:hover {
+  border-color: #b89f72;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
 }
 
 .spell-card-catalog-item.in-attempt {
@@ -1912,7 +1975,68 @@ textarea:focus {
 .spell-card-catalog-item.is-failed {
   border-color: #f59e0b;
   background: #fffbeb;
-  opacity: 0.85;
+  opacity: 0.9;
+}
+
+.spell-card-catalog-item.disabled {
+  opacity: 0.6;
+  background: #f6f2ea;
+}
+
+.spell-card-catalog-item .spell-cat-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 6px;
+  width: 100%;
+}
+
+.spell-card-catalog-item .spell-cat-name {
+  color: #2d1e11;
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1.25;
+  flex: 1;
+}
+
+.spell-card-catalog-item .spell-cat-action {
+  margin-top: auto;
+  width: 100%;
+}
+
+.spell-card-catalog-item .spell-cat-action .btn {
+  width: 100%;
+  justify-content: center;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.spell-card-catalog-item .spell-cat-status {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  width: 100%;
+}
+
+.spell-card-catalog-item .spell-cat-status .badge-tag {
+  flex: 1;
+  text-align: center;
+  padding: 4px 6px;
+  font-size: 11.5px;
+  border-radius: 4px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.spell-card-catalog-item .spell-cat-status .btn-cat-quitar {
+  flex-shrink: 0;
+  padding: 2px 7px;
+  font-size: 11px;
+  line-height: 1.2;
 }
 
 .pd-category-card {
