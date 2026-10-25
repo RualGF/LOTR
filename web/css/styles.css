@@ -2004,7 +2004,7 @@ textarea:focus {
   width: 100%;
 }
 
-.spell-card-catalog-item .spell-cat-action .btn {
+.spell-card-catalog-item .spell-cat-action .btn-cat-add {
   width: 100%;
   justify-content: center;
   padding: 5px 8px;
@@ -2019,6 +2019,7 @@ textarea:focus {
   justify-content: space-between;
   gap: 6px;
   width: 100%;
+  box-sizing: border-box;
 }
 
 .spell-card-catalog-item .spell-cat-status .badge-tag {
@@ -2030,13 +2031,34 @@ textarea:focus {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  min-width: 0;
 }
 
 .spell-card-catalog-item .spell-cat-status .btn-cat-quitar {
+  width: 26px !important;
+  min-width: 26px !important;
+  max-width: 26px !important;
+  height: 26px !important;
+  padding: 0 !important;
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
   flex-shrink: 0;
-  padding: 2px 7px;
-  font-size: 11px;
-  line-height: 1.2;
+  border-radius: 4px;
+  background: #fff;
+  border: 1px solid #d4c7b2;
+  color: #78350f;
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.spell-card-catalog-item .spell-cat-status .btn-cat-quitar:hover {
+  background: #fee2e2;
+  border-color: #ef4444;
+  color: #b91c1c;
 }
 
 .pd-category-card {
@@ -2221,11 +2243,11 @@ textarea:focus {
   .sheet-toolbar,
   .code-viewer-panel,
   .step-nav-footer,
-  #step-1, #step-2, #step-3, #step-4, #step-5, #step-6, #step-7, #step-8, #step-9 {
+  #step-1, #step-2, #step-3, #step-4, #step-5, #step-6, #step-7, #step-8 {
     display: none !important;
   }
 
-  #step-10 {
+  #step-9 {
     display: block !important;
   }
 

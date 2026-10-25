@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/styles.css?v=20261018d">
+  <link rel="stylesheet" href="css/styles.css?v=20261025a">
 </head>
 <body>
 
@@ -44,18 +44,17 @@
       </div>
     </div>
 
-    <!-- Pestañas del Asistente (Flujo Oficial de 12 Pasos de Creación de Personaje) -->
+    <!-- Pestañas del Asistente (Flujo Oficial de Creación de Personaje) -->
     <nav class="wizard-tabs">
       <button class="tab-btn active" data-step="1"><span class="roman">1</span> Raza (CGT-3)</button>
-      <button class="tab-btn" data-step="2"><span class="roman">2</span> Tirar Características</button>
-      <button class="tab-btn" data-step="3"><span class="roman">3</span> Profesión (BT-6)</button>
-      <button class="tab-btn" data-step="4"><span class="roman">4-5</span> Asignar Tiradas y 90</button>
-      <button class="tab-btn" data-step="5"><span class="roman">6-9</span> Adolescencia e Historial</button>
-      <button class="tab-btn" data-step="6"><span class="roman">10</span> Idiomas (ST-1)</button>
-      <button class="tab-btn" data-step="7"><span class="roman">11</span> Sortilegios (CGT-5/4)</button>
-      <button class="tab-btn" data-step="8"><span class="roman">12</span> Puntos de Desarrollo</button>
-      <button class="tab-btn" data-step="9"><span class="roman">⚔️</span> Combate y Equipo</button>
-      <button class="tab-btn" data-step="10"><span class="roman">📜</span> Hoja RS-1 (Pág. 196)</button>
+      <button class="tab-btn" data-step="2"><span class="roman">2-3</span> Tiradas y Profesión</button>
+      <button class="tab-btn" data-step="3"><span class="roman">4-5</span> Asignar Tiradas y 90</button>
+      <button class="tab-btn" data-step="4"><span class="roman">6-9</span> Adolescencia e Historial</button>
+      <button class="tab-btn" data-step="5"><span class="roman">10</span> Idiomas (ST-1)</button>
+      <button class="tab-btn" data-step="6"><span class="roman">11</span> Sortilegios (CGT-5/4)</button>
+      <button class="tab-btn" data-step="7"><span class="roman">12</span> Puntos de Desarrollo</button>
+      <button class="tab-btn" data-step="8"><span class="roman">⚔️</span> Combate y Equipo</button>
+      <button class="tab-btn" data-step="9"><span class="roman">📜</span> Hoja RS-1 (Pág. 196)</button>
     </nav>
   </header>
 
@@ -153,22 +152,23 @@
 
       <div class="step-nav-footer">
         <div></div>
-        <button class="btn btn-primary btn-next" data-next="2">Siguiente: Paso 2 — Tirar Características &rarr;</button>
+        <button class="btn btn-primary btn-next" data-next="2">Siguiente: Pasos 2 y 3 — Tiradas y Profesión &rarr;</button>
       </div>
     </section>
 
-    <!-- ================= PASO 2: TIRADA DE CARACTERÍSTICAS (SECCIÓN 3.4) ================= -->
+    <!-- ================= PASOS 2 Y 3: TIRADAS DE CARACTERÍSTICAS Y ELECCIÓN DE PROFESIÓN ================= -->
     <section id="step-2" class="wizard-panel">
       <div class="panel-header">
-        <h2>Paso 2: Tiradas de Características (Sección 3.4, Pág. 28)</h2>
-        <p>Tira 6 puntuaciones de 1d100 (descartando menores de 20 según la regla oficial del libro). Estas puntuaciones formarán tu reserva de dados para asignarlas tras elegir tu profesión.</p>
+        <h2>Pasos 2 y 3: Tiradas de Características y Elección de Profesión (Sección 3.4 y Tabla BT-6)</h2>
+        <p>Tira 6 puntuaciones de 1d100 (descartando menores de 20 según la regla oficial del libro). Con tus tiradas a la vista, elige la profesión que mejor encaje con tu personaje o con los resultados obtenidos para conocer tu Característica Principal (CP).</p>
       </div>
 
+      <!-- Tirador de Características -->
       <div class="dice-station vintage-card">
         <div class="dice-station-header">
           <div>
             <h3>Tirador Oficial de Características (Sección 3.4)</h3>
-            <p class="small-text">Regla del libro: se tiran 6 resultados entre 20 y 100 (los menores de 20 se ignoran automáticamente). En el Paso 3 elegirás tu profesión para conocer tu Característica Principal (CP) antes de asignar estos resultados.</p>
+            <p class="small-text">Regla del manual: se obtienen 6 tiradas entre 20 y 100 (descarte automático de tiradas menores de 20). Estos 6 valores formarán tu reserva para asignar en el siguiente paso.</p>
           </div>
           <button id="btn-tirar-caracs" class="btn btn-accent"><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirar 6 Dados (1d100)</button>
         </div>
@@ -176,46 +176,38 @@
         <div id="dice-pool-container" class="dice-pool-row"></div>
       </div>
 
+      <!-- Elección de Profesión (BT-6) -->
       <div class="vintage-card margin-top">
-        <h3 class="card-title">Instrucciones del Manual (Sección 3.4)</h3>
-        <p>Cada jugador tira 6 veces un dado de 100 caras (1d100). Cualquier tirada inferior a 20 se descarta y se vuelve a tirar. Estos 6 números quedan en tu reserva. En el siguiente paso elegirás tu profesión, lo que te indicará cuál es tu <strong>Característica Principal</strong> y te permitirá aplicar la <strong>Regla del 90</strong> si fuera necesario.</p>
+        <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+          <h3 class="card-title" style="margin: 0;">Elección de Profesión (Tabla BT-6, Pág. 34)</h3>
+        </div>
+        <p style="margin: 0 0 12px 0; font-size: 13.5px; color: var(--c-text-muted);">
+          Selecciona tu vocación. Cada profesión tiene una <strong>Característica Principal (CP)</strong> que define sus habilidades clave y te permitirá invocar la <strong>Regla del 90</strong> en el siguiente paso si tu tirada en esa CP fuera inferior a 90.
+        </p>
+
+        <!-- Banner de Profesión Activa -->
+        <div id="profesion-active-banner" class="active-selection-banner" style="margin-bottom: 14px;">
+          <div>
+            <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.8px; color: #7a6a58;">Profesión actualmente elegida:</span>
+            <h3 id="prof-banner-name" class="banner-title">Montaraz</h3>
+            <p id="prof-banner-desc" style="margin: 2px 0 0 0; font-size: 13.5px; color: #4a3928;"></p>
+          </div>
+          <div id="prof-banner-badges" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;"></div>
+        </div>
+
+        <div class="profesiones-list" id="profesiones-cards-container">
+          <!-- Tarjetas interactivas de las 6 profesiones oficiales -->
+        </div>
       </div>
 
       <div class="step-nav-footer">
         <button class="btn btn-secondary btn-prev" data-prev="1">&larr; Volver a Raza</button>
-        <button class="btn btn-primary btn-next" data-next="3">Siguiente: Paso 3 — Elegir Profesión &rarr;</button>
-      </div>
-    </section>
-
-    <!-- ================= PASO 3: ELECCIÓN DE PROFESIÓN (BT-6) ================= -->
-    <section id="step-3" class="wizard-panel">
-      <div class="panel-header">
-        <h2>Paso 3: Elección de Profesión (Tabla BT-6, Pág. 34)</h2>
-        <p>Elige tu profesión. Esto definirá tu Característica Principal (CP), tus bonificaciones por nivel (Paso 7) y tus puntos de desarrollo (Paso 8) que quedarán a la espera. El Dominio de la Magia se configurará en el Paso 4 tras asignar tus tiradas.</p>
-      </div>
-
-      <!-- Banner de Profesión Activa -->
-      <div id="profesion-active-banner" class="active-selection-banner">
-        <div>
-          <span style="font-size: 11px; text-transform: uppercase; font-weight: 700; letter-spacing: 0.8px; color: #7a6a58;">Profesión actualmente elegida:</span>
-          <h3 id="prof-banner-name" class="banner-title">Montaraz</h3>
-          <p id="prof-banner-desc" style="margin: 2px 0 0 0; font-size: 13.5px; color: #4a3928;"></p>
-        </div>
-        <div id="prof-banner-badges" style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;"></div>
-      </div>
-
-      <div class="profesiones-list" id="profesiones-cards-container">
-        <!-- Tarjetas interactivas de las 6 profesiones oficiales -->
-      </div>
-
-      <div class="step-nav-footer">
-        <button class="btn btn-secondary btn-prev" data-prev="2">&larr; Volver a Tiradas</button>
-        <button class="btn btn-primary btn-next" data-next="4">Siguiente: Pasos 4 y 5 — Asignar Características y 90 &rarr;</button>
+        <button class="btn btn-primary btn-next" data-next="3">Siguiente: Pasos 4 y 5 — Asignar Características y 90 &rarr;</button>
       </div>
     </section>
 
     <!-- ================= PASOS 4 Y 5: ASIGNAR TIRADAS, 90 Y BONIFICACIONES (BT-1 Y BT-3) ================= -->
-    <section id="step-4" class="wizard-panel">
+    <section id="step-3" class="wizard-panel">
       <div class="panel-header">
         <h2>Pasos 4 y 5: Asignación de Tiradas, Regla del 90 y Bonificaciones (BT-1 y BT-3, Págs. 28-30)</h2>
         <p>Asigna tus tiradas a las características. Si la tirada en tu Característica Principal (CP) es menor de 90, puedes sustituirla por un 90. Se calculan las bonificaciones totales (BT-1 + BT-3) sin alterar el valor de la tirada.</p>
@@ -328,13 +320,13 @@
       </div>
 
       <div class="step-nav-footer">
-        <button class="btn btn-secondary btn-prev" data-prev="3">&larr; Volver a Profesión</button>
-        <button class="btn btn-primary btn-next" data-next="5">Siguiente: Pasos 6 a 9 — Adolescencia e Historial &rarr;</button>
+        <button class="btn btn-secondary btn-prev" data-prev="2">&larr; Volver a Tiradas y Profesión</button>
+        <button class="btn btn-primary btn-next" data-next="4">Siguiente: Pasos 6 a 9 — Adolescencia e Historial &rarr;</button>
       </div>
     </section>
 
     <!-- ================= PASOS 6 A 9: ADOLESCENCIA (CGT-5) E HISTORIAL (CGT-2) ================= -->
-    <section id="step-5" class="wizard-panel">
+    <section id="step-4" class="wizard-panel">
       <div class="panel-header">
         <h2>Pasos 6 a 9: Adolescencia (CGT-5) y Opciones de Historial (CGT-2)</h2>
         <p>Los grados de adolescencia son fijos por raza (Paso 6). Se guardan sortilegios, idiomas e historial. Se definen las bonificaciones de profesión (Paso 7) y puntos de desarrollo (Paso 8) a la espera. Finalmente se eligen las opciones de historial (Paso 9).</p>
@@ -373,13 +365,13 @@
       </div>
 
       <div class="step-nav-footer">
-        <button class="btn btn-secondary btn-prev" data-prev="4">&larr; Volver a Características</button>
-        <button class="btn btn-primary btn-next" data-next="6">Siguiente: Paso 10 — Idiomas &rarr;</button>
+        <button class="btn btn-secondary btn-prev" data-prev="3">&larr; Volver a Asignación de Características</button>
+        <button class="btn btn-primary btn-next" data-next="5">Siguiente: Paso 10 — Idiomas &rarr;</button>
       </div>
     </section>
 
     <!-- ================= PASO 10: IDIOMAS (ST-1 Y CGT-1) ================= -->
-    <section id="step-6" class="wizard-panel">
+    <section id="step-5" class="wizard-panel">
       <div class="panel-header">
         <h2>Paso 10: Idiomas de la Tierra Media (ST-1 y Tabla de Fluidez CGT-1)</h2>
         <p>Aparecen por defecto los idiomas de tu raza (ST-1). Los grados nativos no pueden reducirse. Usa tus puntos de idioma para mejorarlos o aprender nuevos idiomas hasta grado 5.</p>
@@ -435,13 +427,13 @@
       </div>
 
       <div class="step-nav-footer">
-        <button class="btn btn-secondary btn-prev" data-prev="5">&larr; Volver a Historial</button>
-        <button class="btn btn-primary btn-next" data-next="7">Siguiente: Paso 11 — Sortilegios &rarr;</button>
+        <button class="btn btn-secondary btn-prev" data-prev="4">&larr; Volver a Historial</button>
+        <button class="btn btn-primary btn-next" data-next="6">Siguiente: Paso 11 — Sortilegios &rarr;</button>
       </div>
     </section>
 
     <!-- ================= PASO 11: SORTILEGIOS (CGT-5 + CGT-4) ================= -->
-    <section id="step-7" class="wizard-panel">
+    <section id="step-6" class="wizard-panel">
       <div class="panel-header">
         <h2>Paso 11: Aprendizaje de Listas de Sortilegios (Págs. 18, 31, 36)</h2>
         <p>La probabilidad total para aprender listas de sortilegios es la suma del % racial de la adolescencia (CGT-5) y los grados de sortilegios de la profesión (CGT-4, a 20% por grado), pudiendo alcanzar hasta 140%. Debes elegir primero la lista o listas a aprender y asignarles probabilidad. Con 100% aseguras la lista de forma automática; con menos del 100%, deberás superar la tirada de 1d100 para aprenderla.</p>
@@ -491,13 +483,13 @@
       </div>
 
       <div class="step-nav-footer">
-        <button class="btn btn-secondary btn-prev" data-prev="6">&larr; Volver a Idiomas</button>
-        <button class="btn btn-primary btn-next" data-next="8">Siguiente: Paso 12 — Puntos de Desarrollo &rarr;</button>
+        <button class="btn btn-secondary btn-prev" data-prev="5">&larr; Volver a Idiomas</button>
+        <button class="btn btn-primary btn-next" data-next="7">Siguiente: Paso 12 — Puntos de Desarrollo &rarr;</button>
       </div>
     </section>
 
     <!-- ================= PASO 12: PUNTOS DE DESARROLLO (CGT-4 Y BT-4) ================= -->
-    <section id="step-8" class="wizard-panel">
+    <section id="step-7" class="wizard-panel">
       <div class="panel-header">
         <h2>Paso 12: Asignación Final de Puntos de Desarrollo (CGT-4 y BT-4, Págs. 36-37)</h2>
         <p>Distribuye los puntos de desarrollo de tu profesión por categoría. Los grados de adolescencia fijan el mínimo inicial de cada habilidad (no reducible). Al superar los 10 grados acumulados en una habilidad, cada grado adicional suma +2 (en vez de +5) según la tabla BT-4.</p>
@@ -522,13 +514,13 @@
       </div>
 
       <div class="step-nav-footer">
-        <button class="btn btn-secondary btn-prev" data-prev="7">&larr; Volver a Sortilegios</button>
-        <button class="btn btn-primary btn-next" data-next="9">Siguiente: Combate y Equipo &rarr;</button>
+        <button class="btn btn-secondary btn-prev" data-prev="6">&larr; Volver a Sortilegios</button>
+        <button class="btn btn-primary btn-next" data-next="8">Siguiente: Combate y Equipo &rarr;</button>
       </div>
     </section>
 
-    <!-- ================= PASO 9 (ASISTENTE): COMBATE, VIDA Y EQUIPO (BT-5) ================= -->
-    <section id="step-9" class="wizard-panel">
+    <!-- ================= PASO 8 (ASISTENTE): COMBATE, VIDA Y EQUIPO (BT-5) ================= -->
+    <section id="step-8" class="wizard-panel">
       <div class="panel-header">
         <h2>Combate, Puntos de Vida y Equipo (Págs. 26 y 37-38)</h2>
         <p>Tiradas de Puntos de Vida según dados de Desarrollo Físico, Bonificación Defensiva (BD), piezas protectoras y penalización por carga (BT-5).</p>
@@ -640,13 +632,13 @@
       </div>
 
       <div class="step-nav-footer">
-        <button class="btn btn-secondary btn-prev" data-prev="8">&larr; Volver a Puntos de Desarrollo</button>
-        <button class="btn btn-primary btn-next" data-next="10">Ver Hoja Oficial RS-1 (Pág. 196) &rarr;</button>
+        <button class="btn btn-secondary btn-prev" data-prev="7">&larr; Volver a Puntos de Desarrollo</button>
+        <button class="btn btn-accent btn-next" data-next="9">Ver Hoja Oficial RS-1 (Pág. 196) &rarr;</button>
       </div>
     </section>
 
-    <!-- ================= PASO 10: HOJA OFICIAL RS-1 (PÁG. 196) ================= -->
-    <section id="step-10" class="wizard-panel">
+    <!-- ================= PASO 9 (ASISTENTE): HOJA OFICIAL RS-1 (PÁG. 196) ================= -->
+    <section id="step-9" class="wizard-panel">
       <div class="panel-header">
         <h2>Hoja Oficial de Personaje RS-1 (Página 196 del Libro de Reglas)</h2>
         <p>Reproducción exacta de la ficha oficial del manual de Joc Internacional. Puedes editar campos directamente, imprimirla o exportarla a Python (.py).</p>
@@ -857,15 +849,15 @@
       </div>
 
       <div class="step-nav-footer">
-        <button class="btn btn-secondary btn-prev" data-prev="9">&larr; Volver a Combate y Equipo</button>
+        <button class="btn btn-secondary btn-prev" data-prev="8">&larr; Volver a Combate y Equipo</button>
         <div></div>
       </div>
     </section>
 
   </main>
 
-  <script src="js/reglas.js?v=20261018d"></script>
-  <script src="js/dados.js?v=20261018d"></script>
-  <script src="js/app.js?v=20261018d"></script>
+  <script src="js/reglas.js?v=20261025a"></script>
+  <script src="js/dados.js?v=20261025a"></script>
+  <script src="js/app.js?v=20261025a"></script>
 </body>
 </html>

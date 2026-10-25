@@ -215,15 +215,15 @@ document.addEventListener('DOMContentLoaded', () => {
       p.classList.toggle('active', p.id === `step-${sNum}`);
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    if (sNum === 4) {
+    if (sNum === 3) {
       renderizarInputsCaracteristicas();
-    } else if (sNum === 5) {
+    } else if (sNum === 4) {
       renderizarRanurasHistorial();
-    } else if (sNum === 8) {
+    } else if (sNum === 7) {
       renderizarHabilidadesInteractivas();
-    } else if (sNum === 9) {
+    } else if (sNum === 8) {
       sincronizarDOMCombateYEquipo();
-    } else if (sNum === 10) {
+    } else if (sNum === 9) {
       renderizarHojaRS1();
     }
     recalcularTodo();
