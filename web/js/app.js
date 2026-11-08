@@ -82,6 +82,7 @@ document.addEventListener('DOMContentLoaded', () => {
     puntos_desarrollo_profesion: { mm: 2, armas: 3, generales: 4, subterfugio: 2, magicas: 0, df: 2, idiomas: 1, sortilegios: 1 },
     puntos_desarrollo_gastados: { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, idiomas_profesion_en_percepcion: 0, percepcion_stack: [], percepcion_origen: {}, secundarias_stack: [] },
     grados_desarrollo: {},
+    transferencias_desarrollo: [],
 
     // Paso 9: Opciones de historial (CGT-2)
     elecciones_historial: [],
@@ -1100,6 +1101,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (profData.puntos_desarrollo) {
       state.puntos_desarrollo_profesion = Object.assign({}, profData.puntos_desarrollo);
+      state.transferencias_desarrollo = [];
+      state.grados_desarrollo = {};
+      state.puntos_desarrollo_gastados = { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, idiomas_profesion_en_percepcion: 0, percepcion_stack: [], percepcion_origen: {}, secundarias_stack: [] };
     }
 
     state.bonificaciones_profesion = Object.assign({}, profData.bonificaciones_nivel || {});
@@ -2250,27 +2254,25 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function calcularPuntosIdiomasProfesionLibres() {
+    if (typeof calcularResumenPuntosCategoria === 'function') {
+      return calcularResumenPuntosCategoria("idiomas").libres;
+    }
     const profIdTotal = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
     if (profIdTotal <= 0) return 0;
-
     const baseIdiomasTab = (state.grados_idiomas_adolescencia || 0) + (state.historial_puntos_idiomas || 0);
     const gastadosEnIdiomasTab = calcularPuntosIdiomasGastados();
     const profGastadosEnIdiomas = Math.max(0, gastadosEnIdiomasTab - baseIdiomasTab);
-
-    const gastadosEnPerc = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion) || 0;
-    const stackSec = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.secundarias_stack) || [];
-    const gastadosEnSec = stackSec.filter(e => e.cat === "idiomas").length;
-
-    return Math.max(0, profIdTotal - profGastadosEnIdiomas - gastadosEnPerc - gastadosEnSec);
+    return Math.max(0, profIdTotal - profGastadosEnIdiomas);
   }
 
   function calcularPuntosIdiomasTotales() {
     const base = (state.grados_idiomas_adolescencia || 0) + (state.historial_puntos_idiomas || 0);
-    const profIdTotal = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
-    const gastadosEnPerc = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion) || 0;
+    const resId = typeof calcularResumenPuntosCategoria === 'function'
+      ? calcularResumenPuntosCategoria("idiomas")
+      : { totalDisponible: (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0 };
     const stackSec = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.secundarias_stack) || [];
     const gastadosEnSec = stackSec.filter(e => e.cat === "idiomas").length;
-    const profLibresParaIdiomas = Math.max(0, profIdTotal - gastadosEnPerc - gastadosEnSec);
+    const profLibresParaIdiomas = Math.max(0, resId.totalDisponible - gastadosEnSec);
     return base + profLibresParaIdiomas;
   }
 
@@ -2295,20 +2297,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const elProf = document.getElementById('id-pts-prof');
     const elDisp = document.getElementById('id-pts-disponibles');
 
-    const profIdTotal = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
     const profLibres = calcularPuntosIdiomasProfesionLibres();
+    const resId = typeof calcularResumenPuntosCategoria === 'function'
+      ? calcularResumenPuntosCategoria("idiomas")
+      : { totalDisponible: ((state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0), base: 0, ganados: 0, enviados: 0 };
 
     if (elAdol) elAdol.textContent = state.grados_idiomas_adolescencia || 0;
     if (elHist) elHist.textContent = state.historial_puntos_idiomas || 0;
     if (elProf) {
-      if (profIdTotal === 0) {
+      if (resId.totalDisponible === 0) {
         elProf.textContent = "0";
       } else {
-        const idEnPerc = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion) || 0;
-        const stackSec = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.secundarias_stack) || [];
-        const idEnSec = stackSec.filter(e => e.cat === "idiomas").length;
-        const gastadosOtros = idEnPerc + idEnSec;
-        elProf.textContent = gastadosOtros > 0 ? `${profLibres} (${gastadosOtros} en otros)` : `${profLibres} de ${profIdTotal}`;
+        let txt = `${profLibres} de ${resId.totalDisponible}`;
+        if (resId.ganados > 0 || resId.enviados > 0) {
+          txt += ` (${resId.base} base${resId.ganados > 0 ? ` +${resId.ganados} transf.` : ''}${resId.enviados > 0 ? ` -${resId.enviados} env.` : ''})`;
+        }
+        elProf.textContent = txt;
       }
     }
     if (elDisp) elDisp.textContent = restantes;
@@ -2466,7 +2470,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function actualizarFormulaSortilegios() {
     const probRaza = state.prob_sortilegios_raza || 0;
-    const gradosProf = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.sortilegios) || 0;
+    const resSort = typeof calcularResumenPuntosCategoria === 'function'
+      ? calcularResumenPuntosCategoria("sortilegios")
+      : { totalDisponible: (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.sortilegios) || 0, base: 0, ganados: 0, enviados: 0 };
+    const gradosProf = Math.max(0, resSort.totalDisponible);
     const probProf = gradosProf * 20;
     const probTotal = probRaza + probProf;
     state.sortilegio_prob_total = probTotal;
@@ -2490,10 +2497,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const titleProf = document.getElementById('sp-prof-cat-title');
 
     if (elRaza) elRaza.textContent = `${probRaza}%`;
-    if (elProf) elProf.textContent = `${gradosProf} × 20% = ${probProf}%`;
+    if (elProf) {
+      let profText = `${gradosProf} × 20% = ${probProf}%`;
+      if (resSort.ganados > 0 || resSort.enviados > 0) {
+        profText += ` (${resSort.base} base${resSort.ganados > 0 ? ` +${resSort.ganados} transf.` : ''}${resSort.enviados > 0 ? ` -${resSort.enviados} env.` : ''})`;
+      }
+      elProf.textContent = profText;
+    }
     if (elTot) elTot.textContent = `${probTotal}%`;
     if (elAsig) elAsig.textContent = `${probAsignada}%`;
     if (elRest) elRest.textContent = `${probRestante}%`;
+
+    const btnGoTrans = document.getElementById('btn-goto-transfers-from-spells');
+    if (btnGoTrans && !btnGoTrans.dataset.bound) {
+      btnGoTrans.dataset.bound = "1";
+      btnGoTrans.addEventListener('click', () => {
+        activarPaso(7);
+        setTimeout(() => {
+          const card = document.getElementById('pd-transfer-card');
+          if (card) card.scrollIntoView({ behavior: 'smooth' });
+        }, 100);
+      });
+    }
 
     if (badgeRest) {
       if (probRestante > 0) {
@@ -2986,10 +3011,19 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // =========================================================================
   // PASO 12: ASIGNACIÓN FINAL DE PUNTOS DE DESARROLLO (CGT-4 Y BT-4)
+  // Sección 3.6: Desarrollo de Habilidades en el Aprendizaje (Pág. 35)
   // =========================================================================
-  function initPaso8Desarrollo() {
-    renderizarHabilidadesInteractivas();
-  }
+  const METADATA_CATEGORIAS_PD = {
+    mm: { key: "mm", nombre: "Movimiento y Maniobra", abr: "M&M" },
+    armas: { key: "armas", nombre: "Habilidades con Armas", abr: "Armas" },
+    generales: { key: "generales", nombre: "Habilidades Generales", abr: "Generales" },
+    subterfugio: { key: "subterfugio", nombre: "Habilidades de Subterfugio", abr: "Subterfugio" },
+    magicas: { key: "magicas", nombre: "Habilidades Mágicas", abr: "Mágicas" },
+    df: { key: "df", nombre: "Desarrollo Físico", abr: "D. Físico" },
+    idiomas: { key: "idiomas", nombre: "Idiomas", abr: "Idiomas" },
+    sortilegios: { key: "sortilegios", nombre: "Listas de Sortilegios", abr: "Sortilegios" },
+    percepcion: { key: "percepcion", nombre: "Percepción", abr: "Percepción" }
+  };
 
   const LIMITES_RANGOS_MAXIMOS = {
     sin_armadura: 2,
@@ -2998,6 +3032,103 @@ document.addEventListener('DOMContentLoaded', () => {
     cota_de_malla: 7,
     coraza: 9
   };
+
+  function esHabilidadMM(habId) {
+    return ["sin_armadura", "cuero", "cuero_endurecido", "cota_de_malla", "coraza"].includes(habId);
+  }
+
+  function costePuntosParaGrados(habId, gDes) {
+    if (gDes <= 0) return 0;
+    if (esHabilidadMM(habId)) {
+      return gDes; // 1 punto por cada grado en MM
+    }
+    // Habilidades estándar: 1 grado = 1 pt; 2 grados = 3 pts (1 + 2)
+    if (gDes === 1) return 1;
+    if (gDes === 2) return 3;
+    return 3;
+  }
+
+  function obtenerRatioTransferencia(catDest) {
+    if (catDest === "percepcion") return 1;
+    const baseProf = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[catDest]) || 0;
+    return baseProf === 0 ? 4 : 2;
+  }
+
+  function calcularResumenPuntosCategoria(catKey) {
+    const base = (catKey === "percepcion") ? 0 : ((state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[catKey]) || 0);
+    const trans = state.transferencias_desarrollo || [];
+
+    const enviados = trans.filter(t => t.origen === catKey).reduce((acc, t) => acc + (t.puntos || 0), 0);
+    const recibidosBrutos = trans.filter(t => t.destino === catKey).reduce((acc, t) => acc + (t.puntos || 0), 0);
+
+    const ratio = obtenerRatioTransferencia(catKey);
+    const ganados = Math.floor(recibidosBrutos / ratio);
+    const fraccion = recibidosBrutos % ratio;
+
+    const totalDisponible = Math.max(0, base - enviados + ganados);
+
+    let gastadosDirectos = 0;
+    if (catKey === "mm") {
+      ["sin_armadura", "cuero", "cuero_endurecido", "cota_de_malla", "coraza"].forEach(hId => {
+        gastadosDirectos += costePuntosParaGrados(hId, state.grados_desarrollo[hId] || 0);
+      });
+    } else if (catKey === "armas") {
+      ["de_filo", "contundentes", "a_dos_manos", "arrojadizas", "proyectiles", "armas_de_asta"].forEach(hId => {
+        gastadosDirectos += costePuntosParaGrados(hId, state.grados_desarrollo[hId] || 0);
+      });
+    } else if (catKey === "generales") {
+      ["trepar", "montar", "nadar", "rastrear"].forEach(hId => {
+        gastadosDirectos += costePuntosParaGrados(hId, state.grados_desarrollo[hId] || 0);
+      });
+    } else if (catKey === "subterfugio") {
+      ["emboscar", "acechar_esconderse", "abrir_cerraduras", "desactivar_trampas"].forEach(hId => {
+        gastadosDirectos += costePuntosParaGrados(hId, state.grados_desarrollo[hId] || 0);
+      });
+    } else if (catKey === "magicas") {
+      ["leer_runas", "usar_objetos", "sortilegios_dirigidos"].forEach(hId => {
+        gastadosDirectos += costePuntosParaGrados(hId, state.grados_desarrollo[hId] || 0);
+      });
+    } else if (catKey === "df") {
+      gastadosDirectos = costePuntosParaGrados("desarrollo_fisico", state.grados_desarrollo["desarrollo_fisico"] || 0);
+    } else if (catKey === "percepcion") {
+      gastadosDirectos = costePuntosParaGrados("percepcion", state.grados_desarrollo["percepcion"] || 0);
+    } else if (catKey === "idiomas") {
+      const baseIdiomas = (state.grados_idiomas_adolescencia || 0) + (state.historial_puntos_idiomas || 0);
+      const totalGastados = calcularPuntosIdiomasGastados();
+      gastadosDirectos = Math.max(0, totalGastados - baseIdiomas);
+    } else if (catKey === "sortilegios") {
+      const probAsignada = (state.intentos_sortilegios || []).reduce((acc, it) => acc + (it.prob || 0), 0);
+      const probRaza = state.prob_sortilegios_raza || 0;
+      const probProfGastada = Math.max(0, probAsignada - probRaza);
+      gastadosDirectos = Math.ceil(probProfGastada / 20);
+    }
+
+    const stackSec = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.secundarias_stack) || [];
+    const gastadosSecundarias = stackSec.filter(e => e.cat === catKey).length;
+
+    const gastadosTotal = gastadosDirectos + gastadosSecundarias;
+    const libres = Math.max(0, totalDisponible - gastadosTotal);
+
+    return {
+      catKey,
+      base,
+      enviados,
+      recibidosBrutos,
+      ratio,
+      ganados,
+      fraccion,
+      totalDisponible,
+      gastadosDirectos,
+      gastadosSecundarias,
+      gastadosTotal,
+      libres
+    };
+  }
+
+  function initPaso8Desarrollo() {
+    renderizarHabilidadesInteractivas();
+    setupTransferListenersOnce();
+  }
 
   function obtenerLimiteRango(itemOrId) {
     if (!itemOrId) return undefined;
@@ -3025,21 +3156,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const badgeProf = document.getElementById('pd-profesion-badge');
     if (badgeProf) badgeProf.textContent = state.profesion;
+
     actualizarIndicadoresDesarrollo();
+    renderizarPanelTransferencias();
 
     categorias.forEach(cat => {
       const card = document.createElement('div');
       card.className = 'pd-category-card';
 
       const catKey = mapearCategoriaKey(cat.categoria);
-      const ptsMax = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[catKey]) || 0;
-      const ptsGastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[catKey]) || 0;
-      const ptsRestantes = ptsMax - ptsGastados;
+      const resCat = calcularResumenPuntosCategoria(catKey);
 
-      let headerPointsHtml = `<span id="pd-header-pts-${catKey}" class="pd-points-left">Puntos libres: <strong>${ptsRestantes}</strong> / ${ptsMax}</span>`;
-      if (catKey === "df") {
-        headerPointsHtml = `<span id="pd-header-pts-${catKey}" class="pd-points-left" title="Puntos exclusivos para Desarrollo Físico">Puntos libres de Desarrollo Físico: <strong>${ptsRestantes}</strong> / ${ptsMax}</span>`;
+      let headerPointsHtml = `<span id="pd-header-pts-${catKey}" class="pd-points-left">Puntos libres: <strong>${resCat.libres}</strong> / ${resCat.totalDisponible}`;
+      if (resCat.enviados > 0 || resCat.ganados > 0) {
+        headerPointsHtml += ` <small style="font-weight: normal; color: #64748b;">(${resCat.base} base${resCat.ganados > 0 ? ` +${resCat.ganados} transf.` : ''}${resCat.enviados > 0 ? ` -${resCat.enviados} env.` : ''})</small>`;
       }
+      headerPointsHtml += `</span>`;
 
       card.innerHTML = `
         <div class="pd-category-header">
@@ -3051,7 +3183,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <tr>
               <th>Habilidad</th>
               <th style="width: 85px; text-align: center;" title="Bono total de la característica asociada (Normal + Raza + Historial)">Bono Carac.</th>
-              <th style="width: 110px; text-align: center;" title="Grados de la habilidad (la adolescencia establece el mínimo inicial no reducible; se incrementan asignando puntos de desarrollo)">Grados</th>
+              <th style="width: 120px; text-align: center;" title="Grados de la habilidad (la adolescencia establece el mínimo inicial; se aumentan con puntos de desarrollo)">Grados</th>
               <th style="width: 65px; text-align: center;" title="Grados adicionales por opciones de historial">Historial</th>
               <th style="width: 85px; text-align: center;" title="Total de grados acumulados (Grados + Historial)">Total Grados</th>
               <th style="width: 75px; text-align: center;" title="Bono por grados según la tabla BT-4 (+5 por grado hasta 10, luego +2 por grado)">Bono Grado</th>
@@ -3111,21 +3243,86 @@ document.addEventListener('DOMContentLoaded', () => {
           totalGradosHtml = `<strong id="disp-gtot-${item.id}" ${alcanzaMax ? 'style="color: #b91c1c;"' : ''}>${gTot} / ${maxRango}</strong>`;
         }
 
+        const isMM = esHabilidadMM(item.id);
         const btnCat = item.id === 'percepcion' ? 'percepcion' : (item.id === 'desarrollo_fisico' ? 'df' : catKey);
+        let disablePlus = false;
+        let titlePlus = '';
+        let nextCost = 1;
+
+        if (isMM) {
+          if (alcanzaMax) {
+            disablePlus = true;
+            titlePlus = `Límite máximo de ${maxRango} rangos alcanzado para esta armadura`;
+          } else {
+            const resMM = calcularResumenPuntosCategoria("mm");
+            if (resMM.libres < 1) {
+              disablePlus = true;
+              titlePlus = "No quedan puntos libres en Movimiento y Maniobra (0 disponibles). Puedes transferir puntos hacia MM.";
+            } else {
+              titlePlus = "Añadir grado en Movimiento y Maniobra (cuesta 1 punto de desarrollo; sin límite de 2 grados según Sec. 3.6)";
+            }
+          }
+        } else {
+          if (gDes >= 2) {
+            disablePlus = true;
+            titlePlus = "Máximo de 2 grados alcanzado durante el aprendizaje (Sección 3.6, Pág. 35)";
+          } else if (alcanzaMax) {
+            disablePlus = true;
+            titlePlus = `Límite máximo de ${maxRango} rangos alcanzado`;
+          } else {
+            nextCost = (gDes === 0 ? 1 : 2);
+            if (item.id === "percepcion") {
+              const resPerc = calcularResumenPuntosCategoria("percepcion");
+              if (resPerc.libres < nextCost) {
+                const origenCats = ["idiomas", "generales", "subterfugio", "mm", "armas", "magicas"];
+                const tieneOrigen = origenCats.some(c => calcularResumenPuntosCategoria(c).libres >= nextCost);
+                if (!tieneOrigen) {
+                  disablePlus = true;
+                  titlePlus = `Se necesitan ${nextCost} punto(s) para Percepción (este grado cuesta ${nextCost} pt(s) según Sec. 3.6). No quedan puntos libres para transferir.`;
+                } else {
+                  titlePlus = `Añadir grado a Percepción (cuesta ${nextCost} punto(s) según Sec. 3.6)`;
+                }
+              } else {
+                titlePlus = `Añadir grado a Percepción (cuesta ${nextCost} punto(s) según Sec. 3.6)`;
+              }
+            } else {
+              const targetCat = item.id === "desarrollo_fisico" ? "df" : catKey;
+              const resTarget = calcularResumenPuntosCategoria(targetCat);
+              if (resTarget.libres < nextCost) {
+                disablePlus = true;
+                titlePlus = `Se necesitan ${nextCost} punto(s) libres en ${targetCat.toUpperCase()} (disponibles: ${resTarget.libres}). El 2º grado cuesta 2 pts adicionales (total 3 pts según Sec. 3.6). Puedes transferir puntos.`;
+              } else {
+                titlePlus = `Añadir ${gDes === 0 ? '1er grado (cuesta 1 pt)' : '2º grado (cuesta 2 pts adicionales; total 3 pts según Sec. 3.6)'}`;
+              }
+            }
+          }
+        }
+
+        const costeActual = costePuntosParaGrados(item.id, gDes);
+        let desgloseGradosHtml = '';
+        if (gDes > 0) {
+          desgloseGradosHtml = `<small style="display: block; font-size: 10px; color: #15803d; font-weight: 600; margin-top: 1px;">+${gDes} des. (${costeActual} pt${costeActual > 1 ? 's' : ''})</small>`;
+        }
+        if (gAdol > 0) {
+          desgloseGradosHtml += `<small style="display: block; font-size: 10px; color: #785834; margin-top: 1px;">(mín. ${gAdol} adol.)</small>`;
+        }
+
         const gradosCellHtml = item.admiteGrados ? `
           <div style="display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
             <button class="btn-point btn-des-minus" data-id="${item.id}" data-cat="${btnCat}" ${gDes <= 0 ? `disabled title="Mínimo de adolescencia: ${gAdol} (no se puede bajar)"` : ''}>-</button>
             <strong id="disp-grados-${item.id}" style="min-width: 22px; text-align: center;">${gradosHabilidad}</strong>
-            <button class="btn-point btn-des-plus" data-id="${item.id}" data-cat="${btnCat}" ${alcanzaMax ? `disabled title="Límite máximo de ${maxRango} rangos alcanzado"` : ''}>+</button>
+            <button class="btn-point btn-des-plus" data-id="${item.id}" data-cat="${btnCat}" ${disablePlus ? 'disabled' : ''} title="${titlePlus}">+</button>
           </div>
-          ${gAdol > 0 ? `<small style="display: block; font-size: 10px; color: #785834; margin-top: 2px;">(mín. ${gAdol})</small>` : ''}
+          ${desgloseGradosHtml}
         ` : '<span class="small-text" style="color: #9ca3af;">xx</span>';
 
         let itemTitleHtml = `<strong>${item.nombre}</strong>${maxRango !== undefined ? ` <small style="color: #6b7280; font-weight: normal;">(máx ${maxRango})</small>` : ''}`;
         if (item.id === "percepcion") {
-          itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #6b7280;">(Se financia con Idiomas de prof. o categorías primarias; no DF)</small>`;
+          itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #1e40af;">(Ratio 1:1 desde cualquier categoría; máx +2 grados)</small>`;
+        } else if (isMM) {
+          itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #785834;">(Excepción Sec. 3.6: 1 pt = 1 grado; sin tope de 2 grados)</small>`;
         } else if (item.id === "desarrollo_fisico") {
-          itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #15803d;">(Exclusivo puntos DF: 1 grado = 1d10 PV)</small>`;
+          itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #15803d;">(Exclusivo puntos DF: 1 grado = 1d10 PV; máx +2 grados)</small>`;
         } else if (item.id.startsWith("tr_")) {
           itemTitleHtml += ` <small style="display: block; font-size: 10px; color: #6b7280;">(Bono Carac. + Mod. Raza + Especiales)</small>`;
         }
@@ -3167,12 +3364,14 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function asignarPuntoDesarrollo(habId, catKey, delta) {
+    const isMM = esHabilidadMM(habId);
+    const gDes = state.grados_desarrollo[habId] || 0;
+
     if (delta > 0) {
-      // 1. Validar restricción estricta de rangos máximos (Adolescencia + Profesión + Historial)
+      // 1. Validar restricción estricta de rangos máximos
       const maxRango = obtenerLimiteRango(habId);
       if (maxRango !== undefined) {
         const gAdol = state.grados_adolescencia[habId] || 0;
-        const gDes = state.grados_desarrollo[habId] || 0;
         const gHist = state.historial_grados_primaria[habId] || 0;
         const gTot = gAdol + gDes + gHist;
         if (gTot >= maxRango) {
@@ -3181,79 +3380,76 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       }
 
-      if (habId === "percepcion") {
-        if (!state.puntos_desarrollo_gastados.percepcion_stack) {
-          state.puntos_desarrollo_gastados.percepcion_stack = [];
+      // 2. Límites y Costes según Sección 3.6
+      if (!isMM) {
+        if (gDes >= 2) {
+          alert(`No se puede aumentar más de dos grados una habilidad durante el aprendizaje (Sección 3.6, Pág. 35).`);
+          return;
         }
+        const coste = (gDes === 0 ? 1 : 2);
 
-        // Regla CGT-4: Percepción NO puede gastar de Desarrollo Físico.
-        // Puede gastar puntos de Idiomas otorgados por la profesión (la opción habitual)
-        // o puntos de categorías primarias (subterfugio, generales, mm, armas, magicas).
-        const profIdLibres = calcularPuntosIdiomasProfesionLibres();
-
-        if (profIdLibres > 0) {
-          const idEnPercepcion = state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion || 0;
-          state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion = idEnPercepcion + 1;
-          state.puntos_desarrollo_gastados.percepcion_stack.push("idioma_prof");
-          state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
+        if (habId === "percepcion") {
+          const resPerc = calcularResumenPuntosCategoria("percepcion");
+          if (resPerc.libres < coste) {
+            // Auto-transferir 1:1 desde una categoría con puntos libres
+            const origenCats = ["idiomas", "generales", "subterfugio", "mm", "armas", "magicas"];
+            const catOrigen = origenCats.find(c => calcularResumenPuntosCategoria(c).libres >= coste);
+            if (catOrigen) {
+              if (!Array.isArray(state.transferencias_desarrollo)) state.transferencias_desarrollo = [];
+              state.transferencias_desarrollo.push({
+                id: 'tr-auto-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
+                origen: catOrigen,
+                destino: "percepcion",
+                puntos: coste,
+                auto: true
+              });
+            } else {
+              alert(`No tienes suficientes puntos de desarrollo libres para Percepción (este grado cuesta ${coste} punto(s) según Sec. 3.6).\nPuedes transferir puntos de cualquier categoría a Percepción (ratio 1:1) en el panel de Transferencias.`);
+              return;
+            }
+          }
+          state.grados_desarrollo[habId] = gDes + 1;
         } else {
-          // Si no quedan idiomas de profesión disponibles, gastar de categorías primarias (EXCEPTO "df")
-          const catsDisponibles = ["subterfugio", "generales", "mm", "armas", "magicas"];
-          const catConPuntos = catsDisponibles.find(c => {
-            const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[c]) || 0;
-            const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[c]) || 0;
-            return max - gastados > 0;
-          });
-
-          if (catConPuntos) {
-            state.puntos_desarrollo_gastados[catConPuntos] = (state.puntos_desarrollo_gastados[catConPuntos] || 0) + 1;
-            state.puntos_desarrollo_gastados.percepcion_stack.push(catConPuntos);
-            state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
-          } else {
-            alert("No quedan puntos de desarrollo disponibles para Percepción. No hay puntos libres en Idiomas de profesión ni en Subterfugio, Generales, MM, Armas o Mágicas.\n\n(Recuerda que los puntos de Desarrollo Físico solo se pueden usar exclusivamente para Desarrollo Físico).");
+          const targetCat = habId === "desarrollo_fisico" ? "df" : catKey;
+          const resCat = calcularResumenPuntosCategoria(targetCat);
+          if (resCat.libres < coste) {
+            alert(`No tienes suficientes puntos libres en la categoría ${targetCat.toUpperCase()}.\nEl ${gDes === 0 ? '1er' : '2º'} grado cuesta ${coste} punto(s) (disponibles: ${resCat.libres}).\nRecuerda que según la Sección 3.6, el 2º grado cuesta 2 puntos adicionales (3 en total). Puedes transferir puntos desde otra categoría.`);
             return;
+          }
+          state.grados_desarrollo[habId] = gDes + 1;
+        }
+      } else {
+        // MM Excepción: 1 punto por grado, sin límite de 2 grados
+        const resMM = calcularResumenPuntosCategoria("mm");
+        if (resMM.libres < 1) {
+          alert(`No quedan puntos libres en Movimiento y Maniobra (disponibles: ${resMM.libres}). Puedes transferir puntos hacia MM en el panel de Transferencias.`);
+          return;
+        }
+        state.grados_desarrollo[habId] = gDes + 1;
+      }
+    } else {
+      if (gDes <= 0) return;
+
+      if (habId === "percepcion") {
+        const costeDevuelto = gDes === 2 ? 2 : 1;
+        state.grados_desarrollo[habId] = gDes - 1;
+
+        // Limpiar auto-transferencias si procede
+        const autoTransfers = (state.transferencias_desarrollo || []).filter(t => t.destino === "percepcion" && t.auto);
+        if (autoTransfers.length > 0) {
+          const lastAuto = autoTransfers[autoTransfers.length - 1];
+          if (lastAuto.puntos === costeDevuelto) {
+            state.transferencias_desarrollo = state.transferencias_desarrollo.filter(t => t.id !== lastAuto.id);
           }
         }
       } else {
-        const catDestino = habId === "desarrollo_fisico" ? "df" : catKey;
-        const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[catDestino]) || 0;
-        const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[catDestino]) || 0;
-        if (gastados < max) {
-          state.puntos_desarrollo_gastados[catDestino] = gastados + 1;
-          state.grados_desarrollo[habId] = (state.grados_desarrollo[habId] || 0) + 1;
-        } else {
-          alert(`No quedan puntos de desarrollo libres en la categoría ${catDestino.toUpperCase()}.${catDestino === 'df' ? ' Los puntos de Desarrollo Físico son exclusivos y limitados por profesión.' : ''}`);
-          return;
-        }
-      }
-    } else {
-      const actual = state.grados_desarrollo[habId] || 0;
-      if (actual <= 0) return;
-
-      if (habId === "percepcion") {
-        if (!state.puntos_desarrollo_gastados.percepcion_stack) {
-          state.puntos_desarrollo_gastados.percepcion_stack = [];
-        }
-        const origen = state.puntos_desarrollo_gastados.percepcion_stack.pop();
-        if (origen === "idioma_prof") {
-          state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion = Math.max(0, (state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion || 0) - 1);
-        } else if (origen) {
-          state.puntos_desarrollo_gastados[origen] = Math.max(0, (state.puntos_desarrollo_gastados[origen] || 0) - 1);
-        } else {
-          const cats = ["generales", "subterfugio", "mm", "armas", "magicas"];
-          const c = cats.find(k => (state.puntos_desarrollo_gastados[k] || 0) > 0);
-          if (c) state.puntos_desarrollo_gastados[c]--;
-        }
-        state.grados_desarrollo[habId] = actual - 1;
-      } else {
-        const catDestino = habId === "desarrollo_fisico" ? "df" : catKey;
-        state.puntos_desarrollo_gastados[catDestino] = Math.max(0, (state.puntos_desarrollo_gastados[catDestino] || 0) - 1);
-        state.grados_desarrollo[habId] = actual - 1;
+        state.grados_desarrollo[habId] = gDes - 1;
       }
     }
 
     renderizarHabilidadesInteractivas();
     actualizarIndicadoresIdiomas();
+    actualizarFormulaSortilegios();
     recalcularTodo();
   }
 
@@ -3278,51 +3474,288 @@ document.addEventListener('DOMContentLoaded', () => {
       { key: "generales", label: "Generales" },
       { key: "subterfugio", label: "Subterfugio" },
       { key: "magicas", label: "Mágicas" },
-      { key: "df", label: "Desarrollo Físico" }
+      { key: "df", label: "Desarrollo Físico" },
+      { key: "percepcion", label: "Percepción" },
+      { key: "idiomas", label: "Idiomas" },
+      { key: "sortilegios", label: "Sortilegios" }
     ];
 
     cats.forEach(c => {
-      const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[c.key]) || 0;
-      const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[c.key]) || 0;
+      const res = calcularResumenPuntosCategoria(c.key);
       const chip = document.createElement('div');
-      chip.className = `pd-chip ${gastados >= max ? 'completed' : ''}`;
-      chip.innerHTML = `<span>${c.label}:</span> <strong>${max - gastados} libres</strong> <small>(${gastados}/${max})</small>`;
+      chip.className = `pd-chip ${res.libres === 0 && res.totalDisponible > 0 ? 'completed' : ''}`;
+      if (c.key === "percepcion") chip.style.borderColor = "#6366f1";
+      if (c.key === "idiomas") chip.style.borderColor = "#0284c7";
+      if (c.key === "sortilegios") chip.style.borderColor = "#8b5cf6";
+
+      let transfDetail = '';
+      if (res.ganados > 0) transfDetail += ` <small style="color: #15803d;">(+${res.ganados} transf.)</small>`;
+      if (res.enviados > 0) transfDetail += ` <small style="color: #b91c1c;">(-${res.enviados} env.)</small>`;
+      if (res.fraccion > 0) transfDetail += ` <small style="color: #d97706;" title="${res.fraccion}/${res.ratio} puntos transferidos hacia el siguiente punto de desarrollo">(${res.fraccion}/${res.ratio} acum.)</small>`;
+
+      chip.innerHTML = `<span>${c.label}:</span> <strong>${res.libres} libres</strong> <small>(${res.gastadosTotal}/${res.totalDisponible})</small>${transfDetail}`;
       cont.appendChild(chip);
 
       const headerSpan = document.getElementById(`pd-header-pts-${c.key}`);
       if (headerSpan) {
-        const libres = max - gastados;
         if (c.key === "df") {
-          headerSpan.innerHTML = `Puntos libres de Desarrollo Físico: <strong>${libres}</strong> / ${max}`;
+          headerSpan.innerHTML = `Puntos libres de Desarrollo Físico: <strong>${res.libres}</strong> / ${res.totalDisponible}`;
         } else {
-          headerSpan.innerHTML = `Puntos libres: <strong>${libres}</strong> / ${max}`;
+          headerSpan.innerHTML = `Puntos libres: <strong>${res.libres}</strong> / ${res.totalDisponible}`;
         }
       }
     });
+  }
 
-    const profIdiomas = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion.idiomas) || 0;
-    if (profIdiomas > 0) {
-      const idLibres = calcularPuntosIdiomasProfesionLibres();
-      const idEnPerc = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.idiomas_profesion_en_percepcion) || 0;
-      const stackSec = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados.secundarias_stack) || [];
-      const idEnSec = stackSec.filter(e => e.cat === "idiomas").length;
+  // =========================================================================
+  // SISTEMA DE TRANSFERENCIA DE PUNTOS DE DESARROLLO (Sección 3.6, Pág. 35)
+  // =========================================================================
+  function setupTransferListenersOnce() {
+    const btnTrans = document.getElementById('btn-ejecutar-transferencia');
+    const selOrig = document.getElementById('sel-trans-origen');
+    const selDest = document.getElementById('sel-trans-destino');
+    const inpPts = document.getElementById('input-trans-puntos');
 
-      const baseIdiomasTab = (state.grados_idiomas_adolescencia || 0) + (state.historial_puntos_idiomas || 0);
-      const gastadosEnIdiomasTab = calcularPuntosIdiomasGastados();
-      const profGastadosEnIdiomas = Math.max(0, gastadosEnIdiomasTab - baseIdiomasTab);
-
-      const partesUso = [];
-      if (idEnPerc > 0) partesUso.push(`${idEnPerc} en Percepción`);
-      if (profGastadosEnIdiomas > 0) partesUso.push(`${profGastadosEnIdiomas} en Idiomas`);
-      if (idEnSec > 0) partesUso.push(`${idEnSec} en Secundarias`);
-      const detalleUso = partesUso.length > 0 ? ` (${partesUso.join(', ')})` : '';
-
-      const chipId = document.createElement('div');
-      chipId.className = `pd-chip ${idLibres === 0 ? 'completed' : ''}`;
-      chipId.style.borderColor = '#0284c7';
-      chipId.innerHTML = `<span>Idiomas Profesión:</span> <strong>${idLibres} libres</strong> <small>${detalleUso}</small>`;
-      cont.appendChild(chipId);
+    if (btnTrans && !btnTrans.dataset.bound) {
+      btnTrans.dataset.bound = "1";
+      btnTrans.addEventListener('click', ejecutarTransferencia);
     }
+    if (selOrig && !selOrig.dataset.bound) {
+      selOrig.dataset.bound = "1";
+      selOrig.addEventListener('change', () => {
+        renderizarPanelTransferencias(false);
+      });
+    }
+    if (selDest && !selDest.dataset.bound) {
+      selDest.dataset.bound = "1";
+      selDest.addEventListener('change', actualizarPreviewTransferencia);
+    }
+    if (inpPts && !inpPts.dataset.bound) {
+      inpPts.dataset.bound = "1";
+      inpPts.addEventListener('input', actualizarPreviewTransferencia);
+    }
+  }
+
+  function renderizarPanelTransferencias(resetDestino = true) {
+    const selOrigen = document.getElementById('sel-trans-origen');
+    const selDestino = document.getElementById('sel-trans-destino');
+    const inputPts = document.getElementById('input-trans-puntos');
+    const previewNote = document.getElementById('trans-preview-note');
+    const listCont = document.getElementById('transferencias-activas-list');
+    const btnTrans = document.getElementById('btn-ejecutar-transferencia');
+    if (!selOrigen || !selDestino || !inputPts) return;
+
+    setupTransferListenersOnce();
+
+    const catsOrigen = ["mm", "armas", "generales", "subterfugio", "magicas", "df", "idiomas", "sortilegios"];
+    const catsDestino = ["mm", "armas", "generales", "subterfugio", "magicas", "df", "idiomas", "sortilegios", "percepcion"];
+
+    const currOrigen = selOrigen.value;
+    const currDestino = selDestino.value;
+
+    // Llenar orígenes (categorías con puntos libres > 0)
+    selOrigen.innerHTML = '';
+    let algunOrigen = false;
+    catsOrigen.forEach(cKey => {
+      const res = calcularResumenPuntosCategoria(cKey);
+      const meta = METADATA_CATEGORIAS_PD[cKey] || { nombre: cKey };
+      if (res.libres > 0) {
+        algunOrigen = true;
+        const opt = document.createElement('option');
+        opt.value = cKey;
+        opt.textContent = `${meta.nombre} (${res.libres} pt${res.libres > 1 ? 's' : ''} libre${res.libres > 1 ? 's' : ''})`;
+        if (cKey === currOrigen) opt.selected = true;
+        selOrigen.appendChild(opt);
+      }
+    });
+
+    if (!algunOrigen) {
+      selOrigen.innerHTML = '<option value="" disabled selected>No hay puntos libres para transferir</option>';
+      inputPts.disabled = true;
+      selDestino.disabled = true;
+      if (btnTrans) btnTrans.disabled = true;
+      if (previewNote) previewNote.textContent = 'Asigna o libera puntos en tus categorías para poder realizar transferencias.';
+    } else {
+      inputPts.disabled = false;
+      selDestino.disabled = false;
+      if (btnTrans) btnTrans.disabled = false;
+    }
+
+    const origenElegido = selOrigen.value;
+
+    // Llenar destinos (todas excepto el origen elegido)
+    selDestino.innerHTML = '';
+    catsDestino.forEach(dKey => {
+      if (dKey === origenElegido) return;
+      const meta = METADATA_CATEGORIAS_PD[dKey] || { nombre: dKey };
+      const ratio = obtenerRatioTransferencia(dKey);
+      const opt = document.createElement('option');
+      opt.value = dKey;
+      const ratioText = ratio === 1 ? '1:1 (Percepción)' : (ratio === 4 ? '4:1 (Base 0)' : '2:1 (Base > 0)');
+      opt.textContent = `${meta.nombre} [Ratio ${ratioText}]`;
+      if (!resetDestino && dKey === currDestino) opt.selected = true;
+      selDestino.appendChild(opt);
+    });
+
+    if (origenElegido) {
+      const resOrigen = calcularResumenPuntosCategoria(origenElegido);
+      inputPts.max = resOrigen.libres;
+      if (parseInt(inputPts.value) > resOrigen.libres) inputPts.value = Math.max(1, resOrigen.libres);
+      if (!inputPts.value || parseInt(inputPts.value) < 1) inputPts.value = 1;
+    }
+
+    actualizarPreviewTransferencia();
+
+    // Renderizar lista de transferencias activas
+    if (listCont) {
+      const trans = state.transferencias_desarrollo || [];
+      if (trans.length === 0) {
+        listCont.innerHTML = '<span class="small-text" style="color: #888; font-style: italic;">No hay transferencias activas. Todas las categorías usan sus puntos base de profesión.</span>';
+      } else {
+        listCont.innerHTML = '';
+        trans.forEach(t => {
+          const metaOrig = METADATA_CATEGORIAS_PD[t.origen] || { nombre: t.origen };
+          const metaDest = METADATA_CATEGORIAS_PD[t.destino] || { nombre: t.destino };
+          const ratio = obtenerRatioTransferencia(t.destino);
+          const itemDiv = document.createElement('div');
+          itemDiv.className = 'transfer-active-item';
+          itemDiv.innerHTML = `
+            <div>
+              <strong>${t.puntos} pt${t.puntos > 1 ? 's' : ''}</strong> de <span style="color: #4338ca; font-weight: 600;">${metaOrig.nombre}</span> ➔ <span style="color: #047857; font-weight: 600;">${metaDest.nombre}</span>
+              <small style="color: #64748b; margin-left: 6px;">[Ratio ${ratio}:1${t.auto ? ' — auto Percepción' : ''}]</small>
+            </div>
+            <button class="btn btn-small btn-secondary btn-undo-transfer" data-id="${t.id}" title="Deshacer transferencia y recuperar puntos" style="padding: 2px 8px; font-size: 11px; color: #b91c1c; border-color: #fca5a5;">
+              ✕ Deshacer
+            </button>
+          `;
+          listCont.appendChild(itemDiv);
+        });
+
+        listCont.querySelectorAll('.btn-undo-transfer').forEach(btn => {
+          btn.addEventListener('click', e => {
+            const tId = e.currentTarget.dataset.id;
+            deshacerTransferencia(tId);
+          });
+        });
+      }
+    }
+  }
+
+  function actualizarPreviewTransferencia() {
+    const selOrigen = document.getElementById('sel-trans-origen');
+    const selDestino = document.getElementById('sel-trans-destino');
+    const inputPts = document.getElementById('input-trans-puntos');
+    const previewNote = document.getElementById('trans-preview-note');
+    if (!selOrigen || !selDestino || !inputPts || !previewNote) return;
+
+    const oKey = selOrigen.value;
+    const dKey = selDestino.value;
+    const pts = parseInt(inputPts.value) || 0;
+    if (!oKey || !dKey || pts <= 0) {
+      previewNote.textContent = '';
+      return;
+    }
+
+    const metaOrig = METADATA_CATEGORIAS_PD[oKey] || { nombre: oKey };
+    const metaDest = METADATA_CATEGORIAS_PD[dKey] || { nombre: dKey };
+    const ratio = obtenerRatioTransferencia(dKey);
+
+    const recibidosPrevios = (state.transferencias_desarrollo || [])
+      .filter(t => t.destino === dKey)
+      .reduce((acc, t) => acc + (t.puntos || 0), 0);
+    const nuevoTotalRecibido = recibidosPrevios + pts;
+    const ganadosPrevios = Math.floor(recibidosPrevios / ratio);
+    const nuevosGanados = Math.floor(nuevoTotalRecibido / ratio);
+    const diffGanados = nuevosGanados - ganadosPrevios;
+    const fraccion = nuevoTotalRecibido % ratio;
+
+    let texto = `Transferir ${pts} punto(s) de ${metaOrig.nombre} a ${metaDest.nombre} (Ratio ${ratio}:1): `;
+    if (diffGanados > 0) {
+      texto += `¡Otorgará +${diffGanados} punto(s) de desarrollo directo(s) en ${metaDest.nombre}!`;
+      if (fraccion > 0) {
+        texto += ` (${fraccion}/${ratio} hacia el siguiente punto)`;
+      }
+    } else {
+      texto += `Acumulará ${nuevoTotalRecibido}/${ratio} puntos transferidos hacia ${metaDest.nombre} (faltan ${ratio - fraccion} punto(s) para ganar +1 punto de desarrollo).`;
+    }
+    if (dKey === "sortilegios" && diffGanados > 0) {
+      texto += ` (+${diffGanados * 20}% a la probabilidad de aprender sortilegios)`;
+    }
+    previewNote.textContent = texto;
+  }
+
+  function ejecutarTransferencia() {
+    const selOrigen = document.getElementById('sel-trans-origen');
+    const selDestino = document.getElementById('sel-trans-destino');
+    const inputPts = document.getElementById('input-trans-puntos');
+    if (!selOrigen || !selDestino || !inputPts) return;
+
+    const oKey = selOrigen.value;
+    const dKey = selDestino.value;
+    const pts = parseInt(inputPts.value) || 0;
+
+    if (!oKey || !dKey) {
+      alert("Por favor selecciona una categoría de origen y una de destino.");
+      return;
+    }
+    if (oKey === dKey) {
+      alert("La categoría de origen y destino no pueden ser la misma.");
+      return;
+    }
+    if (pts <= 0) {
+      alert("Debes transferir al menos 1 punto.");
+      return;
+    }
+
+    const resOrigen = calcularResumenPuntosCategoria(oKey);
+    if (pts > resOrigen.libres) {
+      alert(`Solo dispones de ${resOrigen.libres} punto(s) libre(s) en ${METADATA_CATEGORIAS_PD[oKey].nombre}.`);
+      return;
+    }
+
+    if (!Array.isArray(state.transferencias_desarrollo)) {
+      state.transferencias_desarrollo = [];
+    }
+
+    state.transferencias_desarrollo.push({
+      id: 'tr-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4),
+      origen: oKey,
+      destino: dKey,
+      puntos: pts
+    });
+
+    renderizarHabilidadesInteractivas();
+    actualizarIndicadoresDesarrollo();
+    actualizarIndicadoresIdiomas();
+    actualizarFormulaSortilegios();
+    recalcularTodo();
+  }
+
+  function deshacerTransferencia(tId) {
+    const trans = state.transferencias_desarrollo || [];
+    const item = trans.find(t => t.id === tId);
+    if (!item) return;
+
+    const transSimuladas = trans.filter(t => t.id !== tId);
+    const transOriginales = state.transferencias_desarrollo;
+    state.transferencias_desarrollo = transSimuladas;
+    const resDestSimulado = calcularResumenPuntosCategoria(item.destino);
+    state.transferencias_desarrollo = transOriginales;
+
+    if (resDestSimulado.totalDisponible < resDestSimulado.gastadosTotal) {
+      const deficit = resDestSimulado.gastadosTotal - resDestSimulado.totalDisponible;
+      const nomDest = (METADATA_CATEGORIAS_PD[item.destino] && METADATA_CATEGORIAS_PD[item.destino].nombre) || item.destino;
+      alert(`No se puede deshacer esta transferencia porque ya has invertido los puntos obtenidos en habilidades de ${nomDest}.\nPor favor, reduce primero ${deficit} punto(s) en habilidades de esa categoría para poder deshacer la transferencia.`);
+      return;
+    }
+
+    state.transferencias_desarrollo = trans.filter(t => t.id !== tId);
+
+    renderizarHabilidadesInteractivas();
+    actualizarIndicadoresDesarrollo();
+    actualizarIndicadoresIdiomas();
+    actualizarFormulaSortilegios();
+    recalcularTodo();
   }
 
   function renderizarWizardSecundarias() {
@@ -3426,13 +3859,37 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const canRemove = s.agregada_manualmente && gHist === 0 && gDes === 0 && (s.bono_esp || 0) === 0;
 
+      const costeActual = costePuntosParaGrados(s.id, gDes);
+      const siguienteCoste = gDes === 0 ? 1 : 2;
+      const libresTotales = obtenerPuntosLibresParaSecundarias();
+
+      let disablePlus = false;
+      let titlePlus = '';
+      if (gDes >= 2) {
+        disablePlus = true;
+        titlePlus = 'Máximo de 2 grados alcanzado durante el aprendizaje (Sección 3.6, Pág. 35)';
+      } else if (libresTotales < siguienteCoste) {
+        disablePlus = true;
+        titlePlus = `Se necesitan ${siguienteCoste} punto(s) de desarrollo para este grado (disponibles: ${libresTotales}). El 2º grado cuesta 2 pts adicionales (total 3 pts según Sec. 3.6).`;
+      } else {
+        titlePlus = `Añadir ${gDes === 0 ? '1er grado (cuesta 1 pt)' : '2º grado (cuesta 2 pts adicionales; total 3 pts según Sec. 3.6)'}`;
+      }
+
+      let desgloseGradosHtml = '';
+      if (gDes > 0) {
+        desgloseGradosHtml = `<small style="display: block; font-size: 10px; color: #15803d; font-weight: 600; margin-top: 1px;">+${gDes} des. (${costeActual} pt${costeActual > 1 ? 's' : ''})</small>`;
+      }
+      if (gHist > 0) {
+        desgloseGradosHtml += `<small style="display: block; font-size: 10px; color: #785834; margin-top: 1px;">(mín. ${gHist} hist.)</small>`;
+      }
+
       const gradosCellHtml = `
         <div style="display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
           <button class="btn-point btn-sec-minus" data-id="${s.id}" ${gDes <= 0 ? `disabled title="Mínimo de historial: ${gHist} (no se puede bajar)"` : ''}>-</button>
           <strong style="min-width: 22px; text-align: center;">${gTot}</strong>
-          <button class="btn-point btn-sec-plus" data-id="${s.id}">+</button>
+          <button class="btn-point btn-sec-plus" data-id="${s.id}" ${disablePlus ? 'disabled' : ''} title="${titlePlus}">+</button>
         </div>
-        ${gHist > 0 ? `<small style="display: block; font-size: 10px; color: #785834; margin-top: 2px;">(mín. ${gHist})</small>` : ''}
+        ${desgloseGradosHtml}
       `;
 
       tableHtml += `
@@ -3541,6 +3998,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function obtenerPuntosLibresParaSecundarias() {
+    const cats = ["generales", "subterfugio", "mm", "armas", "magicas", "idiomas"];
+    return cats.reduce((sum, c) => {
+      const res = typeof calcularResumenPuntosCategoria === 'function' ? calcularResumenPuntosCategoria(c) : null;
+      return sum + (res ? res.libres : 0);
+    }, 0);
+  }
+
   function asignarPuntoDesarrolloSecundaria(secId, delta) {
     const sObj = (state.habilidades_secundarias || []).find(s => s.id === secId);
     if (!sObj) return;
@@ -3549,55 +4014,51 @@ document.addEventListener('DOMContentLoaded', () => {
       state.puntos_desarrollo_gastados.secundarias_stack = [];
     }
 
+    const gDes = sObj.grados_desarrollo || 0;
+
     if (delta > 0) {
-      // Las habilidades secundarias se pueden financiar con cualquier punto libre disponible:
-      // Generales, Subterfugio, MM, Armas, Mágicas o Idiomas de profesión.
-      // (Los puntos de Desarrollo Físico son exclusivos para DF).
-      const primaryCats = ["generales", "subterfugio", "mm", "armas", "magicas"];
-      const catConPuntos = primaryCats.find(c => {
-        const max = (state.puntos_desarrollo_profesion && state.puntos_desarrollo_profesion[c]) || 0;
-        const gastados = (state.puntos_desarrollo_gastados && state.puntos_desarrollo_gastados[c]) || 0;
-        return max - gastados > 0;
-      });
+      if (gDes >= 2) {
+        alert("No se puede aumentar más de dos grados una habilidad durante el aprendizaje (Sección 3.6, Pág. 35).");
+        return;
+      }
+      const coste = (gDes === 0 ? 1 : 2);
+      const libresTotales = obtenerPuntosLibresParaSecundarias();
 
-      if (catConPuntos) {
-        state.puntos_desarrollo_gastados[catConPuntos] = (state.puntos_desarrollo_gastados[catConPuntos] || 0) + 1;
-        state.puntos_desarrollo_gastados.secundarias_stack.push({ secId: secId, cat: catConPuntos });
-        sObj.grados_desarrollo = (sObj.grados_desarrollo || 0) + 1;
-      } else {
-        const idLibres = calcularPuntosIdiomasProfesionLibres();
-        if (idLibres > 0) {
-          state.puntos_desarrollo_gastados.secundarias_stack.push({ secId: secId, cat: "idiomas" });
-          sObj.grados_desarrollo = (sObj.grados_desarrollo || 0) + 1;
-        } else {
-          alert(`No quedan puntos de desarrollo libres para financiar "${sObj.nombre}".\nSe requieren puntos libres en Generales, Subterfugio, MM, Armas, Mágicas o Idiomas de profesión.\n\n(Recuerda que los puntos de Desarrollo Físico son exclusivos para Desarrollo Físico).`);
-          return;
+      if (libresTotales < coste) {
+        alert(`No quedan suficientes puntos de desarrollo libres para financiar "${sObj.nombre}".\nEl ${gDes === 0 ? '1er' : '2º'} grado cuesta ${coste} punto(s) (disponibles: ${libresTotales}).\nSe pueden usar puntos libres de Generales, Subterfugio, MM, Armas, Mágicas o Idiomas de profesión (o transferidos a esas categorías).\n(Recuerda que los puntos de Desarrollo Físico son exclusivos para Desarrollo Físico).`);
+        return;
+      }
+
+      const primaryCats = ["generales", "subterfugio", "mm", "armas", "magicas", "idiomas"];
+      for (let p = 0; p < coste; p++) {
+        const catConPuntos = primaryCats.find(c => {
+          const res = calcularResumenPuntosCategoria(c);
+          return res && res.libres > 0;
+        });
+        if (catConPuntos) {
+          state.puntos_desarrollo_gastados.secundarias_stack.push({ secId: secId, cat: catConPuntos });
         }
       }
+      sObj.grados_desarrollo = gDes + 1;
     } else {
-      if ((sObj.grados_desarrollo || 0) <= 0) return;
+      if (gDes <= 0) return;
+      const costeDevuelto = (gDes === 2 ? 2 : 1);
 
-      const stack = state.puntos_desarrollo_gastados.secundarias_stack;
-      let lastIdx = -1;
-      for (let i = stack.length - 1; i >= 0; i--) {
-        if (stack[i].secId === secId) {
-          lastIdx = i;
-          break;
+      for (let p = 0; p < costeDevuelto; p++) {
+        const stack = state.puntos_desarrollo_gastados.secundarias_stack;
+        let lastIdx = -1;
+        for (let i = stack.length - 1; i >= 0; i--) {
+          if (stack[i].secId === secId) {
+            lastIdx = i;
+            break;
+          }
+        }
+        if (lastIdx !== -1) {
+          stack.splice(lastIdx, 1);
         }
       }
 
-      if (lastIdx !== -1) {
-        const entry = stack.splice(lastIdx, 1)[0];
-        if (entry.cat !== "idiomas") {
-          state.puntos_desarrollo_gastados[entry.cat] = Math.max(0, (state.puntos_desarrollo_gastados[entry.cat] || 0) - 1);
-        }
-      } else {
-        const cats = ["generales", "subterfugio", "mm", "armas", "magicas"];
-        const c = cats.find(k => (state.puntos_desarrollo_gastados[k] || 0) > 0);
-        if (c) state.puntos_desarrollo_gastados[c]--;
-      }
-
-      sObj.grados_desarrollo = Math.max(0, (sObj.grados_desarrollo || 0) - 1);
+      sObj.grados_desarrollo = Math.max(0, gDes - 1);
     }
 
     actualizarIndicadoresDesarrollo();
@@ -4437,6 +4898,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     state.grados_adolescencia = {};
     state.grados_desarrollo = {};
+    state.transferencias_desarrollo = [];
     state.historial_grados_primaria = {};
     state.habilidades_secundarias = [];
     state.elecciones_historial = [];
@@ -4570,6 +5032,7 @@ ${nomVar} = {
     "grados_habilidad": ${JSON.stringify(gradosTot, null, 8)},
     "grados_adolescencia": ${JSON.stringify(s.grados_adolescencia)},
     "grados_desarrollo": ${JSON.stringify(s.grados_desarrollo)},
+    "transferencias_desarrollo": ${JSON.stringify(s.transferencias_desarrollo || [])},
     "habilidades_secundarias": ${JSON.stringify(s.habilidades_secundarias)},
     "elecciones_historial": ${JSON.stringify(s.elecciones_historial)},
     "equipo_texto": ${JSON.stringify(s.equipo_texto)}
@@ -4715,6 +5178,11 @@ ${nomVar} = {
 
         if (pj.grados_adolescencia) state.grados_adolescencia = pj.grados_adolescencia;
         if (pj.grados_desarrollo) state.grados_desarrollo = pj.grados_desarrollo;
+        if (pj.transferencias_desarrollo && Array.isArray(pj.transferencias_desarrollo)) {
+          state.transferencias_desarrollo = pj.transferencias_desarrollo;
+        } else {
+          state.transferencias_desarrollo = [];
+        }
 
         // Si viene con grados_habilidad consolidados
         if (pj.grados_habilidad && typeof pj.grados_habilidad === 'object') {
