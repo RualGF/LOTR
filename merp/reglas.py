@@ -1036,7 +1036,7 @@ TABLA_CGT5 = {
     },
     "Elfos Silvanos": {
         "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 0},
-        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 0, "proyectiles": 3, "armas_de_asta": 1},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 0, "proyectiles": 3, "armas_de_asta": 0},
         "generales": {"trepar": 2, "montar": 1, "nadar": 3},
         "subterfugio": {"emboscar": 0, "acechar_esconderse": 4, "abrir_cerraduras": 0, "desactivar_trampas": 0},
         "magicas": {"leer_runas": 1, "usar_objetos": 0},
@@ -1080,7 +1080,7 @@ TABLA_CGT5 = {
     },
     "Núm. Negros": {
         "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 2},
-        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 0, "armas_de_asta": 0},
+        "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 1, "armas_de_asta": 0},
         "generales": {"trepar": 0, "montar": 1, "nadar": 3},
         "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
         "magicas": {"leer_runas": 1, "usar_objetos": 1},
@@ -1134,7 +1134,7 @@ TABLA_CGT5 = {
         "puntos_historial": 4,
     },
     "Hombres del Este": {
-        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 1, "cota_de_malla": 0},
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 0},
         "armas": {"de_filo": 1, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 1, "proyectiles": 2, "armas_de_asta": 2},
         "generales": {"trepar": 0, "montar": 5, "nadar": 0},
         "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
@@ -1167,7 +1167,7 @@ TABLA_CGT5 = {
         "puntos_historial": 4,
     },
     "Rohirrim": {
-        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 0, "cota_de_malla": 2},
+        "mm": {"sin_armadura": 1, "cuero": 0, "cuero_endurecido": 1, "cota_de_malla": 2},
         "armas": {"de_filo": 2, "contundentes": 0, "a_dos_manos": 0, "arrojadizas": 0, "proyectiles": 1, "armas_de_asta": 1},
         "generales": {"trepar": 0, "montar": 8, "nadar": 1},
         "subterfugio": {"emboscar": 0, "acechar_esconderse": 0, "abrir_cerraduras": 0, "desactivar_trampas": 0},
