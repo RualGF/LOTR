@@ -565,8 +565,130 @@
     <!-- ================= PASO 8 (ASISTENTE): COMBATE, VIDA Y EQUIPO (BT-5) ================= -->
     <section id="step-8" class="wizard-panel">
       <div class="panel-header">
-        <h2>Combate, Puntos de Vida y Equipo (Págs. 26 y 37-38)</h2>
-        <p>Tiradas de Puntos de Vida según dados de Desarrollo Físico, Bonificación Defensiva (BD), piezas protectoras y penalización por carga (BT-5).</p>
+        <h2>Combate, Puntos de Vida y Equipo (Págs. 26, 36-38 y 185-187)</h2>
+        <p>Equipo inicial gratuito (Sección 3.71), compras con las 2 monedas de oro iniciales (Tablas ST-4 y ST-5), Puntos de Vida, BD y penalización por carga (BT-5).</p>
+      </div>
+
+      <!-- EQUIPO INICIAL Y TIENDA ST-4 / ST-5 (Sección 3.71, Pág. 36) -->
+      <div class="vintage-card" style="margin-bottom: 1.2rem;">
+        <h3 class="card-title">⚔️ Equipo Inicial Gratuito (Sección 3.71, Pág. 36)</h3>
+        <p class="small-text">
+          Cada personaje comienza el juego gratis con: <strong>2 armas normales a su elección</strong> (debe tener <strong>grado ≥ 1</strong> en la habilidad de armas aplicable),
+          <strong>1 armadura</strong> (cuya bonificación de MM sea <strong>≥ +10</strong>), además de <strong>ropas (incluyendo botas y capa), vainas, cinto y efectos personales corrientes</strong> (0 kg puestos) y <strong>2 monedas de oro (mo)</strong>.
+        </p>
+
+        <!-- Armadura inicial gratuita -->
+        <div id="eq-armadura-gratis-banner" style="display: none; background: #f0fdf4; border: 1px solid #22c55e; border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 0.8rem;">
+          <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem;">
+            <div>
+              <strong style="color: #15803d;">🛡️ Armaduras gratuitas desbloqueadas (Bonif. MM ≥ +10):</strong>
+              <span id="eq-armadura-gratis-texto" style="margin-left: 0.4rem; color: #166534; font-weight: 600;"></span>
+            </div>
+            <div id="eq-armadura-gratis-btns" style="display: flex; gap: 0.4rem; flex-wrap: wrap;"></div>
+          </div>
+        </div>
+        <div id="eq-armadura-no-gratis-banner" style="display: none; background: #fef9ec; border: 1px solid #d97706; border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 0.8rem;">
+          <span style="color: #92400e;">🛡️ <strong>Sin armadura gratuita desbloqueada:</strong> Ninguna armadura tiene bonificación de MM ≥ +10 (2 o más grados). Comienzas <em>Sin armadura</em> gratis (o puedes comprar una armadura con tus monedas en la tabla ST-4).</span>
+        </div>
+
+        <!-- 2 Armas normales gratuitas -->
+        <div style="background: #faf6f0; border: 1px solid #dccbb5; border-radius: 6px; padding: 0.75rem 0.9rem; margin-bottom: 0.8rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
+            <strong style="color: #4a3520;">🗡️ Elección de 2 Armas Normales Gratuitas (Tabla ST-4, requiere grado ≥ 1 en su habilidad):</strong>
+            <span id="eq-armas-inicio-peso-badge" class="bold-tag" style="font-size: 12px;">Peso armas iniciales: 0 kg</span>
+          </div>
+          <div id="eq-armas-inicio-container" class="form-grid-2" style="gap: 0.75rem;">
+            <div class="form-row" style="margin-bottom: 0;">
+              <label for="eq-arma1-select" style="font-size: 12px; font-weight: 600;">Arma inicial gratuita 1:</label>
+              <select id="eq-arma1-select" class="select-prominent" style="font-size: 13px; width: 100%;">
+                <option value="">— Ninguna / Sin elegir —</option>
+              </select>
+            </div>
+            <div class="form-row" style="margin-bottom: 0;">
+              <label for="eq-arma2-select" style="font-size: 12px; font-weight: 600;">Arma inicial gratuita 2:</label>
+              <select id="eq-arma2-select" class="select-prominent" style="font-size: 13px; width: 100%;">
+                <option value="">— Ninguna / Sin elegir —</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Objetos especiales del historial (si existen) -->
+          <div id="eq-historial-objetos-box" style="display: none; margin-top: 0.6rem; padding-top: 0.5rem; border-top: 1px dashed #cbb598; font-size: 12.5px; color: #065f46;">
+            <strong>✨ Objetos Especiales de Historial (CGT-2, adicionales a tus 2 armas normales):</strong>
+            <span id="eq-historial-objetos-list" style="margin-left: 0.4rem;"></span>
+          </div>
+
+          <!-- Equipo básico incluido puesto (0 kg) -->
+          <div style="margin-top: 0.5rem; padding-top: 0.45rem; border-top: 1px dashed #e2d5c3; font-size: 12px; color: #6b5744;">
+            🧥 <strong>Incluido gratis (llevado puesto, 0 kg de carga):</strong> Ropas corrientes, botas, capa, cinto, vainas para las armas y efectos personales.
+          </div>
+        </div>
+
+        <!-- MONEDERO Y TIENDA OFICIAL ST-4 / ST-5 -->
+        <div style="background: #fdfbf7; border: 1px solid #d6c4ac; border-radius: 6px; padding: 0.8rem 0.9rem;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem;">
+            <strong style="color: #4a3520;">💰 Monedero Inicial y Compras de Equipo (Tablas ST-4 y ST-5, Págs. 185-187)</strong>
+            <small style="color: #785834;">Equivalencia oficial: 1 mo = 10 mp = 100 mb = 1.000 mc = 10.000 me</small>
+          </div>
+
+          <!-- Barra de presupuesto y monedas restantes -->
+          <div class="calc-strip" style="margin-bottom: 0.75rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.6rem;">
+            <div>
+              <span>Inicial: <strong id="eq-dinero-inicial-disp">2 mo</strong> <small id="eq-dinero-hist-note" style="color: #15803d;"></small></span>
+              <span style="margin: 0 0.4rem;">−</span>
+              <span>Gastado: <strong id="eq-dinero-gastado-disp" style="color: #b91c1c;">0 me</strong></span>
+              <span style="margin: 0 0.4rem;">=</span>
+              <span class="calc-highlight">Restante: <strong id="eq-dinero-restante-disp">2 mo</strong></span>
+            </div>
+            <div id="eq-monedas-desglose-pills" style="display: flex; gap: 0.35rem; flex-wrap: wrap; font-size: 12px;"></div>
+          </div>
+
+          <!-- Selector para comprar artículos de ST-4 y ST-5 -->
+          <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-end; margin-bottom: 0.7rem;">
+            <div style="min-width: 170px; flex: 1;">
+              <label for="eq-shop-cat-select" style="font-size: 11.5px; display: block; margin-bottom: 2px;">Categoría (ST-4 / ST-5):</label>
+              <select id="eq-shop-cat-select" class="select-prominent" style="width: 100%; font-size: 12.5px;">
+                <option value="todas">Todas las categorías</option>
+                <option value="equipo_protector">🛡️ Equipo Protector (ST-4)</option>
+                <option value="armas">⚔️ Armas adicionales (ST-4)</option>
+                <option value="accesorios">🎒 Accesorios, Ropa y Raciones (ST-4)</option>
+                <option value="transporte">🐎 Transporte y Monturas (ST-4)</option>
+                <option value="hierbas">🌿 Hierbas (ST-5)</option>
+              </select>
+            </div>
+            <div style="min-width: 260px; flex: 2.5;">
+              <label for="eq-shop-item-select" style="font-size: 11.5px; display: block; margin-bottom: 2px;">Pieza de equipo o suministro:</label>
+              <select id="eq-shop-item-select" class="select-prominent" style="width: 100%; font-size: 12.5px;"></select>
+            </div>
+            <div style="width: 70px;">
+              <label for="eq-shop-qty-input" style="font-size: 11.5px; display: block; margin-bottom: 2px;">Cant.:</label>
+              <input type="number" id="eq-shop-qty-input" value="1" min="1" max="99" class="num-box" style="width: 100%; font-size: 12.5px; padding: 5px;">
+            </div>
+            <div>
+              <button type="button" id="btn-eq-shop-buy" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;">+ Comprar</button>
+            </div>
+          </div>
+
+          <!-- Tabla de objetos comprados -->
+          <div id="eq-comprados-empty" style="font-size: 12px; color: #785834; font-style: italic; padding: 0.3rem 0;">
+            No has comprado suministros adicionales aún. Usa el selector superior para comprar equipo con tus monedas.
+          </div>
+          <div id="eq-comprados-table-wrap" style="display: none; overflow-x: auto;">
+            <table style="width: 100%; border-collapse: collapse; font-size: 12.5px;">
+              <thead>
+                <tr style="border-bottom: 1px solid #d6c4ac; text-align: left; color: #5c4328;">
+                  <th style="padding: 4px 6px;">Artículo</th>
+                  <th style="padding: 4px 6px; text-align: center; width: 95px;">Cantidad</th>
+                  <th style="padding: 4px 6px; text-align: right; width: 85px;">Coste</th>
+                  <th style="padding: 4px 6px; text-align: right; width: 85px;">Peso</th>
+                  <th style="padding: 4px 6px; text-align: center; width: 110px;" title="La ropa, armadura, yelmo, brazales o grebas llevados puestos y el equipo en montura no cuentan para la carga (Pág. 26 y 186)">¿Cuenta carga?</th>
+                  <th style="padding: 4px 6px; text-align: center; width: 36px;"></th>
+                </tr>
+              </thead>
+              <tbody id="eq-comprados-tbody"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
 
       <div class="grid-2col">
@@ -618,6 +740,7 @@
               </div>
             </div>
           </div>
+          <div id="eq-peso-desglose-texto" style="font-size: 11.5px; color: #6b5744; margin-top: 6px;"></div>
         </div>
 
         <div class="vintage-card">
@@ -634,30 +757,34 @@
           </div>
 
           <div class="checkbox-row">
-            <label class="check-box-label">
-              <input type="checkbox" id="eq-escudo-check">
+            <label class="check-box-label" id="lbl-eq-escudo">
+              <input type="checkbox" id="eq-escudo-check" disabled>
               <span>Lleva Escudo (+25 a la BD frontal / flanco izquierdo)</span>
+              <small id="eq-status-escudo" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralo en ST-4 (55 mb)</small>
             </label>
           </div>
 
           <div class="checkbox-row">
-            <label class="check-box-label">
-              <input type="checkbox" id="eq-yelmo-check">
+            <label class="check-box-label" id="lbl-eq-yelmo">
+              <input type="checkbox" id="eq-yelmo-check" disabled>
               <span>Lleva Yelmo (-5 a Percepción)</span>
+              <small id="eq-status-yelmo" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralo en ST-4 (desde 25 mb)</small>
             </label>
           </div>
 
           <div class="checkbox-row">
-            <label class="check-box-label">
-              <input type="checkbox" id="eq-brazales-check">
+            <label class="check-box-label" id="lbl-eq-brazales">
+              <input type="checkbox" id="eq-brazales-check" disabled>
               <span>Lleva Brazales (-5 a BO)</span>
+              <small id="eq-status-brazales" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralos en ST-4 (desde 2 mp)</small>
             </label>
           </div>
 
           <div class="checkbox-row">
-            <label class="check-box-label">
-              <input type="checkbox" id="eq-grebas-check">
+            <label class="check-box-label" id="lbl-eq-grebas">
+              <input type="checkbox" id="eq-grebas-check" disabled>
               <span>Lleva Grebas (-5 a MM)</span>
+              <small id="eq-status-grebas" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralas en ST-4 (desde 2 mp)</small>
             </label>
           </div>
 
@@ -870,6 +997,7 @@
           <div class="rs1-block rs1-money-history-box">
             <div class="rs1-block-title">DINERO Y MONEDAS</div>
             <div class="money-grid-rs1">
+              <div class="money-cell"><span>ME (estaño):</span> <strong id="rs1-val-me">0</strong></div>
               <div class="money-cell"><span>MC (cobre):</span> <strong id="rs1-val-mc">0</strong></div>
               <div class="money-cell"><span>MB (bronce):</span> <strong id="rs1-val-mb">0</strong></div>
               <div class="money-cell"><span>MP (plata):</span> <strong id="rs1-val-mp">0</strong></div>

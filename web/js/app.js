@@ -124,8 +124,14 @@ document.addEventListener('DOMContentLoaded', () => {
       brazales: false,
       grebas: false
     },
-    monedas: { mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 },
-    equipo_texto: ""
+    monedas: { me: 0, mc: 0, mb: 0, mp: 0, mo: 2, mm: 0, gemas: 0 },
+    equipo_texto: "",
+    armas_inicio: { arma1: "", arma2: "" },
+    equipo_comprado: [],
+    peso_manual_override: false,
+    inventario_manual_override: false,
+    monedas_manual_override: false,
+    armadura_manual_override: false
   };
 
   const CARACS_KEYS = [
@@ -4118,6 +4124,639 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elInv) elInv.value = state.equipo_texto || "";
   }
 
+  // ---------------------------------------------------------------------------
+  // EQUIPO INICIAL (Sección 3.71) Y TIENDA ST-4 / ST-5 (Págs. 36 y 185-187)
+  // ---------------------------------------------------------------------------
+
+  const ARMADURAS_META = [
+    { id: "sin_armadura", label: "Sin armadura", carac: "agilidad", esp1: 0, precio: "0", precio_me: 0 },
+    { id: "cuero", label: "Cuero", carac: "agilidad", esp1: -15, precio: "3mp", precio_me: 3000 },
+    { id: "cuero_endurecido", label: "Cuero endurecido", carac: "agilidad", esp1: -30, precio: "10mp", precio_me: 10000 },
+    { id: "cota_de_malla", label: "Cota de malla", carac: "fuerza", esp1: -45, precio: "35mp", precio_me: 35000 },
+    { id: "coraza", label: "Coraza", carac: "fuerza", esp1: -60, precio: "50mp", precio_me: 50000 }
+  ];
+
+  const HAB_ARMAS_NOMBRES = {
+    de_filo: "De filo",
+    contundentes: "Contundentes",
+    a_dos_manos: "A 2 manos",
+    arrojadizas: "Arrojadizas",
+    proyectiles: "Proyectiles",
+    armas_de_asta: "Armas de asta"
+  };
+
+  /** Devuelve los datos de MM de una armadura y si cumple bonificación MM >= +10. */
+  function calcularDatosArmaduraMM(armMeta) {
+    const armId = armMeta.id;
+    const gAdol = (state.grados_adolescencia && state.grados_adolescencia[armId]) || 0;
+    const gDes  = (state.grados_desarrollo && state.grados_desarrollo[armId]) || 0;
+    const gHist = (state.historial_grados_primaria && state.historial_grados_primaria[armId]) || 0;
+    const gTot  = gAdol + gDes + gHist;
+
+    const bonoGrado = REGLAS_MERP.obtenerBonoGradoBT4(gTot, true);
+    const bonoCarac = (state.caracteristicas && state.caracteristicas[armMeta.carac] && state.caracteristicas[armMeta.carac].bono_total) || 0;
+    const bProf = state.bonificaciones_profesion || {};
+    const nivel = Math.max(1, (state.datos_generales && state.datos_generales.nivel) || 1);
+    let esp2 = 0;
+    if (bProf[armId]) esp2 += bProf[armId] * nivel;
+    else if (bProf.mm) esp2 += bProf.mm * nivel;
+    if (state.bonos_objeto && state.bonos_objeto[armId]) esp2 += state.bonos_objeto[armId];
+    if (state.historial_bonos_habilidades) {
+      if (state.historial_bonos_habilidades[armId]) esp2 += state.historial_bonos_habilidades[armId];
+      if (state.historial_bonos_habilidades.mm_todas) esp2 += state.historial_bonos_habilidades.mm_todas;
+    }
+    if (state.equipo_protector && state.equipo_protector.grebas) esp2 -= 5;
+
+    const bonoTotalMM = bonoGrado + bonoCarac + armMeta.esp1 + esp2;
+    const esGratis = armId === "sin_armadura" || bonoTotalMM >= 10;
+
+    return {
+      id: armId,
+      label: armMeta.label,
+      precio: armMeta.precio,
+      precio_me: armMeta.precio_me,
+      gTot,
+      bonoGrado,
+      bonoTotalMM,
+      bono: bonoTotalMM,
+      esGratis
+    };
+  }
+
+  /** Calcula qué armaduras (distintas de Sin armadura) son gratuitas (bonif. total MM ≥ +10). */
+  function calcularArmadurasGratis() {
+    return ARMADURAS_META
+      .filter(a => a.id !== "sin_armadura")
+      .map(a => calcularDatosArmaduraMM(a))
+      .filter(d => d.esGratis);
+  }
+
+  /** Verifica si el personaje ha comprado una armadura concreta en la tienda ST-4. */
+  function tieneArmaduraComprada(armaduraLabel) {
+    return (state.equipo_comprado || []).some(
+      it => it.armadura_nombre === armaduraLabel && (it.cantidad || 0) > 0
+    );
+  }
+
+  /** Verifica si el personaje posee una pieza de equipo protector (Escudo, Yelmo, Brazales, Grebas) comprada en ST-4, por Historial o cargada. */
+  function obtenerProtectorPoseido(tipo) {
+    const PRECIOS_REF = {
+      escudo: "55 mb",
+      yelmo: "desde 25 mb",
+      brazales: "desde 2 mp",
+      grebas: "desde 2 mp"
+    };
+    const comprado = (state.equipo_comprado || []).find(
+      it => (it.tipo_protector === tipo || (it.id && it.id.startsWith(tipo))) && (it.cantidad || 0) > 0
+    );
+    if (comprado) {
+      return { disponible: true, etiqueta: `✓ Comprado (${comprado.nombre})`, item: comprado };
+    }
+    const regexMap = {
+      escudo: /escudo/i,
+      yelmo: /yelmo|casco/i,
+      brazales: /brazal/i,
+      grebas: /greba/i
+    };
+    const histObj = (state.elecciones_historial || []).find(
+      s => s.tipo === "objetos_especiales" && regexMap[tipo] && regexMap[tipo].test(s.nombre_obj || "")
+    );
+    if (histObj) {
+      return { disponible: true, etiqueta: `✓ Historial (${histObj.nombre_obj})`, item: null };
+    }
+    if (state.protectores_cargados_servidor && state.protectores_cargados_servidor[tipo]) {
+      return { disponible: true, etiqueta: `✓ En ficha cargada`, item: null };
+    }
+    return {
+      disponible: false,
+      etiqueta: `🔒 No comprado en ST-4 (${PRECIOS_REF[tipo] || "ST-4"})`,
+      item: null
+    };
+  }
+
+  /** Obtiene el catálogo de armas de ST-4 (con fallback seguro si aún no cargó). */
+  function obtenerCatalogoArmasST4() {
+    if (REGLAS_MERP.tablaST4 && Array.isArray(REGLAS_MERP.tablaST4.armas) && REGLAS_MERP.tablaST4.armas.length > 0) {
+      return REGLAS_MERP.tablaST4.armas;
+    }
+    return [
+      { id: "espada_ancha", nombre: "Espada ancha", abrev: "ea", precio: "10mp", precio_me: 10000, peso: 2.0, tipo: "De filo", habilidades: ["de_filo"] },
+      { id: "espada_corta", nombre: "Espada corta", abrev: "ec", precio: "7mp", precio_me: 7000, peso: 1.5, tipo: "De filo / Arrojadiza", habilidades: ["de_filo", "arrojadizas"] },
+      { id: "daga", nombre: "Daga", abrev: "da", precio: "3mp", precio_me: 3000, peso: 0.5, tipo: "De filo / Arrojadiza", habilidades: ["de_filo", "arrojadizas"] },
+      { id: "hacha", nombre: "Hacha", abrev: "ha", precio: "5mp", precio_me: 5000, peso: 2.5, tipo: "De filo / Arrojadiza", habilidades: ["de_filo", "arrojadizas"] },
+      { id: "cimitarra", nombre: "Cimitarra", abrev: "ci", precio: "10mp", precio_me: 10000, peso: 2.0, tipo: "De filo", habilidades: ["de_filo"] },
+      { id: "latigo", nombre: "Látigo", abrev: "lt", precio: "2mp", precio_me: 2000, peso: 1.5, tipo: "De filo", habilidades: ["de_filo"] },
+      { id: "maza", nombre: "Maza", abrev: "ma", precio: "6mp", precio_me: 6000, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"] },
+      { id: "martillo_guerra", nombre: "Martillo de guerra", abrev: "mt", precio: "15mp", precio_me: 15000, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"] },
+      { id: "maza_guerra", nombre: "Maza de guerra", abrev: "mg", precio: "16mp", precio_me: 16000, peso: 2.5, tipo: "Contundente", habilidades: ["contundentes"] },
+      { id: "garrote", nombre: "Garrote", abrev: "ga", precio: "1mc", precio_me: 10, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"] },
+      { id: "red", nombre: "Red", abrev: "re", precio: "7mp", precio_me: 7000, peso: 1.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"] },
+      { id: "espadon", nombre: "Espadón (a 2 manos)", abrev: "e2", precio: "20mp", precio_me: 20000, peso: 4.0, tipo: "A 2 manos", habilidades: ["a_dos_manos"] },
+      { id: "hacha_combate", nombre: "Hacha de combate", abrev: "hc", precio: "13mp", precio_me: 13000, peso: 3.5, tipo: "A 2 manos", habilidades: ["a_dos_manos"] },
+      { id: "mayal", nombre: "Mayal", abrev: "my", precio: "19mp", precio_me: 19000, peso: 3.0, tipo: "A 2 manos", habilidades: ["a_dos_manos"] },
+      { id: "baston", nombre: "Bastón", abrev: "ba", precio: "5mc", precio_me: 50, peso: 2.0, tipo: "A 2 manos", habilidades: ["a_dos_manos", "contundentes"] },
+      { id: "lanza", nombre: "Lanza", abrev: "la", precio: "23mb", precio_me: 2300, peso: 2.5, tipo: "Arma de asta / Arrojadiza", habilidades: ["armas_de_asta", "arrojadizas"] },
+      { id: "jabalina", nombre: "Jabalina", abrev: "ja", precio: "3mp", precio_me: 3000, peso: 2.0, tipo: "Arma de asta / Arrojadiza", habilidades: ["armas_de_asta", "arrojadizas"] },
+      { id: "alabarda", nombre: "Alabarda", abrev: "ab", precio: "14mp", precio_me: 14000, peso: 3.5, tipo: "Arma de asta a 2 manos", habilidades: ["armas_de_asta", "a_dos_manos"] },
+      { id: "lanza_caballeria", nombre: "Lanza de caballería", abrev: "lc", precio: "5mp", precio_me: 5000, peso: 5.0, tipo: "Arma de asta a 2 manos", habilidades: ["armas_de_asta", "a_dos_manos"] },
+      { id: "arco_compuesto", nombre: "Arco compuesto", abrev: "acp", precio: "17mp", precio_me: 17000, peso: 1.5, tipo: "Proyectiles", habilidades: ["proyectiles"] },
+      { id: "arco_largo", nombre: "Arco largo", abrev: "al", precio: "10mp", precio_me: 10000, peso: 1.5, tipo: "Proyectiles", habilidades: ["proyectiles"] },
+      { id: "arco_corto", nombre: "Arco corto", abrev: "ac", precio: "6mp", precio_me: 6000, peso: 1.0, tipo: "Proyectiles", habilidades: ["proyectiles"] },
+      { id: "ballesta", nombre: "Ballesta", abrev: "bs", precio: "25mp", precio_me: 25000, peso: 4.0, tipo: "Proyectiles", habilidades: ["proyectiles"] },
+      { id: "honda", nombre: "Honda", abrev: "ho", precio: "9mb", precio_me: 900, peso: 0.5, tipo: "Proyectiles", habilidades: ["proyectiles"] },
+      { id: "boleadoras", nombre: "Boleadoras", abrev: "bo", precio: "5mp", precio_me: 5000, peso: 1.5, tipo: "Proyectiles / Arrojadizas", habilidades: ["proyectiles", "arrojadizas"] }
+    ];
+  }
+
+  function obtenerGradosHabilidad(habId) {
+    return ((state.grados_adolescencia && state.grados_adolescencia[habId]) || 0)
+         + ((state.grados_desarrollo && state.grados_desarrollo[habId]) || 0)
+         + ((state.historial_grados_primaria && state.historial_grados_primaria[habId]) || 0);
+  }
+
+  function puedeElegirArmaInicial(armaObj) {
+    if (!armaObj || !Array.isArray(armaObj.habilidades)) return false;
+    return armaObj.habilidades.some(hId => obtenerGradosHabilidad(hId) >= 1);
+  }
+
+  function formatearMonedasME(totalMe) {
+    const signo = totalMe < 0 ? "-" : "";
+    let rem = Math.abs(Math.round(totalMe));
+    if (rem === 0) return "0 me";
+    const mo = Math.floor(rem / 10000); rem %= 10000;
+    const mp = Math.floor(rem / 1000);  rem %= 1000;
+    const mb = Math.floor(rem / 100);   rem %= 100;
+    const mc = Math.floor(rem / 10);    rem %= 10;
+    const me = rem;
+    const partes = [];
+    if (mo > 0) partes.push(`${mo} mo`);
+    if (mp > 0) partes.push(`${mp} mp`);
+    if (mb > 0) partes.push(`${mb} mb`);
+    if (mc > 0) partes.push(`${mc} mc`);
+    if (me > 0) partes.push(`${me} me`);
+    return signo + partes.join(", ");
+  }
+
+  function obtenerCatalogoTiendaPorCategoria(catFiltro) {
+    const st4 = REGLAS_MERP.tablaST4 || {};
+    const st5 = REGLAS_MERP.tablaST5 || [];
+    const grupos = [];
+
+    if (!catFiltro || catFiltro === "todas" || catFiltro === "equipo_protector") {
+      const items = (st4.equipo_protector || []).map(x => Object.assign({}, x, { cat: "equipo_protector" }));
+      if (items.length) grupos.push({ label: "🛡️ Equipo Protector (ST-4)", items });
+    }
+    if (!catFiltro || catFiltro === "todas" || catFiltro === "armas") {
+      const items = obtenerCatalogoArmasST4().map(x => Object.assign({}, x, { cat: "armas", puesto_sin_peso: false }));
+      if (items.length) grupos.push({ label: "⚔️ Armas (ST-4)", items });
+    }
+    if (!catFiltro || catFiltro === "todas" || catFiltro === "accesorios") {
+      const items = (st4.accesorios || []).map(x => Object.assign({}, x, { cat: "accesorios" }));
+      if (items.length) grupos.push({ label: "🎒 Accesorios, Ropa y Suministros (ST-4)", items });
+    }
+    if (!catFiltro || catFiltro === "todas" || catFiltro === "transporte") {
+      const items = (st4.transporte || []).map(x => Object.assign({}, x, { cat: "transporte", puesto_sin_peso: true }));
+      if (items.length) grupos.push({ label: "🐎 Transporte y Monturas (ST-4)", items });
+    }
+    if (!catFiltro || catFiltro === "todas" || catFiltro === "hierbas") {
+      const items = st5.map(x => Object.assign({}, x, { cat: "hierbas", puesto_sin_peso: true, nota: `${x.forma} — ${x.efecto}` }));
+      if (items.length) grupos.push({ label: "🌿 Hierbas (ST-5)", items });
+    }
+    return grupos;
+  }
+
+  function poblarSelectorTienda() {
+    const selCat = document.getElementById("eq-shop-cat-select");
+    const selItem = document.getElementById("eq-shop-item-select");
+    if (!selItem) return;
+    const catVal = selCat ? selCat.value : "todas";
+    const prevVal = selItem.value;
+    const grupos = obtenerCatalogoTiendaPorCategoria(catVal);
+
+    selItem.innerHTML = grupos.map(g => `
+      <optgroup label="${g.label}">
+        ${g.items.map(it => {
+          const pesoTxt = it.puesto_sin_peso ? `${it.peso} kg (0 kg puesto)` : `${it.peso} kg`;
+          return `<option value="${it.cat}::${it.id}">${it.nombre} — ${it.precio} (${pesoTxt})</option>`;
+        }).join("")}
+      </optgroup>
+    `).join("");
+
+    if (prevVal && Array.from(selItem.options).some(o => o.value === prevVal)) {
+      selItem.value = prevVal;
+    }
+  }
+
+  /** Recalcula y muestra el panel de equipo inicial, armaduras gratuitas, tienda ST-4/ST-5 y peso cargado. */
+  function actualizarEquipoInicial() {
+    if (!state.armas_inicio) state.armas_inicio = { arma1: "", arma2: "" };
+    if (!Array.isArray(state.equipo_comprado)) state.equipo_comprado = [];
+
+    // 1. Armaduras gratuitas (Bonificación de MM >= +10) y Selector de Armadura
+    const gratis = calcularArmadurasGratis();
+    const banner  = document.getElementById("eq-armadura-gratis-banner");
+    const bannerN = document.getElementById("eq-armadura-no-gratis-banner");
+    const textoEl = document.getElementById("eq-armadura-gratis-texto");
+    const btnsEl  = document.getElementById("eq-armadura-gratis-btns");
+    const selArm  = document.getElementById("eq-armadura-select");
+
+    if (selArm) {
+      const armActual = (state.equipo_protector && state.equipo_protector.armadura) || "Sin armadura";
+      let armActualValida = false;
+
+      selArm.innerHTML = ARMADURAS_META.map(meta => {
+        const info = calcularDatosArmaduraMM(meta);
+        const comprada = tieneArmaduraComprada(meta.label);
+        const permitida = info.esGratis || comprada;
+        if (meta.label === armActual && permitida) {
+          armActualValida = true;
+        }
+        let textoOpt = meta.label;
+        const bonoSigno = `${info.bonoTotalMM >= 0 ? '+' : ''}${info.bonoTotalMM}`;
+        if (meta.id === "sin_armadura") {
+          textoOpt = `Sin armadura (Gratis — ${info.gTot} gr., Bono MM ${bonoSigno})`;
+        } else if (info.esGratis) {
+          textoOpt = `${meta.label} — ✓ GRATIS (${info.gTot} gr., Bono MM ${bonoSigno} ≥ +10)`;
+        } else if (comprada) {
+          textoOpt = `${meta.label} — ✓ Comprada en ST-4 (${meta.precio}, Bono MM ${bonoSigno})`;
+        } else {
+          textoOpt = `${meta.label} — 🔒 Bono MM ${bonoSigno} < +10 (Requiere ≥ +10 o comprar por ${meta.precio})`;
+        }
+        const selectedAttr = (meta.label === armActual && permitida) ? " selected" : "";
+        const disabledAttr = permitida ? "" : " disabled";
+        return `<option value="${meta.label}"${selectedAttr}${disabledAttr}>${textoOpt}</option>`;
+      }).join("");
+
+      if (!armActualValida && !state.armadura_cargada_servidor) {
+        state.equipo_protector.armadura = "Sin armadura";
+        selArm.value = "Sin armadura";
+      } else {
+        selArm.value = state.equipo_protector.armadura || "Sin armadura";
+      }
+    }
+
+    if (gratis.length > 0) {
+      if (banner)  banner.style.display  = "";
+      if (bannerN) bannerN.style.display = "none";
+      if (textoEl) {
+        textoEl.textContent = gratis.map(a => `${a.label} (${a.gTot} gr., Bono MM +${a.bono})`).join(" • ");
+      }
+      if (btnsEl) {
+        btnsEl.innerHTML = gratis.map(a => {
+          const activa = state.equipo_protector && state.equipo_protector.armadura === a.label;
+          return `<button type="button" class="btn btn-sm ${activa ? 'btn-primary' : 'btn-secondary'} btn-equipar-arm-gratis" data-armadura="${a.label}" style="padding: 3px 9px; font-size: 11.5px;">
+            ${activa ? `✓ ${a.label} equipada` : `🛡️ Equipar ${a.label} (Gratis)`}
+          </button>`;
+        }).join("");
+        btnsEl.querySelectorAll(".btn-equipar-arm-gratis").forEach(btn => {
+          btn.addEventListener("click", () => {
+            state.equipo_protector.armadura = btn.dataset.armadura;
+            state.armadura_manual_override = true;
+            if (selArm) selArm.value = state.equipo_protector.armadura;
+            recalcularTodo();
+          });
+        });
+      }
+    } else {
+      if (banner)  banner.style.display  = "none";
+      if (bannerN) bannerN.style.display = "";
+      if (btnsEl)  btnsEl.innerHTML = "";
+    }
+
+    // 1.b. Bloquear/Desbloquear Escudo, Yelmo, Brazales y Grebas según si se han comprado en ST-4
+    ["escudo", "yelmo", "brazales", "grebas"].forEach(tipo => {
+      const chk = document.getElementById(`eq-${tipo}-check`);
+      const lbl = document.getElementById(`lbl-eq-${tipo}`);
+      const stEl = document.getElementById(`eq-status-${tipo}`);
+      const poseido = obtenerProtectorPoseido(tipo);
+
+      if (!poseido.disponible) {
+        if (state.equipo_protector) state.equipo_protector[tipo] = false;
+        if (chk) {
+          chk.checked = false;
+          chk.disabled = true;
+        }
+        if (lbl) {
+          lbl.style.opacity = "0.65";
+          lbl.style.cursor = "not-allowed";
+        }
+        if (stEl) {
+          stEl.textContent = poseido.etiqueta;
+          stEl.style.color = "#92400e";
+        }
+      } else {
+        if (chk) {
+          chk.disabled = false;
+          chk.checked = Boolean(state.equipo_protector && state.equipo_protector[tipo]);
+        }
+        if (lbl) {
+          lbl.style.opacity = "1";
+          lbl.style.cursor = "pointer";
+        }
+        if (stEl) {
+          stEl.textContent = poseido.etiqueta;
+          stEl.style.color = "#15803d";
+        }
+      }
+    });
+
+    // 2. Elección de las 2 Armas Normales Gratuitas (Tabla ST-4, requiere grado >= 1)
+    const catalogoArmas = obtenerCatalogoArmasST4();
+    const encontrarArma = (idOrSkill) => {
+      if (!idOrSkill) return null;
+      const porId = catalogoArmas.find(a => a.id === idOrSkill);
+      if (porId) return porId;
+      // Compatibilidad por si tenía guardado el id de una categoría (ej. 'de_filo')
+      return catalogoArmas.find(a => Array.isArray(a.habilidades) && a.habilidades.includes(idOrSkill) && puedeElegirArmaInicial(a)) || null;
+    };
+
+    ["arma1", "arma2"].forEach(slotKey => {
+      const armaObj = encontrarArma(state.armas_inicio[slotKey]);
+      if (armaObj && puedeElegirArmaInicial(armaObj)) {
+        state.armas_inicio[slotKey] = armaObj.id;
+      } else if (state.armas_inicio[slotKey]) {
+        state.armas_inicio[slotKey] = "";
+      }
+    });
+
+    const poblarSelectArma = (selId, valorActual) => {
+      const sel = document.getElementById(selId);
+      if (!sel) return;
+      const habsOrden = ["de_filo", "contundentes", "a_dos_manos", "armas_de_asta", "proyectiles", "arrojadizas"];
+      const vistas = new Set();
+      let html = `<option value="">— Ninguna / Sin elegir —</option>`;
+
+      habsOrden.forEach(habId => {
+        const gHab = obtenerGradosHabilidad(habId);
+        const armasGrupo = catalogoArmas.filter(a => {
+          if (vistas.has(a.id)) return false;
+          if (a.habilidades && a.habilidades[0] === habId) {
+            vistas.add(a.id);
+            return true;
+          }
+          return false;
+        });
+        if (!armasGrupo.length) return;
+
+        html += `<optgroup label="${HAB_ARMAS_NOMBRES[habId] || habId} (Tus grados: ${gHab})">`;
+        armasGrupo.forEach(a => {
+          const elegible = puedeElegirArmaInicial(a);
+          const habsConGrado = (a.habilidades || []).filter(h => obtenerGradosHabilidad(h) >= 1);
+          const mejorGrado = habsConGrado.length > 0 ? Math.max(...habsConGrado.map(h => obtenerGradosHabilidad(h))) : 0;
+          const habReqTxt = (a.habilidades || []).map(h => HAB_ARMAS_NOMBRES[h] || h).join(" o ");
+          const selAttr = a.id === valorActual && elegible ? " selected" : "";
+          const disAttr = elegible ? "" : " disabled";
+          const labelOpt = elegible
+            ? `${a.nombre} (${a.peso} kg) — ✓ Gratis (${mejorGrado} gr.)`
+            : `🔒 ${a.nombre} (${a.peso} kg) — Requiere ≥ 1 grado en ${habReqTxt}`;
+          html += `<option value="${a.id}"${selAttr}${disAttr}>${labelOpt}</option>`;
+        });
+        html += `</optgroup>`;
+      });
+
+      sel.innerHTML = html;
+      sel.value = valorActual || "";
+    };
+
+    poblarSelectArma("eq-arma1-select", state.armas_inicio.arma1);
+    poblarSelectArma("eq-arma2-select", state.armas_inicio.arma2);
+
+    const arma1Obj = encontrarArma(state.armas_inicio.arma1);
+    const arma2Obj = encontrarArma(state.armas_inicio.arma2);
+    const pesoArmasInicio = (arma1Obj ? arma1Obj.peso : 0) + (arma2Obj ? arma2Obj.peso : 0);
+    const badgePesoArmas = document.getElementById("eq-armas-inicio-peso-badge");
+    if (badgePesoArmas) {
+      badgePesoArmas.textContent = `Peso armas iniciales: ${pesoArmasInicio} kg`;
+    }
+
+    // 3. Objetos especiales del Historial (CGT-2)
+    const boxHistObj = document.getElementById("eq-historial-objetos-box");
+    const listHistObj = document.getElementById("eq-historial-objetos-list");
+    const objetosHistorial = (state.elecciones_historial || [])
+      .filter(s => s.tipo === "objetos_especiales")
+      .map(s => s.nombre_obj || "Objeto mágico especial");
+
+    if (boxHistObj && listHistObj) {
+      if (objetosHistorial.length > 0) {
+        boxHistObj.style.display = "";
+        listHistObj.textContent = objetosHistorial.join(" • ");
+      } else {
+        boxHistObj.style.display = "none";
+        listHistObj.textContent = "";
+      }
+    }
+
+    // 4. Poblar selector de tienda si está vacío
+    const selShopItem = document.getElementById("eq-shop-item-select");
+    if (selShopItem && selShopItem.options.length === 0) {
+      poblarSelectorTienda();
+    }
+
+    // 5. Monedero (2 mo base + Historial - Compras) y Tabla de Compras
+    const moBase = 2;
+    const moExtra = state.dinero_mo_extra || 0;
+    const moInicialTotal = moBase + moExtra;
+    const presupuestoMe = moInicialTotal * 10000;
+
+    let gastoMe = 0;
+    let pesoCompradoTransportado = 0;
+
+    (state.equipo_comprado || []).forEach(it => {
+      const cant = Math.max(1, parseInt(it.cantidad, 10) || 1);
+      gastoMe += (it.precio_me || 0) * cant;
+      if (!it.puesto) {
+        pesoCompradoTransportado += (parseFloat(it.peso) || 0) * cant;
+      }
+    });
+
+    const restanteMe = presupuestoMe - gastoMe;
+
+    if (!state.monedas_manual_override) {
+      const remPos = Math.max(0, restanteMe);
+      state.monedas.mo = Math.floor(remPos / 10000);
+      state.monedas.mp = Math.floor((remPos % 10000) / 1000);
+      state.monedas.mb = Math.floor((remPos % 1000) / 100);
+      state.monedas.mc = Math.floor((remPos % 100) / 10);
+      state.monedas.me = remPos % 10;
+    }
+
+    const elDinIni = document.getElementById("eq-dinero-inicial-disp");
+    const elDinHist = document.getElementById("eq-dinero-hist-note");
+    const elDinGas = document.getElementById("eq-dinero-gastado-disp");
+    const elDinRes = document.getElementById("eq-dinero-restante-disp");
+    const elPills = document.getElementById("eq-monedas-desglose-pills");
+
+    if (elDinIni) elDinIni.textContent = `${moInicialTotal} mo`;
+    if (elDinHist) elDinHist.textContent = moExtra > 0 ? `(2 mo base + ${moExtra} mo Historial)` : `(2 mo base)`;
+    if (elDinGas) elDinGas.textContent = formatearMonedasME(gastoMe);
+    if (elDinRes) {
+      elDinRes.textContent = formatearMonedasME(restanteMe);
+      elDinRes.style.color = restanteMe < 0 ? "#b91c1c" : "";
+    }
+    if (elPills) {
+      const m = state.monedas || {};
+      const badges = [
+        { k: "MO", v: m.mo || 0, bg: "#fef3c7", bd: "#f59e0b", col: "#92400e" },
+        { k: "MP", v: m.mp || 0, bg: "#f1f5f9", bd: "#94a3b8", col: "#334155" },
+        { k: "MB", v: m.mb || 0, bg: "#ffedd5", bd: "#d97706", col: "#7c2d12" },
+        { k: "MC", v: m.mc || 0, bg: "#fee2e2", bd: "#f87171", col: "#7f1d1d" },
+        { k: "ME", v: m.me || 0, bg: "#f3f4f6", bd: "#9ca3af", col: "#374151" }
+      ];
+      elPills.innerHTML = badges.map(b =>
+        `<span style="padding: 2px 7px; border-radius: 4px; background: ${b.bg}; border: 1px solid ${b.bd}; color: ${b.col}; font-weight: 600;">${b.v} ${b.k}</span>`
+      ).join("");
+    }
+
+    // Renderizar tabla de artículos comprados
+    const emptyEl = document.getElementById("eq-comprados-empty");
+    const wrapEl  = document.getElementById("eq-comprados-table-wrap");
+    const tbodyEl = document.getElementById("eq-comprados-tbody");
+
+    if (tbodyEl && emptyEl && wrapEl) {
+      if (!state.equipo_comprado || state.equipo_comprado.length === 0) {
+        emptyEl.style.display = "";
+        wrapEl.style.display  = "none";
+        tbodyEl.innerHTML = "";
+      } else {
+        emptyEl.style.display = "none";
+        wrapEl.style.display  = "";
+        tbodyEl.innerHTML = state.equipo_comprado.map((it, idx) => {
+          const cant = Math.max(1, parseInt(it.cantidad, 10) || 1);
+          const costeTotTxt = formatearMonedasME((it.precio_me || 0) * cant);
+          const pesoTot = Math.round(((parseFloat(it.peso) || 0) * cant) * 100) / 100;
+          const pesoMostrado = it.puesto ? `<span style="color:#15803d;" title="Puesto o en montura: 0 kg para carga">0 kg <small>(puesto)</small></span>` : `<strong>${pesoTot} kg</strong>`;
+          return `
+            <tr style="border-bottom: 1px dashed #e5d5c0;">
+              <td style="padding: 5px 6px;">
+                <strong>${it.nombre}</strong>
+                ${it.nota ? `<div style="font-size: 11px; color: #785834;">${it.nota}</div>` : ""}
+              </td>
+              <td style="padding: 5px 6px; text-align: center;">
+                <div style="display: inline-flex; align-items: center; gap: 4px;">
+                  <button type="button" class="btn-Step btn-eq-qty-minus" data-idx="${idx}" style="width: 22px; height: 22px; line-height: 1;">−</button>
+                  <strong style="min-width: 18px; text-align: center;">${cant}</strong>
+                  <button type="button" class="btn-Step btn-eq-qty-plus" data-idx="${idx}" style="width: 22px; height: 22px; line-height: 1;">+</button>
+                </div>
+              </td>
+              <td style="padding: 5px 6px; text-align: right;">${costeTotTxt}</td>
+              <td style="padding: 5px 6px; text-align: right;">${pesoMostrado}</td>
+              <td style="padding: 5px 6px; text-align: center;">
+                <label style="font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                  <input type="checkbox" class="chk-eq-carga" data-idx="${idx}" ${!it.puesto ? "checked" : ""}>
+                  <span>${!it.puesto ? "En carga" : "Puesto"}</span>
+                </label>
+              </td>
+              <td style="padding: 5px 6px; text-align: center;">
+                <button type="button" class="btn-eq-del" data-idx="${idx}" title="Eliminar" style="background: none; border: none; color: #b91c1c; font-weight: bold; cursor: pointer; font-size: 14px;">✕</button>
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        tbodyEl.querySelectorAll(".btn-eq-qty-minus").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.dataset.idx, 10);
+            if (!state.equipo_comprado[idx]) return;
+            if (state.equipo_comprado[idx].cantidad > 1) {
+              state.equipo_comprado[idx].cantidad -= 1;
+            } else {
+              state.equipo_comprado.splice(idx, 1);
+            }
+            state.peso_manual_override = false;
+            state.inventario_manual_override = false;
+            state.monedas_manual_override = false;
+            recalcularTodo();
+          });
+        });
+
+        tbodyEl.querySelectorAll(".btn-eq-qty-plus").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.dataset.idx, 10);
+            if (!state.equipo_comprado[idx]) return;
+            state.equipo_comprado[idx].cantidad = (state.equipo_comprado[idx].cantidad || 1) + 1;
+            state.peso_manual_override = false;
+            state.inventario_manual_override = false;
+            state.monedas_manual_override = false;
+            recalcularTodo();
+          });
+        });
+
+        tbodyEl.querySelectorAll(".chk-eq-carga").forEach(chk => {
+          chk.addEventListener("change", () => {
+            const idx = parseInt(chk.dataset.idx, 10);
+            const item = state.equipo_comprado[idx];
+            if (!item) return;
+            item.puesto = !chk.checked;
+            if (item.tipo_protector && ["yelmo", "brazales", "grebas"].includes(item.tipo_protector)) {
+              state.equipo_protector[item.tipo_protector] = item.puesto;
+              sincronizarDOMCombateYEquipo();
+            }
+            state.peso_manual_override = false;
+            recalcularTodo();
+          });
+        });
+
+        tbodyEl.querySelectorAll(".btn-eq-del").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const idx = parseInt(btn.dataset.idx, 10);
+            const removed = state.equipo_comprado.splice(idx, 1)[0];
+            if (removed && removed.tipo_protector) {
+              if (removed.tipo_protector === "escudo") state.equipo_protector.escudo = false;
+              if (removed.tipo_protector === "yelmo") state.equipo_protector.yelmo = false;
+              if (removed.tipo_protector === "brazales") state.equipo_protector.brazales = false;
+              if (removed.tipo_protector === "grebas") state.equipo_protector.grebas = false;
+              sincronizarDOMCombateYEquipo();
+            }
+            state.peso_manual_override = false;
+            state.inventario_manual_override = false;
+            state.monedas_manual_override = false;
+            recalcularTodo();
+          });
+        });
+      }
+    }
+
+    // 6. Calcular Peso Cargado Automático y Sincronizar Inventario
+    const escudoCompradoEnLista = (state.equipo_comprado || []).some(it => it.id === "escudo" && !it.puesto);
+    const pesoEscudoCheckbox = (state.equipo_protector && state.equipo_protector.escudo && !escudoCompradoEnLista) ? 7.5 : 0;
+    const pesoTotalCalculado = Math.round((pesoArmasInicio + pesoEscudoCheckbox + pesoCompradoTransportado) * 100) / 100;
+
+    const elDesglosePeso = document.getElementById("eq-peso-desglose-texto");
+    if (elDesglosePeso) {
+      elDesglosePeso.innerHTML = `Desglose automático (Pág. 36): Armas iniciales <strong>${pesoArmasInicio} kg</strong> + Escudo <strong>${escudoCompradoEnLista ? "incl." : `${pesoEscudoCheckbox} kg`}</strong> + Suministros transportados <strong>${Math.round(pesoCompradoTransportado * 100) / 100} kg</strong> = <strong>${pesoTotalCalculado} kg</strong> <em>(Armadura y ropa puesta = 0 kg)</em>.`;
+    }
+
+    const haySeleccionEquipo = Boolean(arma1Obj || arma2Obj || (state.equipo_comprado && state.equipo_comprado.length > 0) || (state.equipo_protector && state.equipo_protector.escudo));
+    if (!state.peso_manual_override && (haySeleccionEquipo || state.combate.peso_equipo === 0)) {
+      state.combate.peso_equipo = pesoTotalCalculado;
+      const elPesoInput = document.getElementById("input-peso-cargado");
+      if (elPesoInput) elPesoInput.value = pesoTotalCalculado;
+    }
+
+    if (!state.inventario_manual_override && haySeleccionEquipo) {
+      const lineasInv = [];
+      objetosHistorial.forEach(o => lineasInv.push(`${o} (Historial)`));
+      if (arma1Obj) lineasInv.push(`${arma1Obj.nombre} (${arma1Obj.peso} kg, arma inicial gratis)`);
+      if (arma2Obj) lineasInv.push(`${arma2Obj.nombre} (${arma2Obj.peso} kg, arma inicial gratis)`);
+      if (state.equipo_protector && state.equipo_protector.armadura && state.equipo_protector.armadura !== "Sin armadura") {
+        lineasInv.push(`Armadura: ${state.equipo_protector.armadura} (puesta, 0 kg)`);
+      }
+      if (state.equipo_protector && state.equipo_protector.escudo && !escudoCompradoEnLista) {
+        lineasInv.push(`Escudo (+25 BD, 7,5 kg)`);
+      }
+      (state.equipo_comprado || []).forEach(it => {
+        const cant = Math.max(1, parseInt(it.cantidad, 10) || 1);
+        const cantTxt = cant > 1 ? ` x${cant}` : "";
+        const pesoIt = it.puesto ? "puesto, 0 kg" : `${Math.round((parseFloat(it.peso) || 0) * cant * 100) / 100} kg`;
+        lineasInv.push(`${it.nombre}${cantTxt} (${pesoIt})`);
+      });
+      lineasInv.push(`Ropas, botas, capa, cinto y vainas (puestos, 0 kg)`);
+      state.equipo_texto = lineasInv.join("\n");
+      const elInvText = document.getElementById("eq-inventario-text");
+      if (elInvText) elInvText.value = state.equipo_texto;
+    }
+  }
+
   function initPaso9Combate() {
     document.getElementById('btn-roll-pv-dice').addEventListener('click', () => {
       sincronizarTiradasPV(true);
@@ -4125,39 +4764,150 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     document.getElementById('input-peso-cargado').addEventListener('input', e => {
+      state.peso_manual_override = true;
       state.combate.peso_equipo = parseFloat(e.target.value) || 0;
       recalcularTodo();
     });
 
     document.getElementById('eq-armadura-select').addEventListener('change', e => {
+      state.armadura_manual_override = true;
       state.equipo_protector.armadura = e.target.value;
+      state.inventario_manual_override = false;
       recalcularTodo();
     });
 
+    const selArma1 = document.getElementById('eq-arma1-select');
+    if (selArma1) {
+      selArma1.addEventListener('change', e => {
+        if (!state.armas_inicio) state.armas_inicio = { arma1: "", arma2: "" };
+        state.armas_inicio.arma1 = e.target.value;
+        state.peso_manual_override = false;
+        state.inventario_manual_override = false;
+        recalcularTodo();
+      });
+    }
+
+    const selArma2 = document.getElementById('eq-arma2-select');
+    if (selArma2) {
+      selArma2.addEventListener('change', e => {
+        if (!state.armas_inicio) state.armas_inicio = { arma1: "", arma2: "" };
+        state.armas_inicio.arma2 = e.target.value;
+        state.peso_manual_override = false;
+        state.inventario_manual_override = false;
+        recalcularTodo();
+      });
+    }
+
+    const selShopCat = document.getElementById('eq-shop-cat-select');
+    if (selShopCat) {
+      selShopCat.addEventListener('change', () => {
+        poblarSelectorTienda();
+      });
+    }
+
+    const btnShopBuy = document.getElementById('btn-eq-shop-buy');
+    if (btnShopBuy) {
+      btnShopBuy.addEventListener('click', () => {
+        const selItem = document.getElementById('eq-shop-item-select');
+        const inpQty  = document.getElementById('eq-shop-qty-input');
+        if (!selItem || !selItem.value) return;
+        const [catKey, itemId] = selItem.value.split("::");
+        const cant = Math.max(1, parseInt(inpQty ? inpQty.value : "1", 10) || 1);
+
+        const grupos = obtenerCatalogoTiendaPorCategoria(catKey);
+        let found = null;
+        grupos.forEach(g => {
+          const m = g.items.find(x => x.id === itemId);
+          if (m) found = m;
+        });
+        if (!found) return;
+
+        if (!Array.isArray(state.equipo_comprado)) state.equipo_comprado = [];
+        const existente = state.equipo_comprado.find(x => x.id === found.id && x.cat === found.cat);
+        if (existente) {
+          existente.cantidad = (existente.cantidad || 1) + cant;
+        } else {
+          state.equipo_comprado.push({
+            id: found.id,
+            cat: found.cat,
+            nombre: found.nombre,
+            precio: found.precio,
+            precio_me: found.precio_me || 0,
+            peso: found.peso || 0,
+            cantidad: cant,
+            puesto: Boolean(found.puesto_sin_peso),
+            tipo_protector: found.tipo_protector || null,
+            armadura_nombre: found.armadura_nombre || null,
+            nota: found.nota || ""
+          });
+        }
+
+        // Si compra una pieza de equipo protector, equiparla automáticamente
+        if (found.tipo_protector === "escudo") state.equipo_protector.escudo = true;
+        if (found.tipo_protector === "yelmo") state.equipo_protector.yelmo = true;
+        if (found.tipo_protector === "brazales") state.equipo_protector.brazales = true;
+        if (found.tipo_protector === "grebas") state.equipo_protector.grebas = true;
+        if (found.tipo_protector === "armadura" && found.armadura_nombre) {
+          state.equipo_protector.armadura = found.armadura_nombre;
+          state.armadura_manual_override = true;
+        }
+
+        state.peso_manual_override = false;
+        state.inventario_manual_override = false;
+        state.monedas_manual_override = false;
+        if (inpQty) inpQty.value = "1";
+        sincronizarDOMCombateYEquipo();
+        recalcularTodo();
+      });
+    }
+
     document.getElementById('eq-escudo-check').addEventListener('change', e => {
       state.equipo_protector.escudo = e.target.checked;
+      state.peso_manual_override = false;
+      state.inventario_manual_override = false;
       recalcularTodo();
     });
 
     document.getElementById('eq-yelmo-check').addEventListener('change', e => {
       state.equipo_protector.yelmo = e.target.checked;
+      (state.equipo_comprado || []).forEach(it => {
+        if (it.tipo_protector === "yelmo" || (it.id && it.id.startsWith("yelmo"))) {
+          it.puesto = e.target.checked;
+        }
+      });
+      state.peso_manual_override = false;
       recalcularTodo();
     });
 
     document.getElementById('eq-brazales-check').addEventListener('change', e => {
       state.equipo_protector.brazales = e.target.checked;
+      (state.equipo_comprado || []).forEach(it => {
+        if (it.tipo_protector === "brazales" || (it.id && it.id.startsWith("brazales"))) {
+          it.puesto = e.target.checked;
+        }
+      });
+      state.peso_manual_override = false;
       recalcularTodo();
     });
 
     document.getElementById('eq-grebas-check').addEventListener('change', e => {
       state.equipo_protector.grebas = e.target.checked;
+      (state.equipo_comprado || []).forEach(it => {
+        if (it.tipo_protector === "grebas" || (it.id && it.id.startsWith("grebas"))) {
+          it.puesto = e.target.checked;
+        }
+      });
+      state.peso_manual_override = false;
       recalcularTodo();
     });
 
     document.getElementById('eq-inventario-text').addEventListener('input', e => {
+      state.inventario_manual_override = true;
       state.equipo_texto = e.target.value;
       recalcularTodo();
     });
+
+    poblarSelectorTienda();
   }
 
   // =========================================================================
@@ -4366,6 +5116,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elNivelRate) elNivelRate.textContent = ppRate;
     if (elFinalPP) elFinalPP.textContent = ppTotal;
 
+    // 3.5. Equipo Inicial Gratuito (Sec. 3.71), Tienda ST-4/ST-5 y Monedero
+    actualizarEquipoInicial();
+
     // 4. Carga y Penalizaciones (BT-5)
     const pesoPJ = parseFloat(state.datos_generales.peso) || 75;
     const pesoEq = (state.combate && state.combate.peso_equipo !== undefined && state.combate.peso_equipo !== null) ? state.combate.peso_equipo : 0;
@@ -4373,8 +5126,11 @@ document.addEventListener('DOMContentLoaded', () => {
     state.combate.penalizacion_peso = penBT5;
 
     const fueBono = state.caracteristicas.fuerza.bono_total;
-    let penCargaFinal = penBT5 - Math.max(0, fueBono);
-    if (penCargaFinal < 0) penCargaFinal = 0;
+    let penCargaFinal = 0;
+    if (penBT5 > 0) {
+      // Sec. 3.72 y Tabla BT-5 (Pág. 37): FUE + (-penBT5), nunca puede ser mayor que 0
+      penCargaFinal = Math.min(0, fueBono - penBT5);
+    }
     state.combate.penalizacion_carga = penCargaFinal;
 
     const cFue = document.getElementById('carga-disp-fue');
@@ -4382,7 +5138,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const cTot = document.getElementById('carga-disp-tot');
     if (cFue) cFue.textContent = `${fueBono >= 0 ? '+' : ''}${fueBono}`;
     if (cPen) cPen.textContent = penBT5 > 0 ? `-${penBT5}` : "0";
-    if (cTot) cTot.textContent = penCargaFinal;
+    if (cTot) cTot.textContent = `${penCargaFinal}`;
 
     // 5. Bonificación Defensiva (BD)
     const bonoAGI = state.caracteristicas.agilidad.bono_total;
@@ -4811,8 +5567,8 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('rs1-equipment-lines').innerHTML = lines.map(l => `<div>• ${l}</div>`).join('');
 
     // 8. Dinero e Historial
-    const moTot = (state.monedas.mo || 0) + (state.dinero_mo_extra || 0);
-    document.getElementById('rs1-val-mo').textContent = moTot;
+    document.getElementById('rs1-val-mo').textContent = state.monedas.mo ?? 0;
+    if (document.getElementById('rs1-val-me')) document.getElementById('rs1-val-me').textContent = state.monedas.me ?? 0;
     if (document.getElementById('rs1-val-mc')) document.getElementById('rs1-val-mc').textContent = state.monedas.mc ?? 0;
     if (document.getElementById('rs1-val-mb')) document.getElementById('rs1-val-mb').textContent = state.monedas.mb ?? 0;
     if (document.getElementById('rs1-val-mm')) document.getElementById('rs1-val-mm').textContent = state.monedas.mm ?? 0;
@@ -4924,8 +5680,16 @@ document.addEventListener('DOMContentLoaded', () => {
       brazales: false,
       grebas: false
     };
-    state.monedas = { mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 };
+    state.monedas = { me: 0, mc: 0, mb: 0, mp: 0, mo: 2, mm: 0, gemas: 0 };
     state.equipo_texto = "";
+    state.armas_inicio = { arma1: "", arma2: "" };
+    state.equipo_comprado = [];
+    state.peso_manual_override = false;
+    state.inventario_manual_override = false;
+    state.monedas_manual_override = false;
+    state.armadura_manual_override = false;
+    state.armadura_cargada_servidor = false;
+    state.protectores_cargados_servidor = { escudo: false, yelmo: false, brazales: false, grebas: false };
     state.bonos_objeto = {};
     sincronizarTiradasPV(true);
 
@@ -5035,6 +5799,8 @@ ${nomVar} = {
     "transferencias_desarrollo": ${JSON.stringify(s.transferencias_desarrollo || [])},
     "habilidades_secundarias": ${JSON.stringify(s.habilidades_secundarias)},
     "elecciones_historial": ${JSON.stringify(s.elecciones_historial)},
+    "armas_inicio": ${JSON.stringify(s.armas_inicio || { arma1: "", arma2: "" })},
+    "equipo_comprado": ${JSON.stringify(s.equipo_comprado || [])},
     "equipo_texto": ${JSON.stringify(s.equipo_texto)}
 }
 `;
@@ -5195,12 +5961,21 @@ ${nomVar} = {
           });
         }
 
+        state.armas_inicio = (pj.armas_inicio && typeof pj.armas_inicio === 'object')
+          ? { arma1: pj.armas_inicio.arma1 || "", arma2: pj.armas_inicio.arma2 || "" }
+          : { arma1: "", arma2: "" };
+        state.equipo_comprado = Array.isArray(pj.equipo_comprado) ? pj.equipo_comprado : [];
+        const tieneComprasNuevoSistema = state.equipo_comprado.length > 0 || Boolean(state.armas_inicio.arma1 || state.armas_inicio.arma2);
+
         if (pj.monedas && typeof pj.monedas === 'object') {
-          Object.assign(state.monedas, pj.monedas);
+          state.monedas = Object.assign({ me: 0, mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 }, pj.monedas);
+          state.monedas_manual_override = !tieneComprasNuevoSistema;
         } else if (nombreArch.includes('varak')) {
-          state.monedas = { mc: 0, mb: 0, mp: 15, mo: 0, mm: 0, gemas: 2 };
+          state.monedas = { me: 0, mc: 0, mb: 0, mp: 15, mo: 0, mm: 0, gemas: 2 };
+          state.monedas_manual_override = true;
         } else {
-          state.monedas = { mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 };
+          state.monedas = { me: 0, mc: 0, mb: 0, mp: 0, mo: 2, mm: 0, gemas: 0 };
+          state.monedas_manual_override = false;
         }
 
         if (pj.bonos_objeto && typeof pj.bonos_objeto === 'object') {
@@ -5209,16 +5984,26 @@ ${nomVar} = {
           state.bonos_objeto = {};
         }
 
-        if (pj.equipo_texto) state.equipo_texto = pj.equipo_texto;
-        else if (Array.isArray(pj.equipo)) state.equipo_texto = pj.equipo.join('\n');
-        else state.equipo_texto = "";
+        if (pj.equipo_texto) {
+          state.equipo_texto = pj.equipo_texto;
+          state.inventario_manual_override = !tieneComprasNuevoSistema;
+        } else if (Array.isArray(pj.equipo)) {
+          state.equipo_texto = pj.equipo.join('\n');
+          state.inventario_manual_override = true;
+        } else {
+          state.equipo_texto = "";
+          state.inventario_manual_override = false;
+        }
 
         if (pj.combate) {
           if (pj.combate.dominio) state.dominio_magia = pj.combate.dominio;
           if (pj.combate.puntos_vida) state.combate.puntos_vida = pj.combate.puntos_vida;
           if (Array.isArray(pj.combate.tiradas_pv)) state.combate.tiradas_pv = pj.combate.tiradas_pv;
           if (pj.combate.puntos_poder !== undefined) state.combate.puntos_poder = pj.combate.puntos_poder;
-          if (pj.combate.peso_equipo !== undefined) state.combate.peso_equipo = parseFloat(pj.combate.peso_equipo) || 0;
+          if (pj.combate.peso_equipo !== undefined) {
+            state.combate.peso_equipo = parseFloat(pj.combate.peso_equipo) || 0;
+            state.peso_manual_override = !tieneComprasNuevoSistema;
+          }
           if (pj.combate.equipo_protector) {
             const ep = pj.combate.equipo_protector;
             state.equipo_protector.armadura = ep.armadura || "Sin armadura";
@@ -5226,6 +6011,14 @@ ${nomVar} = {
             state.equipo_protector.yelmo = typeof ep.yelmo === 'boolean' ? ep.yelmo : Boolean(ep.yelmo && ep.yelmo !== "No" && ep.yelmo !== "");
             state.equipo_protector.brazales = typeof ep.brazales === 'boolean' ? ep.brazales : Boolean(ep.brazales && ep.brazales !== "No" && ep.brazales !== "");
             state.equipo_protector.grebas = typeof ep.grebas === 'boolean' ? ep.grebas : Boolean(ep.grebas && ep.grebas !== "No" && ep.grebas !== "");
+            state.armadura_cargada_servidor = Boolean(ep.armadura && ep.armadura !== "Sin armadura");
+            state.armadura_manual_override = state.armadura_cargada_servidor;
+            state.protectores_cargados_servidor = {
+              escudo: state.equipo_protector.escudo,
+              yelmo: state.equipo_protector.yelmo,
+              brazales: state.equipo_protector.brazales,
+              grebas: state.equipo_protector.grebas
+            };
           }
         }
         sincronizarDOMCombateYEquipo();

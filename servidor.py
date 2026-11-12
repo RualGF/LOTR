@@ -40,6 +40,8 @@ from merp.reglas import (
     TABLA_CGT5,
     TABLA_CGT1,
     TABLA_ST1,
+    TABLA_ST4,
+    TABLA_ST5,
     HABILIDADES_SECUNDARIAS,
     resolver_tirada_raza_cgt3,
     calcular_probabilidad_sortilegios,
@@ -100,6 +102,8 @@ class MERPHandler(SimpleHTTPRequestHandler):
                 "tabla_cgt4": TABLA_CGT4,
                 "tabla_cgt5": TABLA_CGT5,
                 "tabla_st1": TABLA_ST1,
+                "tabla_st4": TABLA_ST4,
+                "tabla_st5": TABLA_ST5,
                 "hoja_rs1": HOJA_RS1_ESTRUCTURA,
             })
             return
