@@ -4346,6 +4346,61 @@ document.addEventListener('DOMContentLoaded', () => {
     return grupos;
   }
 
+  /** Calcula el presupuesto inicial en monedas de estaño (me), lo gastado y el saldo restante. */
+  function calcularPresupuestoYRestanteME() {
+    const moBase = 2;
+    const moExtra = state.dinero_mo_extra || 0;
+    const moInicialTotal = moBase + moExtra;
+    const presupuestoMe = moInicialTotal * 10000;
+    let gastoMe = 0;
+    (state.equipo_comprado || []).forEach(it => {
+      const cant = Math.max(1, parseInt(it.cantidad, 10) || 1);
+      gastoMe += (it.precio_me || 0) * cant;
+    });
+    const restanteMe = presupuestoMe - gastoMe;
+    return { moBase, moExtra, moInicialTotal, presupuestoMe, gastoMe, restanteMe };
+  }
+
+  /** Actualiza el botón '+ Comprar' según si el artículo seleccionado y la cantidad caben en el saldo restante. */
+  function actualizarEstadoBotonCompra() {
+    const selItem = document.getElementById("eq-shop-item-select");
+    const inpQty  = document.getElementById("eq-shop-qty-input");
+    const btnBuy  = document.getElementById("btn-eq-shop-buy");
+    if (!btnBuy || !selItem) return;
+
+    const { restanteMe } = calcularPresupuestoYRestanteME();
+    const cant = Math.max(1, parseInt(inpQty ? inpQty.value : "1", 10) || 1);
+
+    if (!selItem.value) {
+      btnBuy.disabled = true;
+      btnBuy.textContent = "🔒 Sin saldo suficiente";
+      btnBuy.style.opacity = "0.6";
+      btnBuy.style.cursor = "not-allowed";
+      return;
+    }
+
+    const [catKey, itemId] = selItem.value.split("::");
+    const grupos = obtenerCatalogoTiendaPorCategoria(catKey);
+    let found = null;
+    grupos.forEach(g => {
+      const m = g.items.find(x => x.id === itemId);
+      if (m) found = m;
+    });
+
+    const costeTotalMe = found ? ((found.precio_me || 0) * cant) : Infinity;
+    if (!found || costeTotalMe > restanteMe) {
+      btnBuy.disabled = true;
+      btnBuy.textContent = `🔒 Sin saldo (${formatearMonedasME(costeTotalMe)})`;
+      btnBuy.style.opacity = "0.6";
+      btnBuy.style.cursor = "not-allowed";
+    } else {
+      btnBuy.disabled = false;
+      btnBuy.textContent = `+ Comprar (${formatearMonedasME(costeTotalMe)})`;
+      btnBuy.style.opacity = "1";
+      btnBuy.style.cursor = "pointer";
+    }
+  }
+
   function poblarSelectorTienda() {
     const selCat = document.getElementById("eq-shop-cat-select");
     const selItem = document.getElementById("eq-shop-item-select");
@@ -4353,25 +4408,49 @@ document.addEventListener('DOMContentLoaded', () => {
     const catVal = selCat ? selCat.value : "todas";
     const prevVal = selItem.value;
     const grupos = obtenerCatalogoTiendaPorCategoria(catVal);
+    const { restanteMe } = calcularPresupuestoYRestanteME();
 
     selItem.innerHTML = grupos.map(g => `
       <optgroup label="${g.label}">
         ${g.items.map(it => {
           const pesoTxt = it.puesto_sin_peso ? `${it.peso} kg (0 kg puesto)` : `${it.peso} kg`;
-          return `<option value="${it.cat}::${it.id}">${it.nombre} — ${it.precio} (${pesoTxt})</option>`;
+          const asequible = (it.precio_me || 0) <= restanteMe;
+          const disAttr = asequible ? "" : " disabled";
+          const lockPrefix = asequible ? "" : "🔒 ";
+          const lockSuffix = asequible ? "" : " — Sin saldo suficiente";
+          return `<option value="${it.cat}::${it.id}"${disAttr}>${lockPrefix}${it.nombre} — ${it.precio} (${pesoTxt})${lockSuffix}</option>`;
         }).join("")}
       </optgroup>
     `).join("");
 
-    if (prevVal && Array.from(selItem.options).some(o => o.value === prevVal)) {
+    const prevOption = prevVal ? Array.from(selItem.options).find(o => o.value === prevVal && !o.disabled) : null;
+    if (prevOption) {
       selItem.value = prevVal;
+    } else {
+      const firstEnabled = Array.from(selItem.options).find(o => !o.disabled);
+      selItem.value = firstEnabled ? firstEnabled.value : "";
     }
+    actualizarEstadoBotonCompra();
   }
 
   /** Recalcula y muestra el panel de equipo inicial, armaduras gratuitas, tienda ST-4/ST-5 y peso cargado. */
   function actualizarEquipoInicial() {
     if (!state.armas_inicio) state.armas_inicio = { arma1: "", arma2: "" };
     if (!Array.isArray(state.equipo_comprado)) state.equipo_comprado = [];
+
+    // 0. Garantizar que las compras nunca superen el presupuesto disponible (p.ej. si se quitó dinero extra del Historial)
+    let { moBase, moExtra, moInicialTotal, presupuestoMe, gastoMe, restanteMe } = calcularPresupuestoYRestanteME();
+    while (gastoMe > presupuestoMe && state.equipo_comprado.length > 0) {
+      const last = state.equipo_comprado[state.equipo_comprado.length - 1];
+      const precioUnit = last.precio_me || 0;
+      const cant = Math.max(1, parseInt(last.cantidad, 10) || 1);
+      if (cant > 1 && precioUnit > 0) {
+        last.cantidad = cant - 1;
+      } else {
+        state.equipo_comprado.pop();
+      }
+      ({ moBase, moExtra, moInicialTotal, presupuestoMe, gastoMe, restanteMe } = calcularPresupuestoYRestanteME());
+    }
 
     // 1. Armaduras gratuitas (Bonificación de MM >= +10) y Selector de Armadura
     const gratis = calcularArmadurasGratis();
@@ -4693,30 +4772,19 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // 4. Poblar selector de tienda si está vacío
-    const selShopItem = document.getElementById("eq-shop-item-select");
-    if (selShopItem && selShopItem.options.length === 0) {
-      poblarSelectorTienda();
-    }
-
-    // 5. Monedero (2 mo base + Historial - Compras) y Tabla de Compras
-    const moBase = 2;
-    const moExtra = state.dinero_mo_extra || 0;
-    const moInicialTotal = moBase + moExtra;
-    const presupuestoMe = moInicialTotal * 10000;
-
-    let gastoMe = 0;
+    // 4. Monedero (2 mo base + Historial - Compras), Tienda y Tabla de Compras
+    ({ moBase, moExtra, moInicialTotal, presupuestoMe, gastoMe, restanteMe } = calcularPresupuestoYRestanteME());
     let pesoCompradoTransportado = 0;
 
     (state.equipo_comprado || []).forEach(it => {
       const cant = Math.max(1, parseInt(it.cantidad, 10) || 1);
-      gastoMe += (it.precio_me || 0) * cant;
       if (!it.puesto) {
         pesoCompradoTransportado += (parseFloat(it.peso) || 0) * cant;
       }
     });
 
-    const restanteMe = presupuestoMe - gastoMe;
+    // Actualizar opciones asequibles en la tienda según el saldo restante actual
+    poblarSelectorTienda();
 
     if (!state.monedas_manual_override) {
       const remPos = Math.max(0, restanteMe);
@@ -4772,6 +4840,9 @@ document.addEventListener('DOMContentLoaded', () => {
           const costeTotTxt = formatearMonedasME((it.precio_me || 0) * cant);
           const pesoTot = Math.round(((parseFloat(it.peso) || 0) * cant) * 100) / 100;
           const pesoMostrado = it.puesto ? `<span style="color:#15803d;" title="Puesto o en montura: 0 kg para carga">0 kg <small>(puesto)</small></span>` : `<strong>${pesoTot} kg</strong>`;
+          const puedeSumar = (it.precio_me || 0) <= restanteMe;
+          const plusDisabledAttr = puedeSumar ? "" : ` disabled title="Sin saldo suficiente"`;
+          const plusStyleExtra = puedeSumar ? "" : " opacity: 0.45; cursor: not-allowed;";
           return `
             <tr style="border-bottom: 1px dashed #e5d5c0;">
               <td style="padding: 5px 6px;">
@@ -4782,7 +4853,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div style="display: inline-flex; align-items: center; gap: 4px;">
                   <button type="button" class="btn-Step btn-eq-qty-minus" data-idx="${idx}" style="width: 22px; height: 22px; line-height: 1;">−</button>
                   <strong style="min-width: 18px; text-align: center;">${cant}</strong>
-                  <button type="button" class="btn-Step btn-eq-qty-plus" data-idx="${idx}" style="width: 22px; height: 22px; line-height: 1;">+</button>
+                  <button type="button" class="btn-Step btn-eq-qty-plus" data-idx="${idx}"${plusDisabledAttr} style="width: 22px; height: 22px; line-height: 1;${plusStyleExtra}">+</button>
                 </div>
               </td>
               <td style="padding: 5px 6px; text-align: right;">${costeTotTxt}</td>
@@ -4819,8 +4890,11 @@ document.addEventListener('DOMContentLoaded', () => {
         tbodyEl.querySelectorAll(".btn-eq-qty-plus").forEach(btn => {
           btn.addEventListener("click", () => {
             const idx = parseInt(btn.dataset.idx, 10);
-            if (!state.equipo_comprado[idx]) return;
-            state.equipo_comprado[idx].cantidad = (state.equipo_comprado[idx].cantidad || 1) + 1;
+            const item = state.equipo_comprado[idx];
+            if (!item) return;
+            const { restanteMe: dispMe } = calcularPresupuestoYRestanteME();
+            if ((item.precio_me || 0) > dispMe) return;
+            item.cantidad = (item.cantidad || 1) + 1;
             state.peso_manual_override = false;
             state.inventario_manual_override = false;
             state.monedas_manual_override = false;
@@ -4952,6 +5026,23 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    const selShopItem = document.getElementById('eq-shop-item-select');
+    if (selShopItem) {
+      selShopItem.addEventListener('change', () => {
+        actualizarEstadoBotonCompra();
+      });
+    }
+
+    const inpShopQty = document.getElementById('eq-shop-qty-input');
+    if (inpShopQty) {
+      inpShopQty.addEventListener('input', () => {
+        actualizarEstadoBotonCompra();
+      });
+      inpShopQty.addEventListener('change', () => {
+        actualizarEstadoBotonCompra();
+      });
+    }
+
     const btnShopBuy = document.getElementById('btn-eq-shop-buy');
     if (btnShopBuy) {
       btnShopBuy.addEventListener('click', () => {
@@ -4968,6 +5059,14 @@ document.addEventListener('DOMContentLoaded', () => {
           if (m) found = m;
         });
         if (!found) return;
+
+        // No permitir comprar si el coste total supera el saldo restante
+        const { restanteMe } = calcularPresupuestoYRestanteME();
+        const costeTotalMe = (found.precio_me || 0) * cant;
+        if (costeTotalMe > restanteMe) {
+          actualizarEstadoBotonCompra();
+          return;
+        }
 
         if (!Array.isArray(state.equipo_comprado)) state.equipo_comprado = [];
         const existente = state.equipo_comprado.find(x => x.id === found.id && x.cat === found.cat);
