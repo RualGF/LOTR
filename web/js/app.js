@@ -131,7 +131,11 @@ document.addEventListener('DOMContentLoaded', () => {
     peso_manual_override: false,
     inventario_manual_override: false,
     monedas_manual_override: false,
-    armadura_manual_override: false
+    armadura_manual_override: false,
+    beornida_cambiante: false,
+    omitir_restricciones_dj: false,
+    clima_umli: "templado",
+    luz_entorno: "oscuridad"
   };
 
   const CARACS_KEYS = [
@@ -379,6 +383,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elNivel) {
       elNivel.addEventListener('input', e => {
         state.datos_generales.nivel = parseInt(e.target.value, 10) || 1;
+        sincronizarSecundariasRaciales();
+        renderizarWizardSecundarias();
         recalcularTodo();
       });
     }
@@ -390,11 +396,34 @@ document.addEventListener('DOMContentLoaded', () => {
         recalcularTodo();
       });
     }
+
+    const elBtnAp1 = document.getElementById('btn-aplicar-rasgos-ap1');
+    if (elBtnAp1) {
+      elBtnAp1.addEventListener('click', () => {
+        const sexo = (document.getElementById('ap1-sexo-select') && document.getElementById('ap1-sexo-select').value) || 'H';
+        const sub = (document.getElementById('ap1-subgrupo-select') && document.getElementById('ap1-subgrupo-select').value) || '';
+        aplicarRasgosFisicosRaza(sexo, sub);
+      });
+    }
+
+    const elChkBeornida = document.getElementById('chk-beornida-cambiante');
+    if (elChkBeornida) {
+      elChkBeornida.addEventListener('change', e => {
+        state.beornida_cambiante = Boolean(e.target.checked);
+        sincronizarSecundariasRaciales();
+        renderizarWizardSecundarias();
+        recalcularTodo();
+      });
+    }
   }
 
   function aplicarRaza(nuevaRaza, reiniciarOpciones = true) {
     state.raza = nuevaRaza;
     state.datos_generales.raza = nuevaRaza;
+
+    if (reiniciarOpciones && normalizarNombreRaza(nuevaRaza) !== "Beórnidas") {
+      state.beornida_cambiante = false;
+    }
 
     const razaBt3Key = resolverClaveBt3(nuevaRaza);
     const bt3Data = (REGLAS_MERP.tablaBT3 && (REGLAS_MERP.tablaBT3[razaBt3Key] || REGLAS_MERP.tablaBT3[nuevaRaza])) || {
@@ -425,8 +454,19 @@ document.addEventListener('DOMContentLoaded', () => {
       inicializarRanurasHistorial();
     }
 
+    sincronizarSecundariasRaciales();
+
+    // Aplicar restricciones de profesión del Apéndice 1 (Págs. 86-105)
+    const permProf = esProfesionPermitidaRaza(state.profesion, nuevaRaza);
+    if (!permProf.permitida) {
+      aplicarProfesion("Guerrero");
+    } else {
+      renderizarProfesiones();
+    }
+
     renderizarSpecsRaza();
     renderizarResumenAdolescencia();
+    renderizarWizardSecundarias();
     actualizarFormulaSortilegios();
     recalcularTodo();
   }
@@ -557,6 +597,276 @@ document.addEventListener('DOMContentLoaded', () => {
     return "Campesinos";
   }
 
+  function obtenerApendice1Raza(razaNombre) {
+    const rName = razaNombre || state.raza || "Campesinos";
+    const razas = REGLAS_MERP.razas || {};
+    if (razas[rName] && razas[rName].apendice1) return razas[rName].apendice1;
+    const cgt5Key = resolverClaveCgt5(rName);
+    if (razas[cgt5Key] && razas[cgt5Key].apendice1) return razas[cgt5Key].apendice1;
+    const norm = normalizarNombreRaza(rName);
+    if (razas[norm] && razas[norm].apendice1) return razas[norm].apendice1;
+    return {};
+  }
+
+  function esProfesionPermitidaRaza(nombreProf, razaNombre) {
+    const ap1 = obtenerApendice1Raza(razaNombre);
+    const prohibidas = ap1.profesiones_prohibidas || [];
+    const raras = ap1.profesiones_raras || [];
+    const prohibidaRaza = prohibidas.includes(nombreProf);
+    const rara = raras.includes(nombreProf);
+    const permitida = Boolean(state.omitir_restricciones_dj) || !prohibidaRaza;
+    return {
+      permitida,
+      prohibidaRaza,
+      rara,
+      motivo: ap1.restriccion_texto || "Ninguna."
+    };
+  }
+
+  function obtenerPenalizacionLuzOrco(ap1) {
+    const data = ap1 || obtenerApendice1Raza(state.raza);
+    if (data.efectos_luz_clima !== "orco_luz") return 0;
+    if (state.luz_entorno === "luz_solar") return -60;
+    if (state.luz_entorno === "luz_artificial") return -25;
+    return 0;
+  }
+
+  function obtenerBonoRacialHabilidad(itemId, catKey, sufijo) {
+    const ap1 = obtenerApendice1Raza(state.raza);
+    let bono = 0;
+    if (ap1.bonos_primarias && ap1.bonos_primarias[itemId]) {
+      bono += ap1.bonos_primarias[itemId];
+    }
+    if (ap1.bonos_primarias_por_profesion && ap1.bonos_primarias_por_profesion[state.profesion]) {
+      const profBonos = ap1.bonos_primarias_por_profesion[state.profesion];
+      if (profBonos[itemId]) bono += profBonos[itemId];
+    }
+    if ((catKey === "armas" || sufijo === "BO") && ap1.bono_bo_todas) {
+      bono += ap1.bono_bo_todas;
+    }
+    if (itemId === "bonificacion_defensiva" && ap1.bono_bd) {
+      bono += ap1.bono_bd;
+    }
+    const penLuz = obtenerPenalizacionLuzOrco(ap1);
+    if (penLuz !== 0 && (["mm", "armas", "generales", "subterfugio", "magicas"].includes(catKey) || itemId === "percepcion")) {
+      bono += penLuz;
+    }
+    return bono;
+  }
+
+  function calcularEsp1ItemHabilidad(item, catKey) {
+    if (item.id === "desarrollo_fisico") return 5;
+    const bonoRacial = obtenerBonoRacialHabilidad(item.id, catKey, item.sufijo);
+    if (item.id === "bonificacion_defensiva") return bonoRacial;
+    if (item.id.startsWith("tr_")) {
+      const trKeyMap = {
+        tr_esencia: "esencia",
+        tr_canalizacion: "canalizacion",
+        tr_venenos: "veneno",
+        tr_enfermedad: "enfermedad"
+      };
+      const trKey = trKeyMap[item.id];
+      const razaBt3Key = resolverClaveBt3(state.raza);
+      const trData = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaBt3Key] && REGLAS_MERP.tablaBT3[razaBt3Key].tr) || {};
+      return ((trKey && trData[trKey] !== undefined) ? trData[trKey] : 0) + bonoRacial;
+    }
+    const baseFijo = (item.esp1Fijo !== null && item.esp1Fijo !== undefined) ? item.esp1Fijo : 0;
+    return baseFijo + bonoRacial;
+  }
+
+  function obtenerBonoRacialSecundaria(secId) {
+    const ap1 = obtenerApendice1Raza(state.raza);
+    const bonoSec = (ap1.bonos_secundarias && ap1.bonos_secundarias[secId]) || 0;
+    return bonoSec + obtenerPenalizacionLuzOrco(ap1);
+  }
+
+  function obtenerBonoRacialBD() {
+    const ap1 = obtenerApendice1Raza(state.raza);
+    return ap1.bono_bd || 0;
+  }
+
+  function sincronizarSecundariasRaciales() {
+    if (!Array.isArray(state.habilidades_secundarias)) state.habilidades_secundarias = [];
+    const ap1 = obtenerApendice1Raza(state.raza);
+    const nivel = Math.max(1, (state.datos_generales && state.datos_generales.nivel) || 1);
+    const idsRacialesDeseados = Object.keys(ap1.bonos_secundarias || {});
+    const esBeornidaCambiante = resolverClaveCgt5(state.raza) === "Beórnidas" && Boolean(state.beornida_cambiante) && Boolean(ap1.habilidad_especial_opcional);
+    if (esBeornidaCambiante) {
+      idsRacialesDeseados.push(ap1.habilidad_especial_opcional.id);
+    }
+
+    // Limpiar secundarias raciales previas que no tengan grados manuales ni pertenezcan a la raza actual
+    state.habilidades_secundarias = state.habilidades_secundarias.filter(s => {
+      if (!s || !s.origen_racial) return true;
+      if (s.id === "cambiar_de_forma") return esBeornidaCambiante;
+      if (idsRacialesDeseados.includes(s.id)) return true;
+      return (s.grados_historial || 0) > 0 || (s.grados_desarrollo || 0) > 0 || Boolean(s.agregada_manualmente);
+    });
+
+    idsRacialesDeseados.forEach(secId => {
+      const existente = state.habilidades_secundarias.find(s => s.id === secId);
+      if (secId === "cambiar_de_forma" && ap1.habilidad_especial_opcional) {
+        const esp = ap1.habilidad_especial_opcional;
+        const gradosCambiante = (esp.grados_por_nivel || 2) * nivel;
+        if (existente) {
+          existente.origen_racial = true;
+          existente.grados_historial = gradosCambiante;
+          existente.sufijo = esp.sufijo || "MT-2";
+        } else {
+          state.habilidades_secundarias.push({
+            id: esp.id,
+            nombre: esp.nombre,
+            carac: esp.carac || "intuicion",
+            abr: esp.abr || "I",
+            sufijo: esp.sufijo || "MT-2",
+            desc: esp.nota || "Capacidad racial de Beórnidas Cambiantes (Pág. 93).",
+            categoria_pd: "generales",
+            grados_historial: gradosCambiante,
+            grados_desarrollo: 0,
+            bono_esp: 0,
+            bono_obj: 0,
+            origen_racial: true,
+            agregada_manualmente: false
+          });
+        }
+        return;
+      }
+
+      if (!existente) {
+        const def = (REGLAS_MERP.habilidadesSecundarias || []).find(x => x.id === secId);
+        if (def) {
+          state.habilidades_secundarias.push({
+            id: def.id,
+            nombre: def.nombre,
+            carac: def.carac,
+            abr: def.abr,
+            sufijo: def.sufijo || "ME",
+            desc: def.desc || "",
+            categoria_pd: def.sufijo === "MM" ? "mm" : (def.sufijo === "PE" ? "subterfugio" : "generales"),
+            grados_historial: 0,
+            grados_desarrollo: 0,
+            bono_esp: 0,
+            bono_obj: 0,
+            origen_racial: true,
+            agregada_manualmente: false
+          });
+        }
+      }
+    });
+  }
+
+  function aplicarRasgosFisicosRaza(sexo = "H", subgrupo = "") {
+    const ap1 = obtenerApendice1Raza(state.raza);
+    if (!ap1 || Object.keys(ap1).length === 0) return;
+    const sub = (ap1.subgrupos_fisicos && subgrupo && ap1.subgrupos_fisicos[subgrupo]) ? ap1.subgrupos_fisicos[subgrupo] : ap1;
+    const estRaw = sexo === "M" ? sub.estatura_m : sub.estatura_h;
+    const pesoRaw = sexo === "M" ? sub.peso_m : sub.peso_h;
+    const peloRaw = (sub.pelo_tipico !== undefined ? sub.pelo_tipico : ap1.pelo_tipico) || "";
+    const ojosRaw = (sub.ojos_tipicos !== undefined ? sub.ojos_tipicos : ap1.ojos_tipicos) || "";
+    const actRaw = (sub.actitud_tipica !== undefined ? sub.actitud_tipica : ap1.actitud_tipica) || "";
+
+    const rasgos = [
+      { campo: 'estatura', elId: 'pj-estatura', val: estRaw || "" },
+      { campo: 'peso', elId: 'pj-peso', val: pesoRaw || "" },
+      { campo: 'pelo', elId: 'pj-pelo', val: peloRaw },
+      { campo: 'ojos', elId: 'pj-ojos', val: ojosRaw },
+      { campo: 'actitud', elId: 'pj-actitud', val: actRaw },
+    ];
+    for (const r of rasgos) {
+      state.datos_generales[r.campo] = r.val;
+      const el = document.getElementById(r.elId);
+      if (el) el.value = r.val;
+    }
+    recalcularTodo();
+  }
+
+  function renderizarCajaCombateRacial() {
+    const box = document.getElementById('combate-racial-mod-box');
+    if (!box) return;
+    const ap1 = obtenerApendice1Raza(state.raza);
+    const chips = [];
+
+    if (ap1.resistencias && ap1.resistencias !== "Normal.") {
+      chips.push(`🛡️ <strong>Resistencias (${state.raza}):</strong> ${ap1.resistencias}`);
+    }
+    if (ap1.bono_bo_todas) {
+      chips.push(`⚔️ <strong>Bono Racial Ofensivo:</strong> ${ap1.bono_bo_todas >= 0 ? '+' : ''}${ap1.bono_bo_todas} a todas las BO`);
+    }
+    if (ap1.bono_bd) {
+      chips.push(`🛡️ <strong>Modificador Racial Defensivo:</strong> ${ap1.bono_bd >= 0 ? '+' : ''}${ap1.bono_bd} a BD`);
+    }
+    if (ap1.bo_montado) {
+      chips.push(`🐎 <strong>Combate Montado (${state.raza}):</strong> +${ap1.bo_montado} BO luchando a caballo${resolverClaveCgt5(state.raza) === "Variags" ? " (+5 en camello)" : ""}`);
+    }
+    if (resolverClaveCgt5(state.raza) === "Olog-hai") {
+      chips.push(`🪨 <strong>Olog-hai (Pág. 104):</strong> Ignoran hemorragia y aturdimiento por críticos de armas normales (no encantadas).`);
+    }
+    if (ap1.miedos_incapacidades && ap1.miedos_incapacidades !== "Ninguno." && ap1.miedos_incapacidades !== "Ninguna.") {
+      chips.push(`⚠️ <strong>Miedos / Incapacidades:</strong> ${ap1.miedos_incapacidades}`);
+    }
+
+    let controlesHtml = '';
+    if (ap1.efectos_luz_clima === "umli_temperatura") {
+      controlesHtml += `
+        <div style="margin-top: 8px; padding: 8px 10px; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <span style="font-size: 12.5px; color: #1e3a8a;"><strong>❄️ Clima Umli (Págs. 90-91):</strong> Afecta a la penalización por carga (BT-5):</span>
+          <select id="select-clima-umli" class="select-prominent" style="font-size: 12.5px; padding: 3px 8px;">
+            <option value="templado" ${state.clima_umli === "templado" ? "selected" : ""}>Templado (0°C – 32°C): Carga normal</option>
+            <option value="frio" ${state.clima_umli === "frio" ? "selected" : ""}>Frío (&lt; 0°C): Carga a la mitad (÷2)</option>
+            <option value="calor" ${state.clima_umli === "calor" ? "selected" : ""}>Cálido (&gt; 32°C): Carga doble (×2)</option>
+          </select>
+        </div>
+      `;
+    } else if (ap1.efectos_luz_clima === "orco_luz") {
+      controlesHtml += `
+        <div style="margin-top: 8px; padding: 8px 10px; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
+          <span style="font-size: 12.5px; color: #991b1b;"><strong>☀️ Iluminación — Orcos (Pág. 104):</strong> Penalizador a toda actividad:</span>
+          <select id="select-luz-entorno" class="select-prominent" style="font-size: 12.5px; padding: 3px 8px;">
+            <option value="oscuridad" ${state.luz_entorno === "oscuridad" ? "selected" : ""}>Oscuridad / Cavernas (0 penalización)</option>
+            <option value="luz_artificial" ${state.luz_entorno === "luz_artificial" ? "selected" : ""}>Luz artificial o mágica (-25 actividad)</option>
+            <option value="luz_solar" ${state.luz_entorno === "luz_solar" ? "selected" : ""}>Plena luz del día (-60 actividad)</option>
+          </select>
+        </div>
+      `;
+    } else if (ap1.efectos_luz_clima === "troll_sol") {
+      controlesHtml += `
+        <div style="margin-top: 8px; padding: 8px 10px; background: #fef2f2; border: 1px solid #dc2626; border-radius: 6px; font-size: 12.5px; color: #7f1d1d;">
+          🪨 <strong>Alerta Solar — Trolls Comunes (Págs. 104-105):</strong> Si el personaje se expone a la luz directa del día, vuelve a convertirse en <strong>piedra</strong> (su sustancia original).
+        </div>
+      `;
+    }
+
+    if (chips.length === 0 && !controlesHtml) {
+      box.style.display = 'none';
+      box.innerHTML = '';
+      return;
+    }
+
+    box.style.display = 'block';
+    box.innerHTML = `
+      <h3 class="card-title" style="margin-bottom: 8px;">🧬 Modificadores y Reglas Raciales en Juego (${state.raza}, ${ap1.pagina || "Apéndice 1"})</h3>
+      <div style="display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #3f2e1e;">
+        ${chips.map(c => `<div>• ${c}</div>`).join('')}
+      </div>
+      ${controlesHtml}
+    `;
+
+    const elUmli = document.getElementById('select-clima-umli');
+    if (elUmli) {
+      elUmli.addEventListener('change', e => {
+        state.clima_umli = e.target.value;
+        recalcularTodo();
+      });
+    }
+    const elLuz = document.getElementById('select-luz-entorno');
+    if (elLuz) {
+      elLuz.addEventListener('change', e => {
+        state.luz_entorno = e.target.value;
+        recalcularTodo();
+      });
+    }
+  }
+
   function renderizarSpecsRaza() {
     document.getElementById('raza-nombre-display').textContent = state.raza;
     const modsCont = document.getElementById('raza-mods-container');
@@ -574,23 +884,73 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const razaBt3Key = resolverClaveBt3(state.raza);
     const trData = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaBt3Key] && REGLAS_MERP.tablaBT3[razaBt3Key].tr) || {};
+    const ap1 = obtenerApendice1Raza(state.raza);
+    const bonusVenenoRacial = (ap1.bonos_primarias && ap1.bonos_primarias.tr_venenos) || 0;
     const trs = [
-      { id: "esencia", abr: "ESE", label: "Esencia" },
-      { id: "canalizacion", abr: "CAN", label: "Canalización" },
-      { id: "veneno", abr: "VE", label: "Veneno" },
-      { id: "enfermedad", abr: "ENF", label: "Enfermedad" }
+      { id: "esencia", abr: "ESE", label: "Esencia", extra: 0 },
+      { id: "canalizacion", abr: "CAN", label: "Canalización", extra: 0 },
+      { id: "veneno", abr: "VE", label: "Veneno", extra: bonusVenenoRacial },
+      { id: "enfermedad", abr: "ENF", label: "Enfermedad", extra: 0 }
     ];
     trs.forEach(tr => {
-      const val = trData[tr.id] || 0;
+      const val = (trData[tr.id] || 0) + (tr.extra || 0);
       const b = document.createElement('span');
       b.className = 'badge-tag';
-      b.innerHTML = `<strong>${tr.abr}:</strong> ${val >= 0 ? '+' : ''}${val}`;
+      b.innerHTML = `<strong>${tr.abr}:</strong> ${val >= 0 ? '+' : ''}${val}${tr.extra ? ' <small>(Ap.1)</small>' : ''}`;
       trCont.appendChild(b);
     });
 
     document.getElementById('raza-disp-prob-sort').textContent = `${state.prob_sortilegios_raza}%`;
     document.getElementById('raza-disp-grados-id').textContent = state.grados_idiomas_adolescencia;
     document.getElementById('raza-disp-puntos-hist').textContent = state.puntos_historial_total;
+
+    // Panel Apéndice 1 (Págs. 86-105)
+    const elRef = document.getElementById('ap1-pagina-ref');
+    if (elRef) elRef.textContent = ap1.pagina || "Págs. 86-105";
+
+    const elSub = document.getElementById('ap1-subgrupo-select');
+    if (elSub) {
+      elSub.style.display = ap1.subgrupos_fisicos ? 'inline-block' : 'none';
+    }
+
+    const elBeornidaWrap = document.getElementById('apendice1-beornida-cambiante-wrap');
+    const elChkBeornida = document.getElementById('chk-beornida-cambiante');
+    if (elBeornidaWrap && elChkBeornida) {
+      const esBeornida = resolverClaveCgt5(state.raza) === "Beórnidas";
+      elBeornidaWrap.style.display = esBeornida ? 'block' : 'none';
+      elChkBeornida.checked = Boolean(state.beornida_cambiante);
+    }
+
+    const elBody = document.getElementById('raza-apendice1-body');
+    if (elBody) {
+      if (!ap1 || Object.keys(ap1).length === 0) {
+        elBody.innerHTML = '<em>Sin información adicional disponible.</em>';
+      } else {
+        const pesoStr = (ap1.peso_h || ap1.peso_m)
+          ? `V: ${ap1.peso_h || '—'} / M: ${ap1.peso_m || '—'}`
+          : 'No especificado en manual';
+        const hasProhibidas = (ap1.profesiones_prohibidas || []).length > 0;
+        const restrColor = hasProhibidas ? '#991b1b' : '#1e3a8a';
+        elBody.innerHTML = `
+          <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 6px 12px; margin-bottom: 6px; background: rgba(255,255,255,0.55); padding: 7px 9px; border-radius: 5px; border: 1px solid #dfd2bc;">
+            <div><strong>Estatura típica:</strong> V: ${ap1.estatura_h || '—'} / M: ${ap1.estatura_m || '—'}</div>
+            <div><strong>Peso típico:</strong> ${pesoStr}</div>
+            <div><strong>Complexión:</strong> ${ap1.complexion || '—'}</div>
+            <div><strong>Color / Rasgos:</strong> ${ap1.color || '—'}</div>
+            <div><strong>Aguante / Descanso:</strong> ${ap1.aguante || '—'}</div>
+            <div><strong>Ciclo vital:</strong> ${ap1.ciclo_vital || '—'}</div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 4px;">
+            <div><strong>Resistencias:</strong> ${ap1.resistencias || 'Normal.'}</div>
+            <div><strong>Capacidades especiales:</strong> ${ap1.capacidades_especiales || 'Ninguna.'}</div>
+            <div><strong>Miedos e incapacidades:</strong> ${ap1.miedos_incapacidades || 'Ninguno.'}</div>
+            <div style="color: ${restrColor};"><strong>Restricciones de profesión:</strong> ${ap1.restriccion_texto || 'Ninguna.'}</div>
+            <div><strong>Actitud y Prejuicios:</strong> ${ap1.actitud || '—'} · <em>Prejuicios:</em> ${ap1.prejuicios || '—'}</div>
+            <div><strong>Cultura y Religión:</strong> ${ap1.cultura || '—'}</div>
+          </div>
+        `;
+      }
+    }
   }
 
   // =========================================================================
@@ -908,6 +1268,20 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   function initPaso3Profesion() {
+    const chkDj = document.getElementById('chk-omitir-restricciones-dj');
+    if (chkDj) {
+      chkDj.checked = Boolean(state.omitir_restricciones_dj);
+      chkDj.addEventListener('change', e => {
+        state.omitir_restricciones_dj = Boolean(e.target.checked);
+        const perm = esProfesionPermitidaRaza(state.profesion, state.raza);
+        if (!perm.permitida) {
+          aplicarProfesion("Guerrero");
+        } else {
+          renderizarProfesiones();
+        }
+      });
+    }
+
     renderizarProfesiones();
     actualizarDominioMagiaUI();
 
@@ -1024,10 +1398,34 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!cont) return;
     cont.innerHTML = '';
 
+    const chkDj = document.getElementById('chk-omitir-restricciones-dj');
+    if (chkDj) chkDj.checked = Boolean(state.omitir_restricciones_dj);
+
+    const ap1 = obtenerApendice1Raza(state.raza);
+    const restrBanner = document.getElementById('prof-restricciones-banner');
+    if (restrBanner) {
+      const hasProh = (ap1.profesiones_prohibidas || []).length > 0;
+      const hasRaras = (ap1.profesiones_raras || []).length > 0;
+      if (hasProh || hasRaras) {
+        restrBanner.style.display = 'block';
+        restrBanner.innerHTML = `<strong>📜 Restricciones de profesión para ${state.raza} (${ap1.pagina || "Apéndice 1"}):</strong> ${ap1.restriccion_texto || ""}${state.omitir_restricciones_dj ? ' <em>(Omitidas por criterio del DJ, Pág. 86)</em>' : ''}`;
+      } else {
+        restrBanner.style.display = 'none';
+        restrBanner.innerHTML = '';
+      }
+    }
+
     Object.entries(profs).forEach(([nombre, data]) => {
       const card = document.createElement('div');
       const isSelected = nombre === state.profesion;
-      card.className = `profesion-card ${isSelected ? 'selected' : ''}`;
+      const perm = esProfesionPermitidaRaza(nombre, state.raza);
+      const isBlocked = !perm.permitida;
+      card.className = `profesion-card ${isSelected ? 'selected' : ''} ${isBlocked ? 'prof-prohibida' : ''}`;
+      if (isBlocked) {
+        card.style.opacity = '0.52';
+        card.style.cursor = 'not-allowed';
+        card.title = `Prohibida para ${state.raza}: ${perm.motivo}`;
+      }
       card.dataset.prof = nombre;
 
       const cpAbr = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[data.carac_principal]) || data.carac_principal;
@@ -1035,13 +1433,23 @@ document.addEventListener('DOMContentLoaded', () => {
       const pd = data.puntos_desarrollo || {};
       const domTexto = regla.permite_cambio_dominio ? 'A elegir en Paso 4 (Esencia o Canalización)' : regla.dominio_fijo;
 
+      let restrBadgeHtml = '';
+      if (isBlocked) {
+        restrBadgeHtml = `<span class="badge-tag" style="background: #fee2e2; border-color: #ef4444; color: #991b1b; font-size: 11px;">⛔ Prohibida (${state.raza})</span>`;
+      } else if (perm.prohibidaRaza && state.omitir_restricciones_dj) {
+        restrBadgeHtml = `<span class="badge-tag" style="background: #e0f2fe; border-color: #38bdf8; color: #0369a1; font-size: 11px;">🔓 Permitida por DJ</span>`;
+      } else if (perm.rara) {
+        restrBadgeHtml = `<span class="badge-tag" style="background: #fef3c7; border-color: #f59e0b; color: #92400e; font-size: 11px;">⚠️ Rara en ${state.raza}</span>`;
+      }
+
       card.innerHTML = `
         <div class="prof-header">
           <div>
             <h3 class="prof-title">${nombre}</h3>
             <span class="badge-tag" style="margin-top: 4px; font-size: 11px;">CP: <strong>${cpAbr}</strong> (${regla.carac_principal_nombre || cpAbr})</span>
+            ${restrBadgeHtml}
           </div>
-          ${isSelected ? '<span class="prof-selected-badge">✓ SELECCIONADA</span>' : '<span class="badge-tag" style="opacity: 0.7; font-size: 11px;">Clic para elegir</span>'}
+          ${isSelected ? '<span class="prof-selected-badge">✓ SELECCIONADA</span>' : (isBlocked ? '' : '<span class="badge-tag" style="opacity: 0.7; font-size: 11px;">Clic para elegir</span>')}
         </div>
         
         <div class="prof-meta-section">
@@ -1069,6 +1477,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
 
       card.addEventListener('click', () => {
+        if (!esProfesionPermitidaRaza(nombre, state.raza).permitida) return;
         aplicarProfesion(nombre);
       });
 
@@ -1077,6 +1486,9 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function aplicarProfesion(nombreProf) {
+    if (!esProfesionPermitidaRaza(nombreProf, state.raza).permitida) {
+      nombreProf = "Guerrero";
+    }
     state.profesion = nombreProf;
     state.datos_generales.profesion = nombreProf;
 
@@ -2163,6 +2575,12 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     state.habilidades_secundarias = Object.values(secDict);
+    sincronizarSecundariasRaciales();
+    state.habilidades_secundarias.forEach(s => {
+      if (desarrolloPrevio[s.id] && !s.grados_desarrollo) {
+        s.grados_desarrollo = desarrolloPrevio[s.id];
+      }
+    });
     sincronizarTiradasPV(false);
     renderizarWizardSecundarias();
     actualizarIndicadoresIdiomas();
@@ -3832,7 +4250,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const stat = caracKey ? state.caracteristicas[caracKey] : null;
       const bonoCarac = stat ? (stat.bono_total || 0) : 0;
       const abr = s.abr || '';
-      let espTotal = (s.bono_esp || 0) + (s.bono_obj || 0);
+      let espTotal = obtenerBonoRacialSecundaria(s.id) + (s.bono_esp || 0) + (s.bono_obj || 0);
       if (s.sufijo === "MM" && state.historial_bonos_habilidades && state.historial_bonos_habilidades['mm_todas']) {
         espTotal += state.historial_bonos_habilidades['mm_todas'];
       }
@@ -3861,6 +4279,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
 
       let tipoBadge = `<span class="badge-tag" style="font-size: 10px; margin-left: 6px;">${s.sufijo || 'ME'}</span>`;
+      let noteRacial = s.origen_racial ? `<span class="badge-tag" style="background: #fef3c7; color: #92400e; border-color: #f59e0b; font-size: 10px; margin-left: 4px;">🧬 Racial</span>` : '';
       let noteEsp = s.bono_esp > 0 ? `<span class="badge-tag" style="background: #e0f2fe; color: #0284c7; border-color: #7dd3fc; font-size: 10px; margin-left: 4px;">+${s.bono_esp} Historial</span>` : '';
 
       const canRemove = s.agregada_manualmente && gHist === 0 && gDes === 0 && (s.bono_esp || 0) === 0;
@@ -3901,7 +4320,7 @@ document.addEventListener('DOMContentLoaded', () => {
       tableHtml += `
         <tr>
           <td>
-            <strong>${s.nombre}</strong> ${tipoBadge} ${noteEsp}
+            <strong>${s.nombre}</strong> ${tipoBadge} ${noteRacial} ${noteEsp}
             <small style="display: block; font-size: 11px; color: #6b7280;">${s.desc || ''}</small>
           </td>
           <td style="text-align: center;">${caracCellHtml}</td>
@@ -3910,7 +4329,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <td style="text-align: center;"><strong>${gTot}</strong></td>
           <td style="text-align: center;" title="Tabla BT-4: +5 por grado hasta 10 (+50), luego +2 por grado">${bonoGrado >= 0 ? '+' : ''}${bonoGrado}</td>
           <td style="text-align: center;">
-            ${espTotal !== 0 ? `<span style="color: #15803d; font-weight: 600;">+${espTotal}</span>` : '<span style="color: #9ca3af;">—</span>'}
+            ${espTotal !== 0 ? `<span style="color: ${espTotal < 0 ? '#b91c1c' : '#15803d'}; font-weight: 600;">${espTotal >= 0 ? '+' : ''}${espTotal}</span>` : '<span style="color: #9ca3af;">—</span>'}
           </td>
           <td style="text-align: center;">
             <strong class="calc-highlight">${total >= 0 ? '+' : ''}${total} ${s.sufijo || ''}</strong>
@@ -4167,7 +4586,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (state.equipo_protector && state.equipo_protector.grebas) esp2 -= 5;
 
-    const bonoTotalMM = bonoGrado + bonoCarac + armMeta.esp1 + esp2;
+    const esp1Racial = obtenerBonoRacialHabilidad(armId, "mm", "MM");
+    const bonoTotalMM = bonoGrado + bonoCarac + armMeta.esp1 + esp1Racial + esp2;
     const esGratis = armId === "sin_armadura" || bonoTotalMM >= 10;
 
     return {
@@ -4291,8 +4711,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (state.historial_bonos_habilidades.bo_todas) esp2 += state.historial_bonos_habilidades.bo_todas;
     }
     if (state.equipo_protector && state.equipo_protector.brazales) esp2 -= 5;
-    const totalBO = bonoGrado + bonoCarac + esp2;
-    return { gTot, bonoGrado, bonoCarac, esp2, totalBO };
+    const esp1Racial = obtenerBonoRacialHabilidad(habId, "armas", "BO");
+    const totalBO = bonoGrado + bonoCarac + esp1Racial + esp2;
+    return { gTot, bonoGrado, bonoCarac, esp1: esp1Racial, esp2, totalBO };
   }
 
   function puedeElegirArmaInicial(armaObj) {
@@ -5365,10 +5786,18 @@ document.addEventListener('DOMContentLoaded', () => {
     // 3.5. Equipo Inicial Gratuito (Sec. 3.71), Tienda ST-4/ST-5 y Monedero
     actualizarEquipoInicial();
 
-    // 4. Carga y Penalizaciones (BT-5)
+    // 4. Carga y Penalizaciones (BT-5, con modificador climático Umli págs. 90-91)
     const pesoPJ = parseFloat(state.datos_generales.peso) || 75;
     const pesoEq = (state.combate && state.combate.peso_equipo !== undefined && state.combate.peso_equipo !== null) ? state.combate.peso_equipo : 0;
-    const penBT5 = REGLAS_MERP.obtenerPenalizacionCarga(pesoPJ, pesoEq);
+    const ap1Activo = obtenerApendice1Raza(state.raza);
+    let penBT5 = REGLAS_MERP.obtenerPenalizacionCarga(pesoPJ, pesoEq);
+    if (ap1Activo.efectos_luz_clima === "umli_temperatura" && penBT5 > 0) {
+      if (state.clima_umli === "frio") {
+        penBT5 = Math.floor(penBT5 / 2);
+      } else if (state.clima_umli === "calor") {
+        penBT5 = penBT5 * 2;
+      }
+    }
     state.combate.penalizacion_peso = penBT5;
 
     const fueBono = state.caracteristicas.fuerza.bono_total;
@@ -5390,17 +5819,25 @@ document.addEventListener('DOMContentLoaded', () => {
     const bonoAGI = state.caracteristicas.agilidad.bono_total;
     const tieneEscudo = state.equipo_protector.escudo;
     const bonoEscudo = tieneEscudo ? 25 : 0;
-    const bdFinal = bonoAGI + bonoEscudo;
+    const bonoBdRacial = obtenerBonoRacialBD();
+    const bdFinal = bonoAGI + bonoEscudo + bonoBdRacial;
 
     const elBdAgi = document.getElementById('bd-agi-disp');
     const elBdEsc = document.getElementById('bd-escudo-disp');
+    const elBdRacWrap = document.getElementById('bd-racial-disp-wrap');
+    const elBdRac = document.getElementById('bd-racial-disp');
     const elBdTot = document.getElementById('bd-final-total');
 
     if (elBdAgi) elBdAgi.textContent = `${bonoAGI >= 0 ? '+' : ''}${bonoAGI}`;
     if (elBdEsc) elBdEsc.textContent = `${bonoEscudo >= 0 ? '+' : ''}${bonoEscudo}`;
+    if (elBdRacWrap && elBdRac) {
+      elBdRacWrap.style.display = bonoBdRacial !== 0 ? 'inline' : 'none';
+      elBdRac.textContent = `${bonoBdRacial >= 0 ? '+' : ''}${bonoBdRacial}`;
+    }
     if (elBdTot) elBdTot.textContent = `${bdFinal >= 0 ? '+' : ''}${bdFinal}`;
 
-    // 6. Actualizar Habilidades interactivas, Sortilegios y RS-1
+    // 6. Actualizar Modificadores Raciales en Combate, Habilidades, Sortilegios y RS-1
+    renderizarCajaCombateRacial();
     actualizarFormulaSortilegios();
     actualizarTotalesHabilidades();
     renderizarHojaRS1();
@@ -5430,7 +5867,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const caracKey = item.carac;
         let bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
 
-        let esp1 = item.esp1Fijo !== null && item.esp1Fijo !== undefined ? item.esp1Fijo : 0;
+        let esp1 = calcularEsp1ItemHabilidad(item, catKey);
         let esp2 = 0;
 
         if (bProf[item.id]) esp2 += bProf[item.id] * nivel;
@@ -5451,7 +5888,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let total = bonoGrado + bonoCarac + esp1 + esp2;
         if (item.id === "bonificacion_defensiva") {
           esp2 = (state.equipo_protector.escudo ? 25 : 0) + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
-          total = state.caracteristicas.agilidad.bono_total + esp2;
+          total = state.caracteristicas.agilidad.bono_total + esp1 + esp2;
         } else if (item.id === "desarrollo_fisico") {
           bonoGrado = sumaDados + bonoResistencia;
           esp1 = baseVida;
@@ -5459,16 +5896,6 @@ document.addEventListener('DOMContentLoaded', () => {
           bonoCarac = bonoCON;
           total = pvTotal;
         } else if (item.id.startsWith("tr_")) {
-          const trKeyMap = {
-            "tr_esencia": "esencia",
-            "tr_canalizacion": "canalizacion",
-            "tr_venenos": "veneno",
-            "tr_enfermedad": "enfermedad"
-          };
-          const trKey = trKeyMap[item.id];
-          const razaBt3Key = resolverClaveBt3(state.raza);
-          const trData = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaBt3Key] && REGLAS_MERP.tablaBT3[razaBt3Key].tr) || {};
-          esp1 = (trKey && trData[trKey] !== undefined) ? trData[trKey] : 0;
           total = bonoCarac + esp1 + esp2;
         }
 
@@ -5712,7 +6139,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const caracKey = item.carac;
         let bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
 
-        let esp1 = item.esp1Fijo !== null ? item.esp1Fijo : 0;
+        let esp1 = calcularEsp1ItemHabilidad(item, catKey);
         let esp2 = 0;
 
         if (bProf[item.id]) esp2 += bProf[item.id] * nivel;
@@ -5733,7 +6160,7 @@ document.addEventListener('DOMContentLoaded', () => {
         let total = bonoGrado + bonoCarac + esp1 + esp2;
         if (item.id === "bonificacion_defensiva") {
           esp2 = (state.equipo_protector.escudo ? 25 : 0) + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
-          total = state.caracteristicas.agilidad.bono_total + esp2;
+          total = state.caracteristicas.agilidad.bono_total + esp1 + esp2;
         } else if (item.id === "desarrollo_fisico") {
           bonoGrado = sumaDados + bonoResistencia;
           esp1 = baseVida;
@@ -5741,16 +6168,6 @@ document.addEventListener('DOMContentLoaded', () => {
           bonoCarac = bonoCON;
           total = pvTotal;
         } else if (item.id.startsWith("tr_")) {
-          const trKeyMap = {
-            "tr_esencia": "esencia",
-            "tr_canalizacion": "canalizacion",
-            "tr_venenos": "veneno",
-            "tr_enfermedad": "enfermedad"
-          };
-          const trKey = trKeyMap[item.id];
-          const razaBt3Key = resolverClaveBt3(state.raza);
-          const trData = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaBt3Key] && REGLAS_MERP.tablaBT3[razaBt3Key].tr) || {};
-          esp1 = (trKey && trData[trKey] !== undefined) ? trData[trKey] : 0;
           total = bonoCarac + esp1 + esp2;
         }
 
@@ -5782,7 +6199,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, true);
         const caracKey = s.carac;
         const bonoCarac = caracKey && state.caracteristicas[caracKey] ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
-        const esp1 = 0;
+        const esp1 = obtenerBonoRacialSecundaria(s.id);
         let esp2 = (s.bono_esp || 0) + (s.bono_obj || 0);
         if (s.sufijo === "MM" && state.historial_bonos_habilidades && state.historial_bonos_habilidades['mm_todas']) {
           esp2 += state.historial_bonos_habilidades['mm_todas'];
@@ -5864,7 +6281,18 @@ document.addEventListener('DOMContentLoaded', () => {
       else if (e.tipo === 'idiomas') histSummary.push(`Idiomas: +5 grados aprendidos`);
       else if (e.tipo === 'opcion_monetaria') histSummary.push(`Dinero: +${e.mo || 10} mo`);
     });
-    histCont.innerHTML = histSummary.length > 0 ? histSummary.map(h => `<div>• ${h}</div>`).join('') : '<div>• Historial estándar</div>';
+    const ap1Rs1 = obtenerApendice1Raza(state.raza);
+    const notasRacialesRs1 = [];
+    if (ap1Rs1.resistencias && ap1Rs1.resistencias !== "Normal.") notasRacialesRs1.push(`Resist.: ${ap1Rs1.resistencias}`);
+    if (ap1Rs1.capacidades_especiales && ap1Rs1.capacidades_especiales !== "Ninguna.") notasRacialesRs1.push(`Cap.: ${ap1Rs1.capacidades_especiales}`);
+    if (ap1Rs1.miedos_incapacidades && ap1Rs1.miedos_incapacidades !== "Ninguno." && ap1Rs1.miedos_incapacidades !== "Ninguna.") notasRacialesRs1.push(`Miedos: ${ap1Rs1.miedos_incapacidades}`);
+    if (ap1Rs1.bo_montado) notasRacialesRs1.push(`Montado: +${ap1Rs1.bo_montado} BO`);
+
+    const histBaseHtml = histSummary.length > 0 ? histSummary.map(h => `<div>• ${h}</div>`).join('') : '<div>• Historial estándar</div>';
+    const racialHtml = notasRacialesRs1.length > 0
+      ? `<div style="margin-top: 4px; padding-top: 4px; border-top: 1px dashed #c8b698; font-size: 11px;"><strong>🧬 Apéndice 1 (${state.raza}):</strong> ${notasRacialesRs1.join(' · ')}</div>`
+      : '';
+    histCont.innerHTML = histBaseHtml + racialHtml;
   }
 
   function formatearNombreHab(id) {
@@ -5934,6 +6362,10 @@ document.addEventListener('DOMContentLoaded', () => {
     state.inventario_manual_override = false;
     state.monedas_manual_override = false;
     state.armadura_manual_override = false;
+    state.beornida_cambiante = false;
+    state.omitir_restricciones_dj = false;
+    state.clima_umli = "templado";
+    state.luz_entorno = "oscuridad";
     state.armadura_cargada_servidor = false;
     state.protectores_cargados_servidor = { escudo: false, yelmo: false, brazales: false, grebas: false };
     state.bonos_objeto = {};
@@ -6047,7 +6479,13 @@ ${nomVar} = {
     "elecciones_historial": ${JSON.stringify(s.elecciones_historial)},
     "armas_inicio": ${JSON.stringify(s.armas_inicio || { arma1: "", arma2: "" })},
     "equipo_comprado": ${JSON.stringify(s.equipo_comprado || [])},
-    "equipo_texto": ${JSON.stringify(s.equipo_texto)}
+    "equipo_texto": ${JSON.stringify(s.equipo_texto)},
+    "apendice1_opciones": {
+        "beornida_cambiante": ${s.beornida_cambiante ? 'True' : 'False'},
+        "omitir_restricciones_dj": ${s.omitir_restricciones_dj ? 'True' : 'False'},
+        "clima_umli": ${JSON.stringify(s.clima_umli || "templado")},
+        "luz_entorno": ${JSON.stringify(s.luz_entorno || "oscuridad")}
+    }
 }
 `;
   }
@@ -6303,6 +6741,12 @@ ${nomVar} = {
           state.asignacion_dados = {};
           CARACS_KEYS.forEach((c, idx) => { state.asignacion_dados[c.key] = idx; });
         }
+
+        const ap1Ops = (pj.apendice1_opciones && typeof pj.apendice1_opciones === 'object') ? pj.apendice1_opciones : {};
+        state.beornida_cambiante = Boolean(ap1Ops.beornida_cambiante !== undefined ? ap1Ops.beornida_cambiante : pj.beornida_cambiante);
+        state.omitir_restricciones_dj = Boolean(ap1Ops.omitir_restricciones_dj !== undefined ? ap1Ops.omitir_restricciones_dj : pj.omitir_restricciones_dj);
+        state.clima_umli = ap1Ops.clima_umli || pj.clima_umli || "templado";
+        state.luz_entorno = ap1Ops.luz_entorno || pj.luz_entorno || "oscuridad";
 
         renderizarPoolDados();
         renderizarPoolDadosMini();

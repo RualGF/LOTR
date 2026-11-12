@@ -187,7 +187,7 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
     for sec in secundarias:
         if isinstance(sec, dict) and sec.get("nombre") and sec.get("nombre").strip():
             total_g = sec.get("grados", 0) if ("grados" in sec and sec.get("grados") is not None) else (sec.get("grados_historial", 0) + sec.get("grados_desarrollo", 0))
-            lineas.append(f'        {{"id": "{sec.get("id", "")}", "nombre": "{sec.get("nombre")}", "carac": "{sec.get("carac", "")}", "abr": "{sec.get("abr", "")}", "sufijo": "{sec.get("sufijo", "ME")}", "grados": {total_g}, "grados_historial": {sec.get("grados_historial", 0)}, "grados_desarrollo": {sec.get("grados_desarrollo", 0)}, "bono_esp": {sec.get("bono_esp", 0)}, "obj": {sec.get("bono_obj", sec.get("obj", 0))}}},')
+            lineas.append(f'        {{"id": "{sec.get("id", "")}", "nombre": "{sec.get("nombre")}", "carac": "{sec.get("carac", "")}", "abr": "{sec.get("abr", "")}", "sufijo": "{sec.get("sufijo", "ME")}", "grados": {total_g}, "grados_historial": {sec.get("grados_historial", 0)}, "grados_desarrollo": {sec.get("grados_desarrollo", 0)}, "bono_esp": {sec.get("bono_esp", 0)}, "obj": {sec.get("bono_obj", sec.get("obj", 0))}, "origen_racial": {bool(sec.get("origen_racial", False))}}},')
 
     lineas.extend([
         '    ],',
@@ -215,8 +215,15 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
     for item in pj.get("equipo", []):
         lineas.append(f'        "{item}",')
 
+    ap1_ops = pj.get("apendice1_opciones", {})
     lineas.extend([
         '    ],',
+        '    "apendice1_opciones": {',
+        f'        "beornida_cambiante": {bool(ap1_ops.get("beornida_cambiante", pj.get("beornida_cambiante", False)))},',
+        f'        "omitir_restricciones_dj": {bool(ap1_ops.get("omitir_restricciones_dj", pj.get("omitir_restricciones_dj", False)))},',
+        f'        "clima_umli": "{ap1_ops.get("clima_umli", pj.get("clima_umli", "templado"))}",',
+        f'        "luz_entorno": "{ap1_ops.get("luz_entorno", pj.get("luz_entorno", "oscuridad"))}",',
+        '    },',
         '}',
         '',
         '# Para imprimir un resumen rápido al ejecutar directamente el archivo:',

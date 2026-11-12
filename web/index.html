@@ -146,6 +146,31 @@
               <span class="badge-tag">Idiomas adicionales: <strong id="raza-disp-grados-id">6</strong></span>
               <span class="badge-tag">Puntos historial: <strong id="raza-disp-puntos-hist">3</strong></span>
             </div>
+
+            <!-- Apéndice 1: Descripción Física, Capacidades, Miedos y Cultura (Págs. 86-105) -->
+            <div id="raza-apendice1-panel" style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #c8b698;">
+              <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
+                <div class="mini-table-title" style="margin: 0;">Apéndice 1 — Descripción Racial y Reglas (<span id="ap1-pagina-ref">Pág. 96</span>):</div>
+                <div id="apendice1-variante-controls" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
+                  <select id="ap1-sexo-select" style="font-size: 11.5px; padding: 2px 6px; border: 1px solid #bca682; border-radius: 4px; background: #fffdf8;">
+                    <option value="H">Varón</option>
+                    <option value="M">Mujer</option>
+                  </select>
+                  <select id="ap1-subgrupo-select" style="display: none; font-size: 11.5px; padding: 2px 6px; border: 1px solid #bca682; border-radius: 4px; background: #fffdf8;">
+                    <option value="Norte">Harad Norte</option>
+                    <option value="Sur">Harad Sur</option>
+                  </select>
+                  <button type="button" id="btn-aplicar-rasgos-ap1" class="btn-tiny" style="font-size: 11.5px; padding: 3px 8px;" title="Rellena Estatura, Peso, Pelo/Ojos y Actitud típicos del manual en el formulario">⚡ Aplicar rasgos típicos</button>
+                </div>
+              </div>
+              <div id="apendice1-beornida-cambiante-wrap" style="display: none; background: #fff7ed; border: 1px solid #fb923c; border-radius: 5px; padding: 6px 9px; margin-bottom: 8px; font-size: 12px;">
+                <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: #9a3412;">
+                  <input type="checkbox" id="chk-beornida-cambiante">
+                  <span>🐻 Linaje Noble — Beórnida Cambiante (Pág. 93): desbloquea habilidad secundaria <em>Cambiar de forma</em> (+2 grados/nivel, MT-2)</span>
+                </label>
+              </div>
+              <div id="raza-apendice1-body" style="font-size: 12px; line-height: 1.45;"></div>
+            </div>
           </div>
         </div>
       </div>
@@ -178,9 +203,14 @@
 
       <!-- Elección de Profesión (BT-6) -->
       <div class="vintage-card margin-top">
-        <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
+        <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
           <h3 class="card-title" style="margin: 0;">Elección de Profesión (Tabla BT-6, Pág. 34)</h3>
+          <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--c-text-muted); cursor: pointer;">
+            <input type="checkbox" id="chk-omitir-restricciones-dj">
+            <span>Criterio del DJ (Pág. 86): omitir restricciones raciales</span>
+          </label>
         </div>
+        <div id="prof-restricciones-banner" style="display: none; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; color: #78350f;"></div>
         <p style="margin: 0 0 12px 0; font-size: 13.5px; color: var(--c-text-muted);">
           Selecciona tu vocación. Cada profesión tiene una <strong>Característica Principal (CP)</strong> que define sus habilidades clave y te permitirá invocar la <strong>Regla del 90</strong> en el siguiente paso si tu tirada en esa CP fuera inferior a 90.
         </p>
@@ -796,7 +826,7 @@
 
           <div class="calc-strip">
             <span>Bono AGI: <strong id="bd-agi-disp">+0</strong></span> +
-            <span>Escudo: <strong id="bd-escudo-disp">+0</strong></span> =
+            <span>Escudo: <strong id="bd-escudo-disp">+0</strong></span><span id="bd-racial-disp-wrap" style="display: none;"> + <span>Racial: <strong id="bd-racial-disp">+0</strong></span></span> =
             <span class="calc-highlight">Bonificación Defensiva (BD): <strong id="bd-final-total">+0</strong></span>
           </div>
 
@@ -806,6 +836,9 @@
           </div>
         </div>
       </div>
+
+      <!-- MODIFICADORES RACIALES DE COMBATE, CLIMA Y LUZ (Apéndice 1, Págs. 86-105) -->
+      <div id="combate-racial-mod-box" class="vintage-card margin-top" style="display: none;"></div>
 
       <div class="step-nav-footer">
         <button class="btn btn-secondary btn-prev" data-prev="7">&larr; Volver a Puntos de Desarrollo</button>
