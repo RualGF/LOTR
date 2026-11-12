@@ -898,12 +898,12 @@ document.addEventListener('DOMContentLoaded', () => {
     "Explorador": {
       dominio_fijo: null,
       carac_principal_nombre: "Agilidad",
-      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 3 (según dominio elegido en Paso 4, si tiene PP)",
+      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 5 (según dominio elegido en Paso 4, si tiene PP)",
       listas_propias_prof: null,
       propias_max_nivel: 0,
-      abiertas_max_nivel: 3,
+      abiertas_max_nivel: 5,
       permite_cambio_dominio: true,
-      explicacion: "Como <strong>Explorador</strong>, puedes elegir tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición) tras asignar tus tiradas en este Paso 4. Elige el dominio donde hayas obtenido mayor tirada (INT o I) para maximizar tus Puntos de Poder. Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 3</strong>."
+      explicacion: "Como <strong>Explorador</strong>, puedes elegir tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición) tras asignar tus tiradas en este Paso 4. Elige el dominio donde hayas obtenido mayor tirada (INT o I) para maximizar tus Puntos de Poder. Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 5</strong>."
     }
   };
 
@@ -984,7 +984,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ppI > 0 || ppINT > 0) {
           elPPBox.innerHTML = `<strong>Puntos de Poder (PP) para ${state.profesion}:</strong> Con tus tiradas asignadas, <strong>Canalización</strong> te da <strong>${ppI} PP/nivel</strong> (I: ${valI}) y <strong>Esencia</strong> te da <strong>${ppINT} PP/nivel</strong> (INT: ${valINT}). Actualmente tienes elegido <strong>${state.dominio_magia}</strong> (&rarr; <strong>${pp} PP por nivel</strong>).`;
         } else {
-          elPPBox.innerHTML = `<strong>Puntos de Poder (PP) para ${state.profesion}:</strong> Tus tiradas en INT (${valINT}) e I (${valI}) son menores de 75, por lo que tienes <strong>0 PP por nivel</strong> en ambos dominios (se necesita al menos 75 en la característica rectora para obtener PP según BT-1). Podrás elegir cualquiera de los dos dominios si deseas aprender listas abiertas de nivel 1-3.`;
+          elPPBox.innerHTML = `<strong>Puntos de Poder (PP) para ${state.profesion}:</strong> Tus tiradas en INT (${valINT}) e I (${valI}) son menores de 75, por lo que tienes <strong>0 PP por nivel</strong> en ambos dominios (se necesita al menos 75 en la característica rectora para obtener PP según BT-1). Podrás elegir cualquiera de los dos dominios si deseas aprender listas abiertas de nivel 1-${regla.abiertas_max_nivel || 3}.`;
         }
       } else {
         if (pp > 0) {
@@ -4234,37 +4234,37 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  /** Obtiene el catálogo de armas de ST-4 (con fallback seguro si aún no cargó). */
+  /** Obtiene el catálogo de armas de ST-4 y CST-1 (con fallback seguro si aún no cargó). */
   function obtenerCatalogoArmasST4() {
     if (REGLAS_MERP.tablaST4 && Array.isArray(REGLAS_MERP.tablaST4.armas) && REGLAS_MERP.tablaST4.armas.length > 0) {
       return REGLAS_MERP.tablaST4.armas;
     }
     return [
-      { id: "espada_ancha", nombre: "Espada ancha", abrev: "ea", precio: "10mp", precio_me: 10000, peso: 2.0, tipo: "De filo", habilidades: ["de_filo"] },
-      { id: "espada_corta", nombre: "Espada corta", abrev: "ec", precio: "7mp", precio_me: 7000, peso: 1.5, tipo: "De filo / Arrojadiza", habilidades: ["de_filo", "arrojadizas"] },
-      { id: "daga", nombre: "Daga", abrev: "da", precio: "3mp", precio_me: 3000, peso: 0.5, tipo: "De filo / Arrojadiza", habilidades: ["de_filo", "arrojadizas"] },
-      { id: "hacha", nombre: "Hacha", abrev: "ha", precio: "5mp", precio_me: 5000, peso: 2.5, tipo: "De filo / Arrojadiza", habilidades: ["de_filo", "arrojadizas"] },
-      { id: "cimitarra", nombre: "Cimitarra", abrev: "ci", precio: "10mp", precio_me: 10000, peso: 2.0, tipo: "De filo", habilidades: ["de_filo"] },
-      { id: "latigo", nombre: "Látigo", abrev: "lt", precio: "2mp", precio_me: 2000, peso: 1.5, tipo: "De filo", habilidades: ["de_filo"] },
-      { id: "maza", nombre: "Maza", abrev: "ma", precio: "6mp", precio_me: 6000, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"] },
-      { id: "martillo_guerra", nombre: "Martillo de guerra", abrev: "mt", precio: "15mp", precio_me: 15000, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"] },
-      { id: "maza_guerra", nombre: "Maza de guerra", abrev: "mg", precio: "16mp", precio_me: 16000, peso: 2.5, tipo: "Contundente", habilidades: ["contundentes"] },
-      { id: "garrote", nombre: "Garrote", abrev: "ga", precio: "1mc", precio_me: 10, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"] },
-      { id: "red", nombre: "Red", abrev: "re", precio: "7mp", precio_me: 7000, peso: 1.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"] },
-      { id: "espadon", nombre: "Espadón (a 2 manos)", abrev: "e2", precio: "20mp", precio_me: 20000, peso: 4.0, tipo: "A 2 manos", habilidades: ["a_dos_manos"] },
-      { id: "hacha_combate", nombre: "Hacha de combate", abrev: "hc", precio: "13mp", precio_me: 13000, peso: 3.5, tipo: "A 2 manos", habilidades: ["a_dos_manos"] },
-      { id: "mayal", nombre: "Mayal", abrev: "my", precio: "19mp", precio_me: 19000, peso: 3.0, tipo: "A 2 manos", habilidades: ["a_dos_manos"] },
-      { id: "baston", nombre: "Bastón", abrev: "ba", precio: "5mc", precio_me: 50, peso: 2.0, tipo: "A 2 manos", habilidades: ["a_dos_manos", "contundentes"] },
-      { id: "lanza", nombre: "Lanza", abrev: "la", precio: "23mb", precio_me: 2300, peso: 2.5, tipo: "Arma de asta / Arrojadiza", habilidades: ["armas_de_asta", "arrojadizas"] },
-      { id: "jabalina", nombre: "Jabalina", abrev: "ja", precio: "3mp", precio_me: 3000, peso: 2.0, tipo: "Arma de asta / Arrojadiza", habilidades: ["armas_de_asta", "arrojadizas"] },
-      { id: "alabarda", nombre: "Alabarda", abrev: "ab", precio: "14mp", precio_me: 14000, peso: 3.5, tipo: "Arma de asta a 2 manos", habilidades: ["armas_de_asta", "a_dos_manos"] },
-      { id: "lanza_caballeria", nombre: "Lanza de caballería", abrev: "lc", precio: "5mp", precio_me: 5000, peso: 5.0, tipo: "Arma de asta a 2 manos", habilidades: ["armas_de_asta", "a_dos_manos"] },
-      { id: "arco_compuesto", nombre: "Arco compuesto", abrev: "acp", precio: "17mp", precio_me: 17000, peso: 1.5, tipo: "Proyectiles", habilidades: ["proyectiles"] },
-      { id: "arco_largo", nombre: "Arco largo", abrev: "al", precio: "10mp", precio_me: 10000, peso: 1.5, tipo: "Proyectiles", habilidades: ["proyectiles"] },
-      { id: "arco_corto", nombre: "Arco corto", abrev: "ac", precio: "6mp", precio_me: 6000, peso: 1.0, tipo: "Proyectiles", habilidades: ["proyectiles"] },
-      { id: "ballesta", nombre: "Ballesta", abrev: "bs", precio: "25mp", precio_me: 25000, peso: 4.0, tipo: "Proyectiles", habilidades: ["proyectiles"] },
-      { id: "honda", nombre: "Honda", abrev: "ho", precio: "9mb", precio_me: 900, peso: 0.5, tipo: "Proyectiles", habilidades: ["proyectiles"] },
-      { id: "boleadoras", nombre: "Boleadoras", abrev: "bo", precio: "5mp", precio_me: 5000, peso: 1.5, tipo: "Proyectiles / Arrojadizas", habilidades: ["proyectiles", "arrojadizas"] }
+      { id: "espada_ancha", nombre: "Espada ancha", abrev: "ea", precio: "10mp", precio_me: 10000, peso: 2.0, tipo: "De filo", habilidades: ["de_filo"], pifia: 3, critico_principal: "TA", critico_secundario: "-", alcance: "-", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Sin modificadores especiales por armadura" },
+      { id: "espada_corta", nombre: "Espada corta", abrev: "ec", precio: "7mp", precio_me: 7000, peso: 1.5, tipo: "De filo / Arrojadiza", habilidades: ["de_filo", "arrojadizas"], pifia: 2, critico_principal: "TA", critico_secundario: "-", alcance: "1 m", mod_bo_general: 0, mod_bo_malla_coraza: -10, mod_bo_otras_armaduras: 10, mod_especial_texto: "-10 BO contra cota de malla/coraza; +10 BO contra las demás" },
+      { id: "daga", nombre: "Daga", abrev: "da", precio: "3mp", precio_me: 3000, peso: 0.5, tipo: "De filo / Arrojadiza", habilidades: ["de_filo", "arrojadizas"], pifia: 1, critico_principal: "PE(C)", critico_secundario: "-", alcance: "5 m", mod_bo_general: 0, mod_bo_malla_coraza: -15, mod_bo_otras_armaduras: 0, mod_especial_texto: "-15 BO contra cota de malla/coraza" },
+      { id: "hacha", nombre: "Hacha", abrev: "ha", precio: "5mp", precio_me: 5000, peso: 2.5, tipo: "De filo / Arrojadiza", habilidades: ["de_filo", "arrojadizas"], pifia: 4, critico_principal: "TA", critico_secundario: "-", alcance: "5 m", mod_bo_general: 0, mod_bo_malla_coraza: 5, mod_bo_otras_armaduras: 0, mod_especial_texto: "+5 BO contra cota de malla y coraza" },
+      { id: "cimitarra", nombre: "Cimitarra", abrev: "ci", precio: "10mp", precio_me: 10000, peso: 2.0, tipo: "De filo", habilidades: ["de_filo"], pifia: 4, critico_principal: "TA", critico_secundario: "-", alcance: "-", mod_bo_general: 0, mod_bo_malla_coraza: -5, mod_bo_otras_armaduras: 5, mod_especial_texto: "-5 BO contra cota de malla/coraza; +5 BO contra las demás" },
+      { id: "latigo", nombre: "Látigo", abrev: "lt", precio: "2mp", precio_me: 2000, peso: 1.5, tipo: "De filo", habilidades: ["de_filo"], pifia: 6, critico_principal: "PR(C)", critico_secundario: "TA(A)", alcance: "-", mod_bo_general: -10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-10 BO; se puede usar a partir de 3 m de distancia" },
+      { id: "maza", nombre: "Maza", abrev: "ma", precio: "6mp", precio_me: 6000, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"], pifia: 2, critico_principal: "AP", critico_secundario: "-", alcance: "1,5 m", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Sin modificadores especiales por armadura" },
+      { id: "martillo_guerra", nombre: "Martillo de guerra", abrev: "mt", precio: "15mp", precio_me: 15000, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"], pifia: 4, critico_principal: "AP", critico_secundario: "-", alcance: "3 m", mod_bo_general: 5, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "+5 BO" },
+      { id: "maza_guerra", nombre: "Maza de guerra", abrev: "mg", precio: "16mp", precio_me: 16000, peso: 2.5, tipo: "Contundente", habilidades: ["contundentes"], pifia: 8, critico_principal: "AP", critico_secundario: "PE(A)", alcance: "-", mod_bo_general: 10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "+10 BO; se recibe un crítico 'B' si hay pifia" },
+      { id: "garrote", nombre: "Garrote", abrev: "ga", precio: "1mc", precio_me: 10, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"], pifia: 4, critico_principal: "AP(D)", critico_secundario: "-", alcance: "0,6 m", mod_bo_general: -10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-10 BO" },
+      { id: "red", nombre: "Red", abrev: "re", precio: "7mp", precio_me: 7000, peso: 1.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"], pifia: 6, critico_principal: "PR", critico_secundario: "-", alcance: "3 m", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Se usa la tabla AT-6 (ataques medios)" },
+      { id: "espadon", nombre: "Espadón (a 2 manos)", abrev: "e2", precio: "20mp", precio_me: 20000, peso: 4.0, tipo: "A 2 manos", habilidades: ["a_dos_manos"], pifia: 5, critico_principal: "TA", critico_secundario: "AP", alcance: "-", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Sin modificadores especiales por armadura (no usable con escudo)" },
+      { id: "hacha_combate", nombre: "Hacha de combate", abrev: "hc", precio: "13mp", precio_me: 13000, peso: 3.5, tipo: "A 2 manos", habilidades: ["a_dos_manos"], pifia: 5, critico_principal: "TA", critico_secundario: "AP", alcance: "-", mod_bo_general: 0, mod_bo_malla_coraza: 5, mod_bo_otras_armaduras: -5, mod_especial_texto: "+5 BO contra cota de malla/coraza; -5 BO contra las demás" },
+      { id: "mayal", nombre: "Mayal", abrev: "my", precio: "19mp", precio_me: 19000, peso: 3.0, tipo: "A 2 manos", habilidades: ["a_dos_manos"], pifia: 8, critico_principal: "AP", critico_secundario: "PE", alcance: "-", mod_bo_general: 10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "+10 BO; se recibe un crítico 'C' si hay pifia" },
+      { id: "baston", nombre: "Bastón", abrev: "ba", precio: "5mc", precio_me: 50, peso: 2.0, tipo: "A 2 manos", habilidades: ["a_dos_manos"], pifia: 3, critico_principal: "AP", critico_secundario: "-", alcance: "-", mod_bo_general: -10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-10 BO (no se puede usar con escudo)" },
+      { id: "lanza", nombre: "Lanza", abrev: "la", precio: "23mb", precio_me: 2300, peso: 2.5, tipo: "Arma de asta 1 mano / Arrojadiza", habilidades: ["armas_de_asta", "arrojadizas"], pifia: 5, critico_principal: "PE", critico_secundario: "TA(A)", alcance: "6 m", mod_bo_general: -5, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-5 BO, usable desde 1,5 m (con escudo: 1 mano; a 2 manos: +10 BO)" },
+      { id: "jabalina", nombre: "Jabalina", abrev: "ja", precio: "3mp", precio_me: 3000, peso: 2.0, tipo: "Arma de asta 1 mano / Arrojadiza", habilidades: ["armas_de_asta", "arrojadizas"], pifia: 4, critico_principal: "PE", critico_secundario: "-", alcance: "9 m", mod_bo_general: -10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-10 BO, usable desde 1,5 m (con escudo: 1 mano; a 2 manos: +10 BO)" },
+      { id: "alabarda", nombre: "Alabarda", abrev: "ab", precio: "14mp", precio_me: 14000, peso: 3.5, tipo: "Arma de asta a 2 manos", habilidades: ["armas_de_asta"], pifia: 7, critico_principal: "TA", critico_secundario: "PE", alcance: "-", mod_bo_general: -5, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-5 BO (usa tabla a 2 manos); se puede usar a partir de 1,5 m de distancia" },
+      { id: "lanza_caballeria", nombre: "Lanza de caballería", abrev: "lc", precio: "5mp", precio_me: 5000, peso: 5.0, tipo: "Arma de asta a 2 manos", habilidades: ["armas_de_asta"], pifia: 7, critico_principal: "PE", critico_secundario: "DE", alcance: "-", mod_bo_general: 15, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "+15 BO (usa tabla a 2 manos); se recibe un crítico 'B' si hay pifia" },
+      { id: "arco_compuesto", nombre: "Arco compuesto", abrev: "acp", precio: "17mp", precio_me: 17000, peso: 1.5, tipo: "Proyectiles", habilidades: ["proyectiles"], pifia: 4, critico_principal: "PE", critico_secundario: "-", alcance: "22,5 m*", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Carga (1 asalto), o recarga (0 asaltos) con -25 a la BO" },
+      { id: "arco_largo", nombre: "Arco largo", abrev: "al", precio: "10mp", precio_me: 10000, peso: 1.5, tipo: "Proyectiles", habilidades: ["proyectiles"], pifia: 5, critico_principal: "PE", critico_secundario: "-", alcance: "30 m*", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Carga (1 asalto), o recarga (0 asaltos) con -35 a la BO" },
+      { id: "arco_corto", nombre: "Arco corto", abrev: "ac", precio: "6mp", precio_me: 6000, peso: 1.0, tipo: "Proyectiles", habilidades: ["proyectiles"], pifia: 4, critico_principal: "PE", critico_secundario: "-", alcance: "18 m*", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Carga (1 asalto), o recarga (0 asaltos) con -10 a la BO" },
+      { id: "ballesta", nombre: "Ballesta", abrev: "bs", precio: "25mp", precio_me: 25000, peso: 4.0, tipo: "Proyectiles", habilidades: ["proyectiles"], pifia: 5, critico_principal: "PE", critico_secundario: "-", alcance: "27 m", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Carga (2 asaltos); +20 BO hasta a 15 m de distancia" },
+      { id: "honda", nombre: "Honda", abrev: "ho", precio: "9mb", precio_me: 900, peso: 0.5, tipo: "Proyectiles", habilidades: ["proyectiles"], pifia: 6, critico_principal: "AP(D)", critico_secundario: "-", alcance: "15 m*", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Carga (1 asalto); puede usarse con escudo" },
+      { id: "boleadoras", nombre: "Boleadoras", abrev: "bo", precio: "5mp", precio_me: 5000, peso: 1.5, tipo: "Proyectiles", habilidades: ["proyectiles"], pifia: 7, critico_principal: "PR", critico_secundario: "AP(A)", alcance: "12 m", mod_bo_general: -5, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-5 BO; se recibe un crítico 'B' si hay pifia" }
     ];
   }
 
@@ -4272,6 +4272,27 @@ document.addEventListener('DOMContentLoaded', () => {
     return ((state.grados_adolescencia && state.grados_adolescencia[habId]) || 0)
          + ((state.grados_desarrollo && state.grados_desarrollo[habId]) || 0)
          + ((state.historial_grados_primaria && state.historial_grados_primaria[habId]) || 0);
+  }
+
+  /** Calcula la Bonificación Ofensiva (BO) base del personaje en una habilidad de armas dada. */
+  function calcularBOHabilidadArma(habId) {
+    const gTot = obtenerGradosHabilidad(habId);
+    const bonoGrado = REGLAS_MERP.obtenerBonoGradoBT4(gTot, true);
+    const caracKey = (habId === "arrojadizas" || habId === "proyectiles") ? "agilidad" : "fuerza";
+    const bonoCarac = (state.caracteristicas && state.caracteristicas[caracKey] && state.caracteristicas[caracKey].bono_total) || 0;
+    const bProf = state.bonificaciones_profesion || {};
+    const nivel = Math.max(1, (state.datos_generales && state.datos_generales.nivel) || 1);
+    let esp2 = 0;
+    if (bProf[habId]) esp2 += bProf[habId] * nivel;
+    else if (bProf.armas) esp2 += bProf.armas * nivel;
+    if (state.bonos_objeto && state.bonos_objeto[habId]) esp2 += state.bonos_objeto[habId];
+    if (state.historial_bonos_habilidades) {
+      if (state.historial_bonos_habilidades[habId]) esp2 += state.historial_bonos_habilidades[habId];
+      if (state.historial_bonos_habilidades.bo_todas) esp2 += state.historial_bonos_habilidades.bo_todas;
+    }
+    if (state.equipo_protector && state.equipo_protector.brazales) esp2 -= 5;
+    const totalBO = bonoGrado + bonoCarac + esp2;
+    return { gTot, bonoGrado, bonoCarac, esp2, totalBO };
   }
 
   function puedeElegirArmaInicial(armaObj) {
@@ -4479,15 +4500,18 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    const fmtBO = (val) => `${val >= 0 ? '+' : ''}${val}`;
+
     const poblarSelectArma = (selId, valorActual) => {
       const sel = document.getElementById(selId);
       if (!sel) return;
-      const habsOrden = ["de_filo", "contundentes", "a_dos_manos", "armas_de_asta", "proyectiles", "arrojadizas"];
+      const habsOrden = ["de_filo", "contundentes", "a_dos_manos", "armas_de_asta", "proyectiles"];
       const vistas = new Set();
       let html = `<option value="">— Ninguna / Sin elegir —</option>`;
 
       habsOrden.forEach(habId => {
         const gHab = obtenerGradosHabilidad(habId);
+        const gArroj = obtenerGradosHabilidad("arrojadizas");
         const armasGrupo = catalogoArmas.filter(a => {
           if (vistas.has(a.id)) return false;
           if (a.habilidades && a.habilidades[0] === habId) {
@@ -4498,16 +4522,37 @@ document.addEventListener('DOMContentLoaded', () => {
         });
         if (!armasGrupo.length) return;
 
-        html += `<optgroup label="${HAB_ARMAS_NOMBRES[habId] || habId} (Tus grados: ${gHab})">`;
+        const tieneArrojadizasEnGrupo = armasGrupo.some(a => (a.habilidades || []).includes("arrojadizas"));
+        const subHeaderArroj = tieneArrojadizasEnGrupo ? ` | Arrojadizas: ${gArroj} gr.` : "";
+        html += `<optgroup label="${HAB_ARMAS_NOMBRES[habId] || habId} (Tus grados: ${gHab}${subHeaderArroj})">`;
         armasGrupo.forEach(a => {
           const elegible = puedeElegirArmaInicial(a);
-          const habsConGrado = (a.habilidades || []).filter(h => obtenerGradosHabilidad(h) >= 1);
-          const mejorGrado = habsConGrado.length > 0 ? Math.max(...habsConGrado.map(h => obtenerGradosHabilidad(h))) : 0;
+          const habPrim = (a.habilidades && a.habilidades[0]) || habId;
+          const esArrojadiza = (a.habilidades || []).includes("arrojadizas");
+          const datosPrim = calcularBOHabilidadArma(habPrim);
+          const datosArroj = esArrojadiza ? calcularBOHabilidadArma("arrojadizas") : null;
+          const modGen = a.mod_bo_general || 0;
+          const boPrimEfectiva = datosPrim.totalBO + modGen;
+          const boArrojEfectiva = datosArroj ? (datosArroj.totalBO + modGen) : null;
+
           const habReqTxt = (a.habilidades || []).map(h => HAB_ARMAS_NOMBRES[h] || h).join(" o ");
           const selAttr = a.id === valorActual && elegible ? " selected" : "";
           const disAttr = elegible ? "" : " disabled";
+
+          let detalleGratis = "";
+          if (elegible) {
+            if (datosPrim.gTot >= 1 && datosArroj && datosArroj.gTot >= 1) {
+              detalleGratis = `✓ Gratis (${HAB_ARMAS_NOMBRES[habPrim]} ${datosPrim.gTot} gr.: ${fmtBO(boPrimEfectiva)} BO | Arrojadiza ${datosArroj.gTot} gr.: ${fmtBO(boArrojEfectiva)} BO)`;
+            } else if (datosPrim.gTot >= 1) {
+              const extraArroj = datosArroj ? ` | Arrojadiza 0 gr.: ${fmtBO(boArrojEfectiva)} BO` : "";
+              detalleGratis = `✓ Gratis por ${HAB_ARMAS_NOMBRES[habPrim]} (${datosPrim.gTot} gr.: ${fmtBO(boPrimEfectiva)} BO${extraArroj})`;
+            } else if (datosArroj && datosArroj.gTot >= 1) {
+              detalleGratis = `✓ Gratis por Arrojadizas (${datosArroj.gTot} gr., alc. ${a.alcance}: ${fmtBO(boArrojEfectiva)} BO | Cuerpo a cuerpo ${HAB_ARMAS_NOMBRES[habPrim]} 0 gr.: ${fmtBO(boPrimEfectiva)} BO)`;
+            }
+          }
+
           const labelOpt = elegible
-            ? `${a.nombre} (${a.peso} kg) — ✓ Gratis (${mejorGrado} gr.)`
+            ? `${a.nombre} (${a.peso} kg) — ${detalleGratis}`
             : `🔒 ${a.nombre} (${a.peso} kg) — Requiere ≥ 1 grado en ${habReqTxt}`;
           html += `<option value="${a.id}"${selAttr}${disAttr}>${labelOpt}</option>`;
         });
@@ -4527,6 +4572,108 @@ document.addEventListener('DOMContentLoaded', () => {
     const badgePesoArmas = document.getElementById("eq-armas-inicio-peso-badge");
     if (badgePesoArmas) {
       badgePesoArmas.textContent = `Peso armas iniciales: ${pesoArmasInicio} kg`;
+    }
+
+    // 2.b. Renderizar Resumen de Ataque (BO según uso y modificadores CST-1 contra armaduras)
+    const resumenArmasCont = document.getElementById("eq-armas-combate-resumen");
+    if (resumenArmasCont) {
+      const armasSeleccionadas = [];
+      if (arma1Obj) armasSeleccionadas.push({ origen: "Arma inicial #1 (Gratis)", arma: arma1Obj });
+      if (arma2Obj) armasSeleccionadas.push({ origen: "Arma inicial #2 (Gratis)", arma: arma2Obj });
+      (state.equipo_comprado || []).forEach(it => {
+        if (it.cat === "armas") {
+          const objCat = catalogoArmas.find(a => a.id === it.id);
+          if (objCat) {
+            armasSeleccionadas.push({ origen: `Comprada en ST-4 (x${it.cantidad || 1})`, arma: objCat });
+          }
+        }
+      });
+
+      if (armasSeleccionadas.length === 0) {
+        resumenArmasCont.innerHTML = `<div style="font-size: 12px; color: #785834; font-style: italic;">Selecciona tus armas iniciales arriba (o compra armas en la tienda ST-4) para ver sus Bonificaciones Ofensivas (BO) según modo de uso y sus modificadores contra cada tipo de armadura (Tabla CST-1, Pág. 168).</div>`;
+      } else {
+        const filasHtml = armasSeleccionadas.map(({ origen, arma }) => {
+          const habPrim = (arma.habilidades && arma.habilidades[0]) || "de_filo";
+          const esArrojadiza = (arma.habilidades || []).includes("arrojadizas");
+          const modGen = arma.mod_bo_general || 0;
+          const modMalla = arma.mod_bo_malla_coraza || 0;
+          const modOtras = arma.mod_bo_otras_armaduras || 0;
+
+          const renderModoUso = (habId, etiquetaModo) => {
+            const d = calcularBOHabilidadArma(habId);
+            const boBaseArma = d.totalBO + modGen;
+            const boVsOtras = boBaseArma + modOtras;
+            const boVsMalla = boBaseArma + modMalla;
+            const sinGradoWarn = d.gTot === 0 ? `<span style="color:#b91c1c; font-size:11px;">(0 gr. → penaliz. -25)</span>` : `<span style="color:#15803d; font-size:11px;">(${d.gTot} gr.)</span>`;
+
+            let desgloseArmadura = `<strong>${fmtBO(boBaseArma)} BO</strong>`;
+            if (modMalla !== 0 || modOtras !== 0) {
+              desgloseArmadura = `
+                <span>Base: <strong>${fmtBO(boBaseArma)} BO</strong></span>
+                <span style="margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-size: 11px;">
+                  vs Sin arm./Cuero: <strong>${fmtBO(boVsOtras)}</strong> (${fmtBO(modOtras)})
+                </span>
+                <span style="margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 11px;">
+                  vs Malla/Coraza: <strong>${fmtBO(boVsMalla)}</strong> (${fmtBO(modMalla)})
+                </span>
+              `;
+            }
+            return `
+              <div style="margin-bottom: 3px; line-height: 1.4;">
+                <span style="font-weight: 600; color: #4a3520;">• ${etiquetaModo} (${HAB_ARMAS_NOMBRES[habId] || habId}):</span>
+                ${sinGradoWarn} → ${desgloseArmadura}
+              </div>
+            `;
+          };
+
+          const etiquetaPrim = habId => habId === "proyectiles" ? `Disparo (${arma.alcance || '-'})` : "Cuerpo a cuerpo";
+          let modosHtml = renderModoUso(habPrim, etiquetaPrim(habPrim));
+          if (esArrojadiza) {
+            modosHtml += renderModoUso("arrojadizas", `Lanzada / Arrojadiza (alcance ${arma.alcance || '-'})`);
+          }
+
+          const critTxt = arma.critico_secundario && arma.critico_secundario !== "-"
+            ? `${arma.critico_principal} / 2º: ${arma.critico_secundario}`
+            : (arma.critico_principal || "-");
+
+          return `
+            <tr style="border-bottom: 1px dashed #dccbb5;">
+              <td style="padding: 6px;">
+                <strong>${arma.nombre}</strong> <small style="color:#6b5744;">(${arma.peso} kg)</small>
+                <div style="font-size: 11px; color: #785834;">${origen} • ${arma.tipo}</div>
+              </td>
+              <td style="padding: 6px;">${modosHtml}</td>
+              <td style="padding: 6px; text-align: center; white-space: nowrap;">
+                <div>Pifia: <strong>1-${arma.pifia || 1}</strong></div>
+                <div style="font-size: 11px; color: #5c4328;">Crít.: <strong>${critTxt}</strong></div>
+                <div style="font-size: 11px; color: #6b5744;">Alcance: <strong>${arma.alcance || "-"}</strong></div>
+              </td>
+              <td style="padding: 6px; font-size: 11.5px; color: #5c4328;">
+                ${arma.mod_especial_texto || "Sin modificadores especiales"}
+              </td>
+            </tr>
+          `;
+        }).join("");
+
+        resumenArmasCont.innerHTML = `
+          <div style="background: #fffdf9; border: 1px solid #d6c4ac; border-radius: 5px; overflow-x: auto;">
+            <div style="padding: 5px 8px; background: #f3eadc; border-bottom: 1px solid #d6c4ac; font-size: 12px; font-weight: 600; color: #4a3520;">
+              ⚔️ Tabla CST-1 (Pág. 168) — Bonificaciones Ofensivas (BO) por Modo de Uso y Modificadores contra Armaduras
+            </div>
+            <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
+              <thead>
+                <tr style="border-bottom: 1px solid #e2d5c3; text-align: left; color: #5c4328; background: #faf6f0;">
+                  <th style="padding: 5px 6px; width: 22%;">Arma</th>
+                  <th style="padding: 5px 6px; width: 44%;">Bonificación Ofensiva (BO) según uso y armadura rival</th>
+                  <th style="padding: 5px 6px; text-align: center; width: 12%;">Pifia / Crít.</th>
+                  <th style="padding: 5px 6px; width: 22%;">Modificaciones Especiales (CST-1)</th>
+                </tr>
+              </thead>
+              <tbody>${filasHtml}</tbody>
+            </table>
+          </div>
+        `;
+      }
     }
 
     // 3. Objetos especiales del Historial (CGT-2)

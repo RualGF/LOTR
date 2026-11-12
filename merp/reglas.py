@@ -1943,31 +1943,181 @@ TABLA_ST4 = {
         {"id": "coraza", "nombre": "Coraza", "armadura_nombre": "Coraza", "hab_id": "coraza", "precio": "50mp", "precio_me": 50000, "peso": 12.5, "puesto_sin_peso": True, "tipo_protector": "armadura", "nota": "Penalización base -60 MM"},
     ],
     "armas": [
-        {"id": "alabarda", "nombre": "Alabarda", "abrev": "ab", "precio": "14mp", "precio_me": 14000, "peso": 3.5, "tipo": "Arma de asta a 2 manos", "habilidades": ["armas_de_asta", "a_dos_manos"]},
-        {"id": "arco_compuesto", "nombre": "Arco compuesto", "abrev": "acp", "precio": "17mp", "precio_me": 17000, "peso": 1.5, "tipo": "Proyectiles", "habilidades": ["proyectiles"]},
-        {"id": "arco_corto", "nombre": "Arco corto", "abrev": "ac", "precio": "6mp", "precio_me": 6000, "peso": 1.0, "tipo": "Proyectiles", "habilidades": ["proyectiles"]},
-        {"id": "arco_largo", "nombre": "Arco largo", "abrev": "al", "precio": "10mp", "precio_me": 10000, "peso": 1.5, "tipo": "Proyectiles", "habilidades": ["proyectiles"]},
-        {"id": "ballesta", "nombre": "Ballesta", "abrev": "bs", "precio": "25mp", "precio_me": 25000, "peso": 4.0, "tipo": "Proyectiles", "habilidades": ["proyectiles"]},
-        {"id": "baston", "nombre": "Bastón", "abrev": "ba", "precio": "5mc", "precio_me": 50, "peso": 2.0, "tipo": "A 2 manos", "habilidades": ["a_dos_manos", "contundentes"]},
-        {"id": "boleadoras", "nombre": "Boleadoras", "abrev": "bo", "precio": "5mp", "precio_me": 5000, "peso": 1.5, "tipo": "Proyectiles / Arrojadizas", "habilidades": ["proyectiles", "arrojadizas"]},
-        {"id": "cimitarra", "nombre": "Cimitarra", "abrev": "ci", "precio": "10mp", "precio_me": 10000, "peso": 2.0, "tipo": "De filo", "habilidades": ["de_filo"]},
-        {"id": "daga", "nombre": "Daga", "abrev": "da", "precio": "3mp", "precio_me": 3000, "peso": 0.5, "tipo": "De filo / Arrojadiza", "habilidades": ["de_filo", "arrojadizas"]},
-        {"id": "espada_ancha", "nombre": "Espada ancha", "abrev": "ea", "precio": "10mp", "precio_me": 10000, "peso": 2.0, "tipo": "De filo", "habilidades": ["de_filo"]},
-        {"id": "espada_corta", "nombre": "Espada corta", "abrev": "ec", "precio": "7mp", "precio_me": 7000, "peso": 1.5, "tipo": "De filo / Arrojadiza", "habilidades": ["de_filo", "arrojadizas"]},
-        {"id": "espadon", "nombre": "Espadón (a 2 manos)", "abrev": "e2", "precio": "20mp", "precio_me": 20000, "peso": 4.0, "tipo": "A 2 manos", "habilidades": ["a_dos_manos"]},
-        {"id": "garrote", "nombre": "Garrote", "abrev": "ga", "precio": "1mc", "precio_me": 10, "peso": 2.5, "tipo": "Contundente / Arrojadiza", "habilidades": ["contundentes", "arrojadizas"]},
-        {"id": "hacha", "nombre": "Hacha", "abrev": "ha", "precio": "5mp", "precio_me": 5000, "peso": 2.5, "tipo": "De filo / Arrojadiza", "habilidades": ["de_filo", "arrojadizas"]},
-        {"id": "hacha_combate", "nombre": "Hacha de combate", "abrev": "hc", "precio": "13mp", "precio_me": 13000, "peso": 3.5, "tipo": "A 2 manos", "habilidades": ["a_dos_manos"]},
-        {"id": "honda", "nombre": "Honda", "abrev": "ho", "precio": "9mb", "precio_me": 900, "peso": 0.5, "tipo": "Proyectiles", "habilidades": ["proyectiles"]},
-        {"id": "jabalina", "nombre": "Jabalina", "abrev": "ja", "precio": "3mp", "precio_me": 3000, "peso": 2.0, "tipo": "Arma de asta / Arrojadiza", "habilidades": ["armas_de_asta", "arrojadizas"]},
-        {"id": "lanza", "nombre": "Lanza", "abrev": "la", "precio": "23mb", "precio_me": 2300, "peso": 2.5, "tipo": "Arma de asta / Arrojadiza", "habilidades": ["armas_de_asta", "arrojadizas"]},
-        {"id": "lanza_caballeria", "nombre": "Lanza de caballería", "abrev": "lc", "precio": "5mp", "precio_me": 5000, "peso": 5.0, "tipo": "Arma de asta a 2 manos", "habilidades": ["armas_de_asta", "a_dos_manos"]},
-        {"id": "latigo", "nombre": "Látigo", "abrev": "lt", "precio": "2mp", "precio_me": 2000, "peso": 1.5, "tipo": "De filo", "habilidades": ["de_filo"]},
-        {"id": "martillo_guerra", "nombre": "Martillo de guerra", "abrev": "mt", "precio": "15mp", "precio_me": 15000, "peso": 2.5, "tipo": "Contundente / Arrojadiza", "habilidades": ["contundentes", "arrojadizas"]},
-        {"id": "mayal", "nombre": "Mayal", "abrev": "my", "precio": "19mp", "precio_me": 19000, "peso": 3.0, "tipo": "A 2 manos", "habilidades": ["a_dos_manos"]},
-        {"id": "maza", "nombre": "Maza", "abrev": "ma", "precio": "6mp", "precio_me": 6000, "peso": 2.5, "tipo": "Contundente / Arrojadiza", "habilidades": ["contundentes", "arrojadizas"]},
-        {"id": "maza_guerra", "nombre": "Maza de guerra", "abrev": "mg", "precio": "16mp", "precio_me": 16000, "peso": 2.5, "tipo": "Contundente", "habilidades": ["contundentes"]},
-        {"id": "red", "nombre": "Red", "abrev": "re", "precio": "7mp", "precio_me": 7000, "peso": 1.5, "tipo": "Contundente / Arrojadiza", "habilidades": ["contundentes", "arrojadizas"]},
+        {
+            "id": "alabarda", "nombre": "Alabarda", "abrev": "ab", "precio": "14mp", "precio_me": 14000, "peso": 3.5,
+            "tipo": "Arma de asta a 2 manos", "habilidades": ["armas_de_asta"],
+            "pifia": 7, "critico_principal": "TA", "critico_secundario": "PE", "alcance": "-",
+            "mod_bo_general": -5, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "-5 BO (usa tabla a 2 manos); se puede usar a partir de 1,5 m de distancia"
+        },
+        {
+            "id": "arco_compuesto", "nombre": "Arco compuesto", "abrev": "acp", "precio": "17mp", "precio_me": 17000, "peso": 1.5,
+            "tipo": "Proyectiles", "habilidades": ["proyectiles"],
+            "pifia": 4, "critico_principal": "PE", "critico_secundario": "-", "alcance": "22,5 m*",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "Carga (1 asalto), o recarga (0 asaltos) con -25 a la BO"
+        },
+        {
+            "id": "arco_corto", "nombre": "Arco corto", "abrev": "ac", "precio": "6mp", "precio_me": 6000, "peso": 1.0,
+            "tipo": "Proyectiles", "habilidades": ["proyectiles"],
+            "pifia": 4, "critico_principal": "PE", "critico_secundario": "-", "alcance": "18 m*",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "Carga (1 asalto), o recarga (0 asaltos) con -10 a la BO"
+        },
+        {
+            "id": "arco_largo", "nombre": "Arco largo", "abrev": "al", "precio": "10mp", "precio_me": 10000, "peso": 1.5,
+            "tipo": "Proyectiles", "habilidades": ["proyectiles"],
+            "pifia": 5, "critico_principal": "PE", "critico_secundario": "-", "alcance": "30 m*",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "Carga (1 asalto), o recarga (0 asaltos) con -35 a la BO"
+        },
+        {
+            "id": "ballesta", "nombre": "Ballesta", "abrev": "bs", "precio": "25mp", "precio_me": 25000, "peso": 4.0,
+            "tipo": "Proyectiles", "habilidades": ["proyectiles"],
+            "pifia": 5, "critico_principal": "PE", "critico_secundario": "-", "alcance": "27 m",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "Carga (2 asaltos); +20 BO hasta a 15 m de distancia"
+        },
+        {
+            "id": "baston", "nombre": "Bastón", "abrev": "ba", "precio": "5mc", "precio_me": 50, "peso": 2.0,
+            "tipo": "A 2 manos", "habilidades": ["a_dos_manos"],
+            "pifia": 3, "critico_principal": "AP", "critico_secundario": "-", "alcance": "-",
+            "mod_bo_general": -10, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "-10 BO (no se puede usar con escudo)"
+        },
+        {
+            "id": "boleadoras", "nombre": "Boleadoras", "abrev": "bo", "precio": "5mp", "precio_me": 5000, "peso": 1.5,
+            "tipo": "Proyectiles", "habilidades": ["proyectiles"],
+            "pifia": 7, "critico_principal": "PR", "critico_secundario": "AP(A)", "alcance": "12 m",
+            "mod_bo_general": -5, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "-5 BO; se recibe un crítico 'B' si hay pifia"
+        },
+        {
+            "id": "cimitarra", "nombre": "Cimitarra", "abrev": "ci", "precio": "10mp", "precio_me": 10000, "peso": 2.0,
+            "tipo": "De filo", "habilidades": ["de_filo"],
+            "pifia": 4, "critico_principal": "TA", "critico_secundario": "-", "alcance": "-",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": -5, "mod_bo_otras_armaduras": 5,
+            "mod_especial_texto": "-5 BO contra cota de malla/coraza; +5 BO contra las demás"
+        },
+        {
+            "id": "daga", "nombre": "Daga", "abrev": "da", "precio": "3mp", "precio_me": 3000, "peso": 0.5,
+            "tipo": "De filo / Arrojadiza", "habilidades": ["de_filo", "arrojadizas"],
+            "pifia": 1, "critico_principal": "PE(C)", "critico_secundario": "-", "alcance": "5 m",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": -15, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "-15 BO contra cota de malla/coraza"
+        },
+        {
+            "id": "espada_ancha", "nombre": "Espada ancha", "abrev": "ea", "precio": "10mp", "precio_me": 10000, "peso": 2.0,
+            "tipo": "De filo", "habilidades": ["de_filo"],
+            "pifia": 3, "critico_principal": "TA", "critico_secundario": "-", "alcance": "-",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "Sin modificadores especiales por armadura"
+        },
+        {
+            "id": "espada_corta", "nombre": "Espada corta", "abrev": "ec", "precio": "7mp", "precio_me": 7000, "peso": 1.5,
+            "tipo": "De filo / Arrojadiza", "habilidades": ["de_filo", "arrojadizas"],
+            "pifia": 2, "critico_principal": "TA", "critico_secundario": "-", "alcance": "1 m",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": -10, "mod_bo_otras_armaduras": 10,
+            "mod_especial_texto": "-10 BO contra cota de malla/coraza; +10 BO contra las demás"
+        },
+        {
+            "id": "espadon", "nombre": "Espadón (a 2 manos)", "abrev": "e2", "precio": "20mp", "precio_me": 20000, "peso": 4.0,
+            "tipo": "A 2 manos", "habilidades": ["a_dos_manos"],
+            "pifia": 5, "critico_principal": "TA", "critico_secundario": "AP", "alcance": "-",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "Sin modificadores especiales por armadura (no usable con escudo)"
+        },
+        {
+            "id": "garrote", "nombre": "Garrote", "abrev": "ga", "precio": "1mc", "precio_me": 10, "peso": 2.5,
+            "tipo": "Contundente / Arrojadiza", "habilidades": ["contundentes", "arrojadizas"],
+            "pifia": 4, "critico_principal": "AP(D)", "critico_secundario": "-", "alcance": "0,6 m",
+            "mod_bo_general": -10, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "-10 BO"
+        },
+        {
+            "id": "hacha", "nombre": "Hacha", "abrev": "ha", "precio": "5mp", "precio_me": 5000, "peso": 2.5,
+            "tipo": "De filo / Arrojadiza", "habilidades": ["de_filo", "arrojadizas"],
+            "pifia": 4, "critico_principal": "TA", "critico_secundario": "-", "alcance": "5 m",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 5, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "+5 BO contra cota de malla y coraza"
+        },
+        {
+            "id": "hacha_combate", "nombre": "Hacha de combate", "abrev": "hc", "precio": "13mp", "precio_me": 13000, "peso": 3.5,
+            "tipo": "A 2 manos", "habilidades": ["a_dos_manos"],
+            "pifia": 5, "critico_principal": "TA", "critico_secundario": "AP", "alcance": "-",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 5, "mod_bo_otras_armaduras": -5,
+            "mod_especial_texto": "+5 BO contra cota de malla/coraza; -5 BO contra las demás"
+        },
+        {
+            "id": "honda", "nombre": "Honda", "abrev": "ho", "precio": "9mb", "precio_me": 900, "peso": 0.5,
+            "tipo": "Proyectiles", "habilidades": ["proyectiles"],
+            "pifia": 6, "critico_principal": "AP(D)", "critico_secundario": "-", "alcance": "15 m*",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "Carga (1 asalto); puede usarse con escudo"
+        },
+        {
+            "id": "jabalina", "nombre": "Jabalina", "abrev": "ja", "precio": "3mp", "precio_me": 3000, "peso": 2.0,
+            "tipo": "Arma de asta 1 mano / Arrojadiza", "habilidades": ["armas_de_asta", "arrojadizas"],
+            "pifia": 4, "critico_principal": "PE", "critico_secundario": "-", "alcance": "9 m",
+            "mod_bo_general": -10, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "-10 BO, usable desde 1,5 m (con escudo: 1 mano; a 2 manos: +10 BO)"
+        },
+        {
+            "id": "lanza", "nombre": "Lanza", "abrev": "la", "precio": "23mb", "precio_me": 2300, "peso": 2.5,
+            "tipo": "Arma de asta 1 mano / Arrojadiza", "habilidades": ["armas_de_asta", "arrojadizas"],
+            "pifia": 5, "critico_principal": "PE", "critico_secundario": "TA(A)", "alcance": "6 m",
+            "mod_bo_general": -5, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "-5 BO, usable desde 1,5 m (con escudo: 1 mano; a 2 manos: +10 BO)"
+        },
+        {
+            "id": "lanza_caballeria", "nombre": "Lanza de caballería", "abrev": "lc", "precio": "5mp", "precio_me": 5000, "peso": 5.0,
+            "tipo": "Arma de asta a 2 manos", "habilidades": ["armas_de_asta"],
+            "pifia": 7, "critico_principal": "PE", "critico_secundario": "DE", "alcance": "-",
+            "mod_bo_general": 15, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "+15 BO (usa tabla a 2 manos); se recibe un crítico 'B' si hay pifia"
+        },
+        {
+            "id": "latigo", "nombre": "Látigo", "abrev": "lt", "precio": "2mp", "precio_me": 2000, "peso": 1.5,
+            "tipo": "De filo", "habilidades": ["de_filo"],
+            "pifia": 6, "critico_principal": "PR(C)", "critico_secundario": "TA(A)", "alcance": "-",
+            "mod_bo_general": -10, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "-10 BO; se puede usar a partir de 3 m de distancia"
+        },
+        {
+            "id": "martillo_guerra", "nombre": "Martillo de guerra", "abrev": "mt", "precio": "15mp", "precio_me": 15000, "peso": 2.5,
+            "tipo": "Contundente / Arrojadiza", "habilidades": ["contundentes", "arrojadizas"],
+            "pifia": 4, "critico_principal": "AP", "critico_secundario": "-", "alcance": "3 m",
+            "mod_bo_general": 5, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "+5 BO"
+        },
+        {
+            "id": "mayal", "nombre": "Mayal", "abrev": "my", "precio": "19mp", "precio_me": 19000, "peso": 3.0,
+            "tipo": "A 2 manos", "habilidades": ["a_dos_manos"],
+            "pifia": 8, "critico_principal": "AP", "critico_secundario": "PE", "alcance": "-",
+            "mod_bo_general": 10, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "+10 BO; se recibe un crítico 'C' si hay pifia"
+        },
+        {
+            "id": "maza", "nombre": "Maza", "abrev": "ma", "precio": "6mp", "precio_me": 6000, "peso": 2.5,
+            "tipo": "Contundente / Arrojadiza", "habilidades": ["contundentes", "arrojadizas"],
+            "pifia": 2, "critico_principal": "AP", "critico_secundario": "-", "alcance": "1,5 m",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "Sin modificadores especiales por armadura"
+        },
+        {
+            "id": "maza_guerra", "nombre": "Maza de guerra", "abrev": "mg", "precio": "16mp", "precio_me": 16000, "peso": 2.5,
+            "tipo": "Contundente", "habilidades": ["contundentes"],
+            "pifia": 8, "critico_principal": "AP", "critico_secundario": "PE(A)", "alcance": "-",
+            "mod_bo_general": 10, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "+10 BO; se recibe un crítico 'B' si hay pifia"
+        },
+        {
+            "id": "red", "nombre": "Red", "abrev": "re", "precio": "7mp", "precio_me": 7000, "peso": 1.5,
+            "tipo": "Contundente / Arrojadiza", "habilidades": ["contundentes", "arrojadizas"],
+            "pifia": 6, "critico_principal": "PR", "critico_secundario": "-", "alcance": "3 m",
+            "mod_bo_general": 0, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
+            "mod_especial_texto": "Se usa la tabla AT-6 (ataques medios)"
+        },
     ],
     "accesorios": [
         {"id": "antorcha", "nombre": "Antorcha", "precio": "3me", "precio_me": 3, "peso": 0.5, "nota": "Ilumina un diámetro de 6 m."},

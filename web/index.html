@@ -588,15 +588,18 @@
           </div>
         </div>
         <div id="eq-armadura-no-gratis-banner" style="display: none; background: #fef9ec; border: 1px solid #d97706; border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 0.8rem;">
-          <span style="color: #92400e;">🛡️ <strong>Sin armadura gratuita desbloqueada:</strong> Ninguna armadura tiene bonificación de MM ≥ +10 (2 o más grados). Comienzas <em>Sin armadura</em> gratis (o puedes comprar una armadura con tus monedas en la tabla ST-4).</span>
+          <span style="color: #92400e;">🛡️ <strong>Sin armadura gratuita desbloqueada:</strong> Ninguna armadura alcanza una bonificación total de MM ≥ +10. Comienzas <em>Sin armadura</em> gratis (o puedes comprar una armadura con tus monedas en la tabla ST-4).</span>
         </div>
 
         <!-- 2 Armas normales gratuitas -->
         <div style="background: #faf6f0; border: 1px solid #dccbb5; border-radius: 6px; padding: 0.75rem 0.9rem; margin-bottom: 0.8rem;">
-          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.5rem;">
-            <strong style="color: #4a3520;">🗡️ Elección de 2 Armas Normales Gratuitas (Tabla ST-4, requiere grado ≥ 1 en su habilidad):</strong>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.35rem;">
+            <strong style="color: #4a3520;">🗡️ Elección de 2 Armas Normales Gratuitas (Tabla ST-4 y CST-1, Págs. 36 y 168):</strong>
             <span id="eq-armas-inicio-peso-badge" class="bold-tag" style="font-size: 12px;">Peso armas iniciales: 0 kg</span>
           </div>
+          <p class="small-text" style="margin: 0 0 0.55rem 0; color: #6b5744;">
+            Requiere grado ≥ 1 en la habilidad del arma. Las armas cuerpo a cuerpo con alcance básico en la Tabla CST-1 (<em>Daga, Hacha, Espada corta, Garrote, Maza, Martillo de guerra, Red, Jabalina y Lanza</em>) también pueden elegirse si tienes grado ≥ 1 en <strong>Arrojadizas</strong>, y tendrán distinta Bonificación Ofensiva (BO) según se usen cuerpo a cuerpo o lanzadas.
+          </p>
           <div id="eq-armas-inicio-container" class="form-grid-2" style="gap: 0.75rem;">
             <div class="form-row" style="margin-bottom: 0;">
               <label for="eq-arma1-select" style="font-size: 12px; font-weight: 600;">Arma inicial gratuita 1:</label>
@@ -611,6 +614,9 @@
               </select>
             </div>
           </div>
+
+          <!-- Resumen de BO por modo de uso y modificadores CST-1 de las armas elegidas -->
+          <div id="eq-armas-combate-resumen" style="margin-top: 0.65rem;"></div>
 
           <!-- Objetos especiales del historial (si existen) -->
           <div id="eq-historial-objetos-box" style="display: none; margin-top: 0.6rem; padding-top: 0.5rem; border-top: 1px dashed #cbb598; font-size: 12.5px; color: #065f46;">
