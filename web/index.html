@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/styles.css?v=20261113e">
+  <link rel="stylesheet" href="css/styles.css?v=20261113f">
 </head>
 <body>
 
@@ -108,8 +108,8 @@
               <input type="number" id="pj-nivel" min="1" max="20" value="1" class="num-box" style="width: 100%; text-align: left;">
             </div>
             <div class="form-row">
-              <label for="pj-exp">Puntos de Experiencia:</label>
-              <input type="number" id="pj-exp" min="0" step="500" value="0" class="num-box" style="width: 100%; text-align: left;">
+              <label for="pj-exp" title="Sección 2.62 y Tabla ET-5: Todo personaje de Nivel 1 comienza con 10.000 puntos de experiencia.">Puntos de Experiencia (Niv. 1 = 10.000, ET-5):</label>
+              <input type="number" id="pj-exp" min="0" step="500" value="10000" class="num-box" style="width: 100%; text-align: left;">
             </div>
           </div>
         </div>
@@ -386,7 +386,6 @@
             <h3 class="card-title" style="margin: 0;">Paso 9: Opciones de Historial (Tabla CGT-2, Pág. 34)</h3>
             <p class="small-text">Dispones de <strong id="historial-puntos-total-disp">3</strong> puntos de historial según tu raza.</p>
           </div>
-          <span class="badge-counter">Puntos restantes: <strong id="historial-puntos-restantes">0</strong></span>
         </div>
 
         <div id="historial-slots-container">
@@ -1209,7 +1208,6 @@
               <tbody>
                 <tr><td>&nbsp;</td></tr>
                 <tr><td>&nbsp;</td></tr>
-                <tr><td>&nbsp;</td></tr>
               </tbody>
             </table>
           </div>
@@ -1218,10 +1216,6 @@
             <div class="rs1-back-sec-title"><span>NOTAS DE AVENTURA, COMPAÑEROS Y REGISTRO DE XP</span></div>
             <table class="rs1-notes-table">
               <tbody>
-                <tr><td>&nbsp;</td></tr>
-                <tr><td>&nbsp;</td></tr>
-                <tr><td>&nbsp;</td></tr>
-                <tr><td>&nbsp;</td></tr>
                 <tr><td>&nbsp;</td></tr>
                 <tr><td>&nbsp;</td></tr>
                 <tr><td>&nbsp;</td></tr>
@@ -1250,8 +1244,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261113e"></script>
-  <script src="js/dados.js?v=20261113e"></script>
-  <script src="js/app.js?v=20261113e"></script>
+  <script src="js/reglas.js?v=20261113f"></script>
+  <script src="js/dados.js?v=20261113f"></script>
+  <script src="js/app.js?v=20261113f"></script>
 </body>
 </html>

@@ -37,7 +37,7 @@ document.addEventListener('DOMContentLoaded', () => {
       raza: "Campesinos",
       profesion: "Guerrero",
       nivel: 1,
-      puntos_experiencia: 0,
+      puntos_experiencia: 10000,
       estatura: "",
       peso: "75 kg",
       pelo: "",
@@ -131,6 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
     rs1_modo: "pdf",
     rs1_marcar_grados_papel: true,
     equipo_comprado: [],
+    carga_en_transporte: true,
     peso_manual_override: false,
     inventario_manual_override: false,
     monedas_manual_override: false,
@@ -400,7 +401,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const elExp = document.getElementById('pj-exp');
     if (elExp) {
       elExp.addEventListener('input', e => {
-        state.datos_generales.puntos_experiencia = parseInt(e.target.value, 10) || 0;
+        const val = parseInt(e.target.value, 10);
+        state.datos_generales.puntos_experiencia = Number.isNaN(val) ? 10000 : Math.max(0, val);
         recalcularTodo();
       });
     }
@@ -1452,10 +1454,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       card.innerHTML = `
         <div class="prof-header">
-          <div>
+          <div style="min-width: 0; flex: 1;">
             <h3 class="prof-title">${nombre}</h3>
-            <span class="badge-tag" style="margin-top: 4px; font-size: 11px;">CP: <strong>${cpAbr}</strong> (${regla.carac_principal_nombre || cpAbr})</span>
-            ${restrBadgeHtml}
+            <div class="prof-badges-wrap">
+              <span class="badge-tag" style="font-size: 11px;">CP: <strong>${cpAbr}</strong> (${regla.carac_principal_nombre || cpAbr})</span>
+              ${restrBadgeHtml}
+            </div>
           </div>
           ${isSelected ? '<span class="prof-selected-badge">✓ SELECCIONADA</span>' : (isBlocked ? '' : '<span class="badge-tag" style="opacity: 0.7; font-size: 11px;">Clic para elegir</span>')}
         </div>
@@ -1682,9 +1686,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
       tr.innerHTML = `
         <td>
-          <strong>${c.label}</strong>
-          ${esCP ? '<span class="badge-tag" style="font-size:10px; background:var(--c-gold); color:#111; margin-left:4px;">★ Principal</span>' : ''}
-          ${esModificado ? '<span class="badge-tag pos" style="font-size:10px; margin-left:4px; padding:1px 5px;" title="Modificado por Opciones de Historial (CGT-2)">⚡ +Historial</span>' : ''}
+          <div class="carac-name-cell">
+            <strong>${c.label}</strong>
+            ${esCP ? '<span class="badge-tag" style="font-size:10px; background:var(--c-gold); color:#111;">★ Principal</span>' : ''}
+            ${esModificado ? '<span class="badge-tag pos" style="font-size:10px; padding:1px 5px;" title="Modificado por Opciones de Historial (CGT-2)">⚡ +Historial</span>' : ''}
+          </div>
         </td>
         <td><strong>${c.abr}</strong></td>
         <td>
@@ -1692,7 +1698,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <input type="number" min="1" max="100" class="num-box input-carac-val" data-carac="${c.key}" value="${tiradaBase}" style="width: 72px;" title="Tirada base de dados (1-100)">
             ${esModificado ? `<span id="disp-arrow-${c.key}" style="font-size: 13px; font-weight: 800; color: #15803d; white-space: nowrap;" title="Tirada ${tiradaBase} + ${incHist} de Historial = Valor ${valorFinal}">➔ <strong>${valorFinal}</strong></span>` : ''}
           </div>
-          ${stat.cp_sustituido_90 ? '<span class="badge-tag" style="font-size: 9px; display: block; margin-top: 3px; background: #e0f2fe; color: #0369a1;">Sustituido por 90</span>' : ''}
+          ${stat.cp_sustituido_90 ? '<span class="badge-tag" style="font-size: 9px; margin-top: 3px; background: #e0f2fe; color: #0369a1;">Sustituido por 90</span>' : ''}
           ${esModificado ? `
             <div id="disp-pill-${c.key}" class="stat-hist-pill" style="margin-top: 4px; padding: 2px 6px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 4px; font-size: 10px; color: #065f46; font-weight: 600; line-height: 1.3;" title="Aumento directo al valor por opción de historial CGT-2">
               ✨ +${incHist} Historial (Valor: <strong>${valorFinal}</strong>)
@@ -1885,7 +1891,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     const elRest = document.getElementById('historial-puntos-restantes');
-    if (elRest) elRest.textContent = "0 (Todas asignadas)";
+    if (elRest) elRest.textContent = "0";
   }
 
   function sugerirNombreObjetoPorRango(rango) {
@@ -4830,6 +4836,47 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
+  function construirNotaArmaST4(arma) {
+    if (!arma) return "";
+    const critTxt = arma.critico_secundario && arma.critico_secundario !== "-"
+      ? `${arma.critico_principal} / 2º: ${arma.critico_secundario}`
+      : (arma.critico_principal || "-");
+    const partes = [
+      arma.tipo || "Arma",
+      `Pifia: 1-${arma.pifia || 1}`,
+      `Crít.: ${critTxt}`
+    ];
+    if (arma.alcance && arma.alcance !== "-") partes.push(`Alc.: ${arma.alcance}`);
+    if (arma.mod_especial_texto) partes.push(arma.mod_especial_texto);
+    return partes.join(" · ");
+  }
+
+  function describirBOArmaEnSelector(arma) {
+    if (!arma) return "";
+    const fmtBO = val => `${val >= 0 ? "+" : ""}${val}`;
+    const habPrim = (arma.habilidades && arma.habilidades[0]) || "de_filo";
+    const esArrojadiza = (arma.habilidades || []).includes("arrojadizas");
+    const datosPrim = calcularBOHabilidadArma(habPrim);
+    const datosArroj = esArrojadiza ? calcularBOHabilidadArma("arrojadizas") : null;
+    const modGen = arma.mod_bo_general || 0;
+    const boPrimEfectiva = datosPrim.totalBO + modGen;
+    const boArrojEfectiva = datosArroj ? (datosArroj.totalBO + modGen) : null;
+    const nomPrim = HAB_ARMAS_NOMBRES[habPrim] || habPrim;
+    const extraArroj = datosArroj ? ` | Arrojadiza ${datosArroj.gTot} gr.: ${fmtBO(boArrojEfectiva)} BO` : "";
+    return `${nomPrim} ${datosPrim.gTot} gr.: ${fmtBO(boPrimEfectiva)} BO${extraArroj}`;
+  }
+
+  function obtenerCapacidadTransporteKg(item) {
+    if (!item) return 0;
+    if (typeof item.capacidad_kg === "number" && item.capacidad_kg > 0) return item.capacidad_kg;
+    const lista = (REGLAS_MERP.tablaST4 && REGLAS_MERP.tablaST4.transporte) || [];
+    const def = lista.find(t => t.id === item.id);
+    const texto = (def && def.nota) || item.nota || "";
+    const m = texto.match(/Cap\.\s*(\d+(?:[.,]\d+)?)\s*kg/i);
+    if (m) return parseFloat(m[1].replace(",", ".")) || 0;
+    return item.cat === "transporte" ? 100 : 0;
+  }
+
   function poblarSelectorTienda() {
     const selCat = document.getElementById("eq-shop-cat-select");
     const selItem = document.getElementById("eq-shop-item-select");
@@ -4842,12 +4889,15 @@ document.addEventListener('DOMContentLoaded', () => {
     selItem.innerHTML = grupos.map(g => `
       <optgroup label="${g.label}">
         ${g.items.map(it => {
-      const pesoTxt = it.puesto_sin_peso ? `${it.peso} kg (0 kg puesto)` : `${it.peso} kg`;
+      const pesoTxt = it.cat === "transporte"
+        ? `Cap. ${obtenerCapacidadTransporteKg(it)} kg`
+        : (it.puesto_sin_peso ? `${it.peso} kg (0 kg puesto)` : `${it.peso} kg`);
+      const extraArma = it.cat === "armas" ? ` — ${describirBOArmaEnSelector(it)}` : "";
       const asequible = (it.precio_me || 0) <= restanteMe;
       const disAttr = asequible ? "" : " disabled";
       const lockPrefix = asequible ? "" : "🔒 ";
       const lockSuffix = asequible ? "" : " — Sin saldo suficiente";
-      return `<option value="${it.cat}::${it.id}"${disAttr}>${lockPrefix}${it.nombre} — ${it.precio} (${pesoTxt})${lockSuffix}</option>`;
+      return `<option value="${it.cat}::${it.id}"${disAttr}>${lockPrefix}${it.nombre} — ${it.precio} (${pesoTxt})${extraArma}${lockSuffix}</option>`;
     }).join("")}
       </optgroup>
     `).join("");
@@ -5089,11 +5139,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (arma1Obj) armasSeleccionadas.push({ origen: "Arma inicial #1 (Gratis)", arma: arma1Obj });
       if (arma2Obj) armasSeleccionadas.push({ origen: "Arma inicial #2 (Gratis)", arma: arma2Obj });
       (state.equipo_comprado || []).forEach(it => {
-        if (it.cat === "armas") {
-          const objCat = catalogoArmas.find(a => a.id === it.id);
-          if (objCat) {
-            armasSeleccionadas.push({ origen: `Comprada en ST-4 (x${it.cantidad || 1})`, arma: objCat });
-          }
+        const objCat = catalogoArmas.find(a => a.id === it.id);
+        if (objCat && (it.cat === "armas" || !it.cat)) {
+          armasSeleccionadas.push({ origen: `Comprada en ST-4 (x${it.cantidad || 1})`, arma: objCat });
         }
       });
 
@@ -5117,12 +5165,14 @@ document.addEventListener('DOMContentLoaded', () => {
             let desgloseArmadura = `<strong>${fmtBO(boBaseArma)} BO</strong>`;
             if (modMalla !== 0 || modOtras !== 0) {
               desgloseArmadura = `
-                <span>Base: <strong>${fmtBO(boBaseArma)} BO</strong></span>
-                <span style="margin-left: 6px; padding: 1px 5px; border-radius: 4px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1e40af; font-size: 11px;">
-                  vs Sin arm./Cuero: <strong>${fmtBO(boVsOtras)}</strong> (${fmtBO(modOtras)})
-                </span>
-                <span style="margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: #fef2f2; border: 1px solid #fecaca; color: #991b1b; font-size: 11px;">
-                  vs Malla/Coraza: <strong>${fmtBO(boVsMalla)}</strong> (${fmtBO(modMalla)})
+                <span class="weapon-bo-pills">
+                  <span>Base: <strong>${fmtBO(boBaseArma)} BO</strong></span>
+                  <span class="weapon-armor-pill weapon-armor-pill-light">
+                    vs Sin arm./Cuero: <strong>${fmtBO(boVsOtras)}</strong> (${fmtBO(modOtras)})
+                  </span>
+                  <span class="weapon-armor-pill weapon-armor-pill-heavy">
+                    vs Malla/Coraza: <strong>${fmtBO(boVsMalla)}</strong> (${fmtBO(modMalla)})
+                  </span>
                 </span>
               `;
             }
@@ -5166,7 +5216,7 @@ document.addEventListener('DOMContentLoaded', () => {
         resumenArmasCont.innerHTML = `
           <div style="background: #fffdf9; border: 1px solid #d6c4ac; border-radius: 5px; overflow-x: auto;">
             <div style="padding: 5px 8px; background: #f3eadc; border-bottom: 1px solid #d6c4ac; font-size: 12px; font-weight: 600; color: #4a3520;">
-              ⚔️ Tabla CST-1 (Pág. 168) — Bonificaciones Ofensivas (BO) por Modo de Uso y Modificadores contra Armaduras
+              ⚔️ Tabla CST-1 (Pág. 168) — Bonificaciones Ofensivas (BO) y Modificadores de Tus Armas (Iniciales y Compradas)
             </div>
             <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
               <thead>
@@ -5267,8 +5317,20 @@ document.addEventListener('DOMContentLoaded', () => {
         tbodyEl.innerHTML = state.equipo_comprado.map((it, idx) => {
           const cant = Math.max(1, parseInt(it.cantidad, 10) || 1);
           const costeTotTxt = formatearMonedasME((it.precio_me || 0) * cant);
+          const esTransporte = it.cat === "transporte";
           const pesoTot = Math.round(((parseFloat(it.peso) || 0) * cant) * 100) / 100;
-          const pesoMostrado = it.puesto ? `<span style="color:#15803d;" title="Puesto o en montura: 0 kg para carga">0 kg <small>(puesto)</small></span>` : `<strong>${pesoTot} kg</strong>`;
+          const capTot = esTransporte ? Math.round(obtenerCapacidadTransporteKg(it) * cant * 100) / 100 : 0;
+          const pesoMostrado = esTransporte
+            ? `<span style="color:#15803d;" title="Montura/transporte capaz de cargar equipo">Cap. ${capTot} kg</span>`
+            : (it.puesto ? `<span style="color:#15803d;" title="Puesto o en montura: 0 kg para carga">0 kg <small>(puesto)</small></span>` : `<strong>${pesoTot} kg</strong>`);
+          const armaRef = it.cat === "armas" ? catalogoArmas.find(a => a.id === it.id) : null;
+          const notaMostrada = it.nota || (armaRef ? construirNotaArmaST4(armaRef) : "");
+          const celdaCargaHtml = esTransporte
+            ? `<span style="color:#15803d; font-size:11.5px; font-weight:600;" title="Lleva la carga del personaje">🐎 Montura/Transp.</span>`
+            : `<label style="font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
+                  <input type="checkbox" class="chk-eq-carga" data-idx="${idx}" ${!it.puesto ? "checked" : ""}>
+                  <span>${!it.puesto ? "En carga" : "Puesto"}</span>
+                </label>`;
           const puedeSumar = (it.precio_me || 0) <= restanteMe;
           const plusDisabledAttr = puedeSumar ? "" : ` disabled title="Sin saldo suficiente"`;
           const plusStyleExtra = puedeSumar ? "" : " opacity: 0.45; cursor: not-allowed;";
@@ -5276,7 +5338,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <tr style="border-bottom: 1px dashed #e5d5c0;">
               <td style="padding: 5px 6px;">
                 <strong>${it.nombre}</strong>
-                ${it.nota ? `<div style="font-size: 11px; color: #785834;">${it.nota}</div>` : ""}
+                ${notaMostrada ? `<div style="font-size: 11px; color: #785834;">${notaMostrada}</div>` : ""}
               </td>
               <td style="padding: 5px 6px; text-align: center;">
                 <div style="display: inline-flex; align-items: center; gap: 4px;">
@@ -5288,10 +5350,7 @@ document.addEventListener('DOMContentLoaded', () => {
               <td style="padding: 5px 6px; text-align: right;">${costeTotTxt}</td>
               <td style="padding: 5px 6px; text-align: right;">${pesoMostrado}</td>
               <td style="padding: 5px 6px; text-align: center;">
-                <label style="font-size: 11.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 4px;">
-                  <input type="checkbox" class="chk-eq-carga" data-idx="${idx}" ${!it.puesto ? "checked" : ""}>
-                  <span>${!it.puesto ? "En carga" : "Puesto"}</span>
-                </label>
+                ${celdaCargaHtml}
               </td>
               <td style="padding: 5px 6px; text-align: center;">
                 <button type="button" class="btn-eq-del" data-idx="${idx}" title="Eliminar" style="background: none; border: none; color: #b91c1c; font-weight: bold; cursor: pointer; font-size: 14px;">✕</button>
@@ -5366,14 +5425,47 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
-    // 6. Calcular Peso Cargado Automático y Sincronizar Inventario
+    // 6. Calcular Peso Cargado Automático (con descarga en Montura/Transporte si existe) y Sincronizar Inventario
     const escudoCompradoEnLista = (state.equipo_comprado || []).some(it => it.id === "escudo" && !it.puesto);
     const pesoEscudoCheckbox = (state.equipo_protector && state.equipo_protector.escudo && !escudoCompradoEnLista) ? 7.5 : 0;
-    const pesoTotalCalculado = Math.round((pesoArmasInicio + pesoEscudoCheckbox + pesoCompradoTransportado) * 100) / 100;
+    const pesoEquipoBruto = Math.round((pesoArmasInicio + pesoEscudoCheckbox + pesoCompradoTransportado) * 100) / 100;
+
+    const transportesComprados = (state.equipo_comprado || []).filter(it => it.cat === "transporte" && (it.cantidad || 1) > 0);
+    const capacidadTotalTransporte = transportesComprados.reduce((acc, it) => {
+      const cant = Math.max(1, parseInt(it.cantidad, 10) || 1);
+      return acc + obtenerCapacidadTransporteKg(it) * cant;
+    }, 0);
+    const usarTransporteParaCarga = transportesComprados.length > 0 && state.carga_en_transporte !== false;
+    const pesoEnTransporte = usarTransporteParaCarga ? Math.min(pesoEquipoBruto, capacidadTotalTransporte) : 0;
+    const pesoTotalCalculado = Math.max(0, Math.round((pesoEquipoBruto - pesoEnTransporte) * 100) / 100);
 
     const elDesglosePeso = document.getElementById("eq-peso-desglose-texto");
     if (elDesglosePeso) {
-      elDesglosePeso.innerHTML = `Desglose automático (Pág. 36): Armas iniciales <strong>${pesoArmasInicio} kg</strong> + Escudo <strong>${escudoCompradoEnLista ? "incl." : `${pesoEscudoCheckbox} kg`}</strong> + Suministros transportados <strong>${Math.round(pesoCompradoTransportado * 100) / 100} kg</strong> = <strong>${pesoTotalCalculado} kg</strong> <em>(Armadura y ropa puesta = 0 kg)</em>.`;
+      const baseDesglose = `Desglose automático (Pág. 36): Armas iniciales <strong>${pesoArmasInicio} kg</strong> + Escudo <strong>${escudoCompradoEnLista ? "incl." : `${pesoEscudoCheckbox} kg`}</strong> + Suministros transportados <strong>${Math.round(pesoCompradoTransportado * 100) / 100} kg</strong> = <strong>${pesoEquipoBruto} kg</strong> <em>(Armadura y ropa puesta = 0 kg)</em>.`;
+      if (transportesComprados.length > 0) {
+        const nombresTransp = transportesComprados.map(t => `${t.nombre}${(t.cantidad || 1) > 1 ? ` x${t.cantidad}` : ""}`).join(", ");
+        const resumenTransp = usarTransporteParaCarga
+          ? `Carga en montura/transporte (${nombresTransp}, cap. ${capacidadTotalTransporte} kg): <strong>−${Math.round(pesoEnTransporte * 100) / 100} kg</strong> → Peso sobre el personaje: <strong>${pesoTotalCalculado} kg</strong>.`
+          : `Transporte disponible (${nombresTransp}, cap. ${capacidadTotalTransporte} kg) sin cargar equipo encima → Peso sobre el personaje: <strong>${pesoTotalCalculado} kg</strong>.`;
+        elDesglosePeso.innerHTML = `${baseDesglose}
+          <div style="margin-top: 5px; padding: 5px 8px; background: #ecfdf5; border: 1px solid #86efac; border-radius: 4px; color: #065f46;">
+            <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600;">
+              <input type="checkbox" id="chk-eq-carga-en-transporte" ${usarTransporteParaCarga ? "checked" : ""}>
+              <span>🐎 Llevar la carga en montura/transporte (no cuenta para penalización por carga)</span>
+            </label>
+            <div style="margin-top: 2px; font-weight: 400;">${resumenTransp}</div>
+          </div>`;
+        const chkTransp = document.getElementById("chk-eq-carga-en-transporte");
+        if (chkTransp) {
+          chkTransp.addEventListener("change", e => {
+            state.carga_en_transporte = Boolean(e.target.checked);
+            state.peso_manual_override = false;
+            recalcularTodo();
+          });
+        }
+      } else {
+        elDesglosePeso.innerHTML = baseDesglose;
+      }
     }
 
     const haySeleccionEquipo = Boolean(arma1Obj || arma2Obj || (state.equipo_comprado && state.equipo_comprado.length > 0) || (state.equipo_protector && state.equipo_protector.escudo));
@@ -5397,8 +5489,14 @@ document.addEventListener('DOMContentLoaded', () => {
       (state.equipo_comprado || []).forEach(it => {
         const cant = Math.max(1, parseInt(it.cantidad, 10) || 1);
         const cantTxt = cant > 1 ? ` x${cant}` : "";
-        const pesoIt = it.puesto ? "puesto, 0 kg" : `${Math.round((parseFloat(it.peso) || 0) * cant * 100) / 100} kg`;
-        lineasInv.push(`${it.nombre}${cantTxt} (${pesoIt})`);
+        if (it.cat === "transporte") {
+          const capTotIt = Math.round(obtenerCapacidadTransporteKg(it) * cant * 100) / 100;
+          lineasInv.push(`${it.nombre}${cantTxt} (montura/transporte, cap. ${capTotIt} kg)`);
+        } else {
+          const sufArma = it.cat === "armas" ? ", arma ST-4" : "";
+          const pesoIt = it.puesto ? "puesto, 0 kg" : `${Math.round((parseFloat(it.peso) || 0) * cant * 100) / 100} kg`;
+          lineasInv.push(`${it.nombre}${cantTxt} (${pesoIt}${sufArma})`);
+        }
       });
       lineasInv.push(`Ropas, botas, capa, cinto y vainas (puestos, 0 kg)`);
       state.equipo_texto = lineasInv.join("\n");
@@ -5502,6 +5600,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (existente) {
           existente.cantidad = (existente.cantidad || 1) + cant;
         } else {
+          const notaAuto = found.nota || (found.cat === "armas" ? construirNotaArmaST4(found) : "");
           state.equipo_comprado.push({
             id: found.id,
             cat: found.cat,
@@ -5513,8 +5612,12 @@ document.addEventListener('DOMContentLoaded', () => {
             puesto: Boolean(found.puesto_sin_peso),
             tipo_protector: found.tipo_protector || null,
             armadura_nombre: found.armadura_nombre || null,
-            nota: found.nota || ""
+            capacidad_kg: found.cat === "transporte" ? obtenerCapacidadTransporteKg(found) : null,
+            nota: notaAuto
           });
+          if (found.cat === "transporte") {
+            state.carga_en_transporte = true;
+          }
         }
 
         // Si compra una pieza de equipo protector, equiparla automáticamente
@@ -6117,9 +6220,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (a1) lista.push({ origen: "Inicial #1", arma: a1 });
     if (a2) lista.push({ origen: "Inicial #2", arma: a2 });
     (state.equipo_comprado || []).forEach(it => {
-      if (it.cat === "armas") {
-        const obj = encontrar(it.id);
-        if (obj) lista.push({ origen: `ST-4 (x${it.cantidad || 1})`, arma: obj });
+      const obj = encontrar(it.id);
+      if (obj && (it.cat === "armas" || !it.cat)) {
+        lista.push({ origen: `ST-4 (x${it.cantidad || 1})`, arma: obj });
       }
     });
     return lista;
@@ -6886,10 +6989,16 @@ document.addEventListener('DOMContentLoaded', () => {
       const racialHtml = notasRacialesRs1.length > 0
         ? `<hr style="border:none;border-top:1px dashed #999;margin:4px 0;"><div style="font-size: 9.5px;"><strong>Apéndice 1 (${state.raza}):</strong> ${escapeHtmlSimple(notasRacialesRs1.join(' · '))}</div>`
         : '';
-      const extractoHist = state.historia_incluir_rs1 ? generarExtractoHistoriaRS1() : '';
-      const historiaRs1Html = (extractoHist && (esPapel || !(state.historia_personaje || '').trim()))
-        ? `<div class="rs1-historia-extracto"><strong>Trasfondo:</strong> ${escapeHtmlSimple(extractoHist)}</div>`
-        : '';
+      const histTxt = (state.historia_personaje || '').trim();
+      let historiaRs1Html = '';
+      if (state.historia_incluir_rs1 && histTxt && esPapel) {
+        const parrafosPapel = histTxt
+          .split(/\n+/)
+          .filter(Boolean)
+          .map(p => `<p>${escapeHtmlSimple(p)}</p>`)
+          .join('');
+        historiaRs1Html = `<div class="rs1-historia-extracto"><strong>Trasfondo:</strong> ${parrafosPapel}</div>`;
+      }
       histCont.innerHTML = histBaseHtml + racialHtml + secExtraHtml + historiaRs1Html;
     }
 
@@ -7825,7 +7934,7 @@ document.addEventListener('DOMContentLoaded', () => {
       raza: "Campesinos",
       profesion: "Guerrero",
       nivel: 1,
-      puntos_experiencia: 0,
+      puntos_experiencia: 10000,
       estatura: "",
       peso: "75 kg",
       pelo: "",
@@ -7874,6 +7983,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.equipo_texto = "";
     state.armas_inicio = { arma1: "", arma2: "" };
     state.equipo_comprado = [];
+    state.carga_en_transporte = true;
     state.peso_manual_override = false;
     state.inventario_manual_override = false;
     state.monedas_manual_override = false;
@@ -7902,7 +8012,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const inpNivel = document.getElementById('pj-nivel');
     if (inpNivel) inpNivel.value = "1";
     const inpExp = document.getElementById('pj-exp');
-    if (inpExp) inpExp.value = "0";
+    if (inpExp) inpExp.value = "10000";
     document.getElementById('select-raza').value = "Campesinos";
 
     // Reiniciar Apariencia (APA) en DOM
@@ -8250,7 +8360,11 @@ ${nomVar} = {
         const inpNivel = document.getElementById('pj-nivel');
         if (inpNivel) inpNivel.value = state.datos_generales.nivel || 1;
         const inpExp = document.getElementById('pj-exp');
-        if (inpExp) inpExp.value = state.datos_generales.puntos_experiencia || 0;
+        const xpVal = (state.datos_generales.puntos_experiencia !== undefined && state.datos_generales.puntos_experiencia !== null)
+          ? state.datos_generales.puntos_experiencia
+          : 10000;
+        state.datos_generales.puntos_experiencia = xpVal;
+        if (inpExp) inpExp.value = xpVal;
         document.getElementById('select-raza').value = state.raza || "Campesinos";
 
         // Apariencia (APA) en DOM
