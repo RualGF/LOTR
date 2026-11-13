@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/styles.css?v=20261113c">
+  <link rel="stylesheet" href="css/styles.css?v=20261113d">
 </head>
 <body>
 
@@ -876,8 +876,8 @@
     <!-- ================= PASO 9 (ASISTENTE): HOJA OFICIAL RS-1 (PÁG. 196) ================= -->
     <section id="step-9" class="wizard-panel">
       <div class="panel-header">
-        <h2>Hoja Oficial de Personaje RS-1 (Página 196 del Libro de Reglas)</h2>
-        <p>Réplica fiel a la ficha oficial de Joc Internacional en 2 páginas A4 máx. (Anverso RS-1 + Reverso de Equipo, Armas y Notas). Elige entre <strong>Modo Completa (PDF)</strong> o <strong>Modo Editable en Papel</strong> para actualizar niveles, PV, PP, equipo y armas a lápiz.</p>
+        <h2>Hoja de Personaje RS-1 (PDF Digital / Versión Editable en Papel)</h2>
+        <p>Elige entre <strong>Modo Completa (PDF / Móvil)</strong> con el diseño visual del generador adaptado a pantalla y PDF en 2 páginas, o <strong>Modo Editable en Papel</strong> optimizado para imprimir en 2 páginas A4 y actualizar a lápiz en mesa.</p>
       </div>
 
       <!-- Barra de herramientas de la ficha -->
@@ -890,7 +890,7 @@
 
         <div class="rs1-mode-controls">
           <div class="rs1-mode-switch" role="group" aria-label="Modo de visualización e impresión de la Hoja RS-1">
-            <button type="button" id="btn-rs1-mode-pdf" class="rs1-mode-btn active" data-mode="pdf">📄 Completa (PDF)</button>
+            <button type="button" id="btn-rs1-mode-pdf" class="rs1-mode-btn active" data-mode="pdf">📄 Completa (PDF / Móvil)</button>
             <button type="button" id="btn-rs1-mode-papel" class="rs1-mode-btn" data-mode="papel">✏️ Editable en Papel</button>
           </div>
           <label id="rs1-papel-opts" class="rs1-papel-opts" style="display: none;">
@@ -1024,25 +1024,8 @@
             </table>
           </div>
 
-          <!-- Bloque Derecho Medio: Ornamento + Dominio / PP / PV / Experiencia / Penalización Carga -->
+          <!-- Bloque Derecho Medio: Dominio / PP / PV / XP / Carga + Equipo Protector -->
           <div class="rs1-vitals-col">
-            <div class="rs1-ornament-bar" aria-hidden="true">
-              <svg viewBox="0 0 420 26" preserveAspectRatio="none">
-                <rect x="2" y="2" width="416" height="22" fill="none" stroke="#000" stroke-width="1.5"/>
-                <rect x="5" y="5" width="410" height="16" fill="none" stroke="#000" stroke-width="0.9"/>
-                <polygon points="10,13 26,6 26,20" fill="none" stroke="#000" stroke-width="1.1"/>
-                <polygon points="410,13 394,6 394,20" fill="none" stroke="#000" stroke-width="1.1"/>
-                <line x1="30" y1="9" x2="180" y2="9" stroke="#000" stroke-width="0.9"/>
-                <line x1="30" y1="13" x2="175" y2="13" stroke="#000" stroke-width="1.2"/>
-                <line x1="30" y1="17" x2="180" y2="17" stroke="#000" stroke-width="0.9"/>
-                <polygon points="210,5 224,13 210,21 196,13" fill="none" stroke="#000" stroke-width="1.2"/>
-                <circle cx="210" cy="13" r="2.2" fill="#000"/>
-                <line x1="240" y1="9" x2="390" y2="9" stroke="#000" stroke-width="0.9"/>
-                <line x1="245" y1="13" x2="390" y2="13" stroke="#000" stroke-width="1.2"/>
-                <line x1="240" y1="17" x2="390" y2="17" stroke="#000" stroke-width="0.9"/>
-              </svg>
-            </div>
-
             <div class="rs1-vitals-fields">
               <div class="rs1-vital-line">
                 <span class="rs1-vital-lbl">DOMINIO:</span>
@@ -1064,6 +1047,9 @@
                 <span class="rs1-vital-lbl">PENALIZACION POR CARGA:</span>
                 <span class="rs1-carga-eq">FUE <span id="rs1-val-carga-fue" class="rs1-carga-slot">0</span> + <span id="rs1-val-carga-pen" class="rs1-carga-slot">0</span> = <span id="rs1-val-carga" class="rs1-carga-slot">0</span><span id="rs1-val-carga-edit"></span></span>
               </div>
+            </div>
+            <div id="rs1-mid-protection" class="rs1-mid-protection">
+              <!-- Protección (Armadura / Escudo / Yelmo / Brazales / Grebas) renderizada dinámicamente -->
             </div>
           </div>
 
@@ -1162,16 +1148,16 @@
         <!-- 2. Fila media del reverso: Control de Partida (PV / PP / Protección) + Dinero -->
         <div class="rs1-back-two-cols">
           <div class="rs1-back-section">
-            <div class="rs1-back-sec-title"><span>CONTROL EN PARTIDA (PV, PP, PROTECCIÓN Y CARGA)</span></div>
+            <div class="rs1-back-sec-title"><span>RESUMEN DE COMBATE (PV, PP, BD Y CARGA)</span></div>
             <div class="rs1-combat-track-grid">
               <div class="rs1-track-box"><span>PV Máx:</span> <strong id="rs1-back-pv-max">—</strong></div>
-              <div class="rs1-track-box"><span>PV Actual:</span> <span class="rs1-pencil-space" id="rs1-back-pv-cur"></span></div>
+              <div class="rs1-track-box rs1-papel-only"><span>PV Actual:</span> <span class="rs1-pencil-space" id="rs1-back-pv-cur"></span></div>
               <div class="rs1-track-box"><span>PP Máx:</span> <strong id="rs1-back-pp-max">—</strong></div>
-              <div class="rs1-track-box"><span>PP Actual:</span> <span class="rs1-pencil-space" id="rs1-back-pp-cur"></span></div>
+              <div class="rs1-track-box rs1-papel-only"><span>PP Actual:</span> <span class="rs1-pencil-space" id="rs1-back-pp-cur"></span></div>
               <div class="rs1-track-box"><span>BD Total:</span> <strong id="rs1-back-bd">—</strong></div>
               <div class="rs1-track-box"><span>Peso / Carga:</span> <strong id="rs1-back-peso-carga">—</strong></div>
             </div>
-            <table class="rs1-heridas-table">
+            <table class="rs1-heridas-table rs1-papel-only">
               <tbody>
                 <tr>
                   <td class="her-lbl">Estados / Heridas / Asaltos (Aturdido, -PV/asalto):</td>
@@ -1209,14 +1195,14 @@
           </div>
         </div>
 
-        <!-- 4. Historial, Capacidades Raciales, Objetos Mágicos y Notas de Aventura -->
+        <!-- 4. Historial, Capacidades Raciales, Historia y Notas de Aventura -->
         <div class="rs1-back-two-cols rs1-back-bottom-cols">
-          <div class="rs1-back-section">
-            <div class="rs1-back-sec-title"><span>HISTORIAL (CGT-2), APÉNDICE 1 Y OBJETOS MÁGICOS</span></div>
+          <div class="rs1-back-section rs1-back-hist-section">
+            <div class="rs1-back-sec-title"><span>HISTORIAL (CGT-2), APÉNDICE 1 Y RASGOS</span></div>
             <div id="rs1-history-summary-box" class="history-summary-text">
               <!-- Resumen de historial + rasgos Apéndice 1 + secundarias extra si > 5 -->
             </div>
-            <table class="rs1-notes-table">
+            <table class="rs1-notes-table rs1-papel-only">
               <thead>
                 <tr><th class="rs1-magic-th">Objetos mágicos / Rasgos especiales de campaña:</th></tr>
               </thead>
@@ -1229,7 +1215,7 @@
             </table>
           </div>
 
-          <div class="rs1-back-section">
+          <div class="rs1-back-section rs1-papel-only">
             <div class="rs1-back-sec-title"><span>NOTAS DE AVENTURA, COMPAÑEROS Y REGISTRO DE XP</span></div>
             <table class="rs1-notes-table">
               <tbody>
@@ -1246,10 +1232,15 @@
               </tbody>
             </table>
           </div>
+
+          <div id="rs1-pdf-story-card" class="rs1-back-section rs1-pdf-only" style="display: none;">
+            <div class="rs1-back-sec-title"><span>HISTORIA Y TRASFONDO DEL PERSONAJE</span></div>
+            <div id="rs1-pdf-story-body" class="rs1-pdf-story-body"></div>
+          </div>
         </div>
 
-        <div class="rs1-page-footer">
-          Reverso Oficial RS-1 • Sección 3.71 El Equipo (Pág. 38) • Máximo 2 páginas A4 para impresión a doble cara
+        <div class="rs1-page-footer" id="rs1-back-footer">
+          Reverso RS-1 • Sección 3.71 El Equipo (Pág. 38) • Máximo 2 páginas A4 para impresión a doble cara
         </div>
 
       </div>
@@ -1262,8 +1253,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261113c"></script>
-  <script src="js/dados.js?v=20261113c"></script>
-  <script src="js/app.js?v=20261113c"></script>
+  <script src="js/reglas.js?v=20261113d"></script>
+  <script src="js/dados.js?v=20261113d"></script>
+  <script src="js/app.js?v=20261113d"></script>
 </body>
 </html>

@@ -1496,29 +1496,57 @@ textarea:focus {
 }
 
 .rs1-vitals-col {
-  padding: 3px 8px 4px;
+  padding: 5px 8px 5px;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  gap: 6px;
   min-width: 0;
-}
-
-.rs1-ornament-bar {
-  width: 100%;
-  height: 20px;
-  margin-bottom: 3px;
-}
-
-.rs1-ornament-bar svg {
-  width: 100%;
-  height: 100%;
-  display: block;
 }
 
 .rs1-vitals-fields {
   display: flex;
   flex-direction: column;
   gap: 3px;
+}
+
+.rs1-mid-protection {
+  margin-top: 2px;
+  padding-top: 5px;
+  border-top: 1px dashed #666;
+}
+
+.rs1-prot-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3px 8px;
+  font-size: 9.5px;
+}
+
+.rs1-prot-chip {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  min-width: 0;
+  border-bottom: 1px dotted #999;
+  padding-bottom: 1px;
+}
+
+.rs1-prot-chip.wide {
+  grid-column: 1 / -1;
+}
+
+.prot-chip-lbl {
+  font-weight: 700;
+  color: #222;
+  white-space: nowrap;
+}
+
+.prot-chip-val {
+  font-weight: 600;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .rs1-vital-line {
@@ -2873,6 +2901,368 @@ textarea:focus {
   margin: 6mm;
 }
 
+/* ==========================================================================
+   DIFERENCIACIÓN MODO PAPEL VS MODO COMPLETA (PDF / MÓVIL ESTILO GENERADOR)
+   ========================================================================== */
+
+.rs1-mode-papel .rs1-pdf-only {
+  display: none !important;
+}
+
+.rs1-mode-pdf .rs1-papel-only {
+  display: none !important;
+}
+
+/* Maquetación del generador para Modo Completa (PDF / Digital / Móvil) */
+.rs1-page.rs1-mode-pdf {
+  background: #fdf9ef;
+  border: 2px solid #8a6d3b;
+  color: #1f170d;
+  border-radius: 6px;
+}
+
+.rs1-mode-pdf .rs1-top-grid {
+  border: 1.5px solid #9d8049;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #faf3e1;
+  margin-bottom: 8px;
+}
+
+.rs1-mode-pdf .rs1-bio-col,
+.rs1-mode-pdf .rs1-langs-col {
+  border-right: 1px solid #c5ad7c;
+}
+
+.rs1-mode-pdf .rs1-title-banner {
+  background: linear-gradient(135deg, #2d2214, #4a3721);
+  color: #f6e7c1;
+  border: none;
+  border-bottom: 2px solid #c59b27;
+  margin: -4px -6px 5px -6px;
+  padding: 4px 6px;
+  letter-spacing: 0.7px;
+}
+
+.rs1-mode-pdf .rs1-bio-row {
+  margin-bottom: 2.5px;
+}
+
+.rs1-mode-pdf .rs1-bio-label {
+  color: #6b4e23;
+}
+
+.rs1-mode-pdf .rs1-bio-val {
+  border-bottom-color: #d6c299;
+  color: #1f170d;
+}
+
+.rs1-mode-pdf .rs1-mini-table th {
+  background: #efe2c4;
+  color: #3d2a12;
+  border-bottom-color: #b59a64;
+}
+
+.rs1-mode-pdf .rs1-mini-table td {
+  border-bottom: 1px dotted #cbb78c;
+  height: 16px;
+}
+
+.rs1-pdf-pill {
+  display: inline-block;
+  background: #ead9b3;
+  border: 1px solid #b59a64;
+  color: #3d2a12;
+  border-radius: 10px;
+  padding: 0 6px;
+  font-size: 9px;
+  font-weight: 700;
+  line-height: 1.35;
+}
+
+.rs1-pdf-empty-cell {
+  text-align: center;
+  color: #77664f;
+  font-style: italic;
+  font-size: 9.5px;
+  padding: 6px 4px !important;
+}
+
+.rs1-mode-pdf .rs1-mid-grid {
+  border: 1.5px solid #9d8049;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fffdf7;
+  margin-bottom: 8px;
+}
+
+.rs1-mode-pdf .rs1-caracs-col {
+  border-right: 1px solid #c5ad7c;
+}
+
+.rs1-mode-pdf .rs1-table-caracs th {
+  background: #efe2c4;
+  color: #3d2a12;
+  border-color: #b59a64;
+}
+
+.rs1-mode-pdf .rs1-table-caracs td {
+  border-color: #dfd0ae;
+}
+
+.rs1-mode-pdf .rs1-table-caracs td.col-tot {
+  background: #f6ebd2;
+  color: #2d2214;
+}
+
+.rs1-mode-pdf .rs1-vital-lbl {
+  color: #6b4e23;
+}
+
+.rs1-mode-pdf .rs1-vital-underline {
+  border-bottom-color: #c5ad7c;
+}
+
+.rs1-mode-pdf .rs1-mid-protection {
+  border-top-color: #c5ad7c;
+}
+
+.rs1-mode-pdf .rs1-prot-chip {
+  background: #f5ebd4;
+  border: 1px solid #ccb482;
+  border-radius: 4px;
+  padding: 2px 5px;
+}
+
+.rs1-mode-pdf .rs1-skills-table-wrapper {
+  border: 1.5px solid #9d8049;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #fffdf7;
+}
+
+.rs1-mode-pdf .rs1-official-table th {
+  background: #efe2c4;
+  color: #3d2a12;
+  border-color: #b59a64;
+  padding: 3px 4px;
+}
+
+.rs1-mode-pdf .rs1-official-table tr.rs1-category-row td {
+  background: #2f2416;
+  color: #f6e7c1;
+  border-color: #2f2416;
+  padding: 2.5px 6px !important;
+  font-size: 9px;
+  letter-spacing: 0.5px;
+}
+
+.rs1-mode-pdf .rs1-official-table td {
+  border-color: #e4d7ba;
+  height: 18px;
+  padding: 2px 5px;
+}
+
+.rs1-mode-pdf .rs1-official-table tbody tr:not(.rs1-category-row):nth-child(even) {
+  background: #faf5e8;
+}
+
+.rs1-pdf-gr {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: #665845;
+}
+
+.rs1-pdf-gr.has-ranks {
+  font-weight: 700;
+  color: #1e3a2f;
+}
+
+.rs1-pdf-muted {
+  color: #8a7b66;
+}
+
+.rs1-pdf-total-pill {
+  display: inline-block;
+  min-width: 48px;
+  text-align: center;
+  background: #efe2c4;
+  border: 1px solid #9d8049;
+  border-radius: 4px;
+  padding: 0 5px;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 9.5px;
+  color: #23180b;
+}
+
+.rs1-pdf-mob-sub {
+  display: none;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: #6b5940;
+  margin-top: 1px;
+}
+
+/* Reverso Modo PDF */
+.rs1-mode-pdf .rs1-back-header {
+  border-bottom-color: #8a6d3b;
+}
+
+.rs1-mode-pdf .rs1-back-title {
+  color: #2d2214;
+}
+
+.rs1-mode-pdf .rs1-back-section {
+  border: 1.5px solid #9d8049;
+  border-radius: 4px;
+  background: #fffdf7;
+}
+
+.rs1-mode-pdf .rs1-back-sec-title {
+  border-bottom-color: #b59a64;
+  color: #3d2a12;
+}
+
+.rs1-mode-pdf .rs1-back-table th,
+.rs1-mode-pdf .rs1-eq-col-table th {
+  background: #efe2c4;
+  color: #3d2a12;
+  border-color: #b59a64;
+}
+
+.rs1-mode-pdf .rs1-back-table td {
+  border-color: #e4d7ba;
+}
+
+.rs1-mode-pdf .rs1-combat-track-grid {
+  grid-template-columns: repeat(4, 1fr);
+}
+
+.rs1-mode-pdf .rs1-track-box,
+.rs1-mode-pdf .money-cell {
+  background: #f8f0dc;
+  border-color: #b59a64;
+  border-radius: 3px;
+}
+
+.rs1-mode-pdf .rs1-back-bottom-cols {
+  display: flex;
+  gap: 8px;
+}
+
+.rs1-mode-pdf .rs1-back-hist-section {
+  flex: 1 1 50%;
+}
+
+.rs1-pdf-story-body {
+  font-size: 9.8px;
+  line-height: 1.38;
+  color: #2a2015;
+}
+
+.rs1-pdf-story-body p {
+  margin: 0 0 5px 0;
+}
+
+.rs1-pdf-story-body p:last-child {
+  margin-bottom: 0;
+}
+
+/* Adaptación responsive a móvil / tablet para Modo Completa (PDF / Móvil) */
+@media (max-width: 760px) {
+  .rs1-page.rs1-mode-pdf {
+    padding: 10px;
+  }
+
+  .rs1-mode-pdf .rs1-bio-col,
+  .rs1-mode-pdf .rs1-langs-col,
+  .rs1-mode-pdf .rs1-caracs-col {
+    border-right: none;
+    border-bottom: 1px solid #c5ad7c;
+  }
+
+  .rs1-mode-pdf .rs1-combat-track-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .rs1-mode-pdf .rs1-back-bottom-cols {
+    flex-direction: column;
+  }
+
+  .rs1-mode-pdf .rs1-official-table .col-pdf-detail {
+    display: none;
+  }
+
+  .rs1-mode-pdf .rs1-official-table col:nth-child(3),
+  .rs1-mode-pdf .rs1-official-table col:nth-child(4),
+  .rs1-mode-pdf .rs1-official-table col:nth-child(5),
+  .rs1-mode-pdf .rs1-official-table col:nth-child(6) {
+    width: 0 !important;
+    display: none;
+  }
+
+  .rs1-mode-pdf .rs1-official-table col:nth-child(1) {
+    width: 56% !important;
+  }
+
+  .rs1-mode-pdf .rs1-official-table col:nth-child(2) {
+    width: 22% !important;
+  }
+
+  .rs1-mode-pdf .rs1-official-table col:nth-child(7) {
+    width: 22% !important;
+  }
+
+  .rs1-mode-pdf .rs1-pdf-mob-sub {
+    display: block;
+  }
+
+  .rs1-mode-pdf .rs1-official-table td {
+    height: auto;
+    padding: 5px 6px;
+    font-size: 12px;
+  }
+
+  .rs1-mode-pdf .rs1-weapons-table thead {
+    display: none;
+  }
+
+  .rs1-mode-pdf .rs1-weapons-table tr {
+    display: block;
+    border: 1px solid #c5ad7c;
+    border-radius: 4px;
+    margin-bottom: 6px;
+    padding: 4px 6px;
+    background: #faf5e8;
+  }
+
+  .rs1-mode-pdf .rs1-weapons-table td {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 8px;
+    border: none;
+    border-bottom: 1px dotted #d9c9a3;
+    height: auto;
+    padding: 3px 2px;
+    text-align: right !important;
+    font-size: 11px;
+  }
+
+  .rs1-mode-pdf .rs1-weapons-table td:last-child {
+    border-bottom: none;
+  }
+
+  .rs1-mode-pdf .rs1-weapons-table td::before {
+    content: attr(data-lbl);
+    font-weight: 700;
+    color: #5c431f;
+    text-align: left;
+    flex-shrink: 0;
+  }
+}
+
 @media print {
   body {
     background: #fff !important;
@@ -2981,9 +3371,28 @@ textarea:focus {
     font-size: 9.6px;
   }
 
-  .rs1-ornament-bar {
-    height: 18px;
-    margin-bottom: 3px;
+  .rs1-mid-protection {
+    margin-top: 2px;
+    padding-top: 3px;
+  }
+
+  .rs1-prot-grid {
+    gap: 2px 6px;
+    font-size: 8.8px;
+  }
+
+  .rs1-pdf-mob-sub {
+    display: none !important;
+  }
+
+  .rs1-mode-pdf .rs1-combat-track-grid {
+    grid-template-columns: repeat(4, 1fr) !important;
+  }
+
+  .rs1-mode-pdf,
+  .rs1-mode-pdf * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 
   .rs1-vital-line {
@@ -3042,11 +3451,11 @@ textarea:focus {
     line-height: 16.5px;
   }
 
-  .rs1-title-banner,
-  .rs1-official-table th,
-  .rs1-official-table tr.rs1-category-row td,
-  .rs1-back-table th,
-  .rs1-eq-col-table th {
+  .rs1-mode-papel .rs1-title-banner,
+  .rs1-mode-papel .rs1-official-table th,
+  .rs1-mode-papel .rs1-official-table tr.rs1-category-row td,
+  .rs1-mode-papel .rs1-back-table th,
+  .rs1-mode-papel .rs1-eq-col-table th {
     background: #efefef !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
