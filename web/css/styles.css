@@ -1200,409 +1200,968 @@ textarea:focus {
 }
 
 /* ==========================================================================
-   HOJA OFICIAL RS-1 (RÉPLICA EXACTA DE LA PÁGINA 196)
+   CONTROLES DE MODO RS-1 (PDF COMPLETA vs EDITABLE EN PAPEL)
+   ========================================================================== */
+
+.rs1-mode-controls {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.rs1-mode-switch {
+  display: inline-flex;
+  border: 1.5px solid var(--c-gold-dark);
+  border-radius: 6px;
+  overflow: hidden;
+  background: #23180f;
+}
+
+.rs1-mode-btn {
+  border: none;
+  background: transparent;
+  color: #e6d8c3;
+  padding: 6px 12px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.rs1-mode-btn:hover {
+  background: rgba(198, 156, 58, 0.2);
+}
+
+.rs1-mode-btn.active {
+  background: var(--c-gold);
+  color: #1b120a;
+}
+
+.rs1-papel-opts {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--c-text-main);
+  background: #fdf6e4;
+  border: 1px solid #c9b489;
+  border-radius: 5px;
+  padding: 5px 10px;
+  cursor: pointer;
+}
+
+.rs1-print-hint {
+  background: #f9f3e3;
+  border: 1px solid #d4bf94;
+  border-left: 4px solid var(--c-gold-dark);
+  border-radius: 4px;
+  padding: 7px 12px;
+  margin-bottom: 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: #3d2c19;
+}
+
+/* ==========================================================================
+   HOJA OFICIAL RS-1 (RÉPLICA EXACTA DE LA PÁGINA 196) — MÁX. 2 PÁGINAS A4
    ========================================================================== */
 
 .rs1-page {
   background: #ffffff;
   color: #000000;
-  border: 3px double #000000;
-  padding: 16px 20px;
-  max-width: 980px;
-  margin: 0 auto 30px;
-  box-shadow: 0 4px 20px rgba(0,0,0,0.6);
+  border: 1.5px solid #000000;
+  padding: 12px 14px;
+  max-width: 960px;
+  margin: 0 auto 24px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.55);
   font-family: var(--font-body);
+  box-sizing: border-box;
 }
 
-.rs1-main-header {
+/* ---------- FILA SUPERIOR (3 BLOQUES PÁG. 196) ---------- */
+.rs1-top-grid {
+  display: grid;
+  grid-template-columns: 33% 31% 36%;
+  border: 1.5px solid #000;
+  border-bottom: none;
+}
+
+@media (max-width: 820px) {
+  .rs1-top-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rs1-top-cell {
+  padding: 4px 6px;
+  min-width: 0;
+}
+
+.rs1-bio-col,
+.rs1-langs-col {
+  border-right: 1.5px solid #000;
+}
+
+.rs1-bio-row {
+  display: flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 11px;
+  line-height: 1.25;
+  margin-bottom: 2px;
+}
+
+.rs1-bio-label {
+  width: 66px;
+  flex-shrink: 0;
+  text-align: right;
+  font-family: var(--font-body);
+  font-weight: 700;
+  font-size: 9.5px;
+  letter-spacing: 0.2px;
+}
+
+.rs1-bio-val {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 1px solid #222;
+  min-height: 13px;
+  padding: 0 3px;
+  font-weight: 600;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs1-title-banner {
+  border: 1.5px solid #000;
+  margin: -4px -6px 4px -6px;
+  padding: 3px 4px;
   text-align: center;
+  font-family: var(--font-serif);
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.5px;
+  background: #fafafa;
+}
+
+.rs1-mini-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 9.8px;
+}
+
+.rs1-mini-table th {
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 700;
+  border-bottom: 1px solid #000;
+  padding: 1px 2px 2px;
+  background: transparent;
+}
+
+.rs1-mini-table th.th-left {
+  text-align: left;
+}
+
+.rs1-mini-table th.th-right {
+  text-align: right;
+}
+
+.rs1-mini-table td {
+  padding: 0.5px 2px;
+  line-height: 1.15;
+  height: 13px;
+  vertical-align: bottom;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs1-mini-table td.mini-num {
+  font-weight: 600;
+  font-size: 9.5px;
+}
+
+.rs1-mini-table td.mini-line {
+  border-bottom: 1px solid #444;
+  padding: 0 2px;
+}
+
+.rs1-mini-table td.mini-grade {
+  border-bottom: 1px solid #444;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 9.5px;
+}
+
+.rs1-mini-table td.mini-prob {
+  text-align: right;
+  font-family: var(--font-mono);
+  font-size: 9px;
+}
+
+.rs1-spells-mini td {
+  font-size: 9.2px;
+  height: 11.5px;
+  line-height: 1.05;
+}
+
+/* ---------- FILA MEDIA (CARACTERÍSTICAS + VITALES PÁG. 196) ---------- */
+.rs1-mid-grid {
+  display: grid;
+  grid-template-columns: 46% 54%;
+  border: 1.5px solid #000;
+  border-bottom: none;
+}
+
+@media (max-width: 820px) {
+  .rs1-mid-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.rs1-caracs-col {
+  border-right: 1.5px solid #000;
+  padding: 3px 6px 4px;
+  min-width: 0;
+}
+
+.rs1-table-caracs {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 10.5px;
+}
+
+.rs1-table-caracs .rs1-caracs-super th {
+  border: none;
+  background: transparent;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 0;
+  letter-spacing: 0.4px;
+  text-align: center;
+}
+
+.rs1-table-caracs th {
+  border-bottom: 1px solid #000;
+  padding: 1px 2px;
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-align: center;
+  background: transparent;
+}
+
+.rs1-table-caracs th.th-left {
+  text-align: left;
+}
+
+.rs1-table-caracs td {
+  padding: 1px 3px;
+  text-align: center;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs1-table-caracs td.col-name {
+  text-align: left;
+  font-weight: 600;
+}
+
+.rs1-table-caracs td.col-abr {
+  font-size: 9.5px;
+  font-weight: 600;
+}
+
+.rs1-table-caracs td.col-val,
+.rs1-table-caracs td.col-bono,
+.rs1-table-caracs td.col-raza,
+.rs1-table-caracs td.col-tot {
+  border-bottom: 1px solid #333;
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.rs1-vitals-col {
+  padding: 3px 8px 4px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-width: 0;
+}
+
+.rs1-ornament-bar {
+  width: 100%;
+  height: 20px;
+  margin-bottom: 3px;
+}
+
+.rs1-ornament-bar svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.rs1-vitals-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rs1-vital-line {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 10.5px;
+}
+
+.rs1-vital-lbl {
+  width: 148px;
+  flex-shrink: 0;
+  text-align: right;
+  font-family: var(--font-body);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.2px;
+}
+
+.rs1-vital-underline {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 1px solid #222;
+  min-height: 13px;
+  padding: 0 4px;
+  font-weight: 700;
+  font-size: 10.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs1-carga-row {
+  margin-top: 2px;
+}
+
+.rs1-carga-eq {
+  flex: 1;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+}
+
+.rs1-carga-slot {
+  display: inline-block;
+  min-width: 36px;
+  min-height: 11px;
+  border-bottom: 1px solid #222;
+  text-align: center;
+  font-weight: 700;
+  vertical-align: bottom;
+}
+
+/* ==========================================================================
+   TABLA OFICIAL DE HABILIDADES RS-1 (PÁG. 196)
+   ========================================================================== */
+
+.rs1-skills-table-wrapper {
+  border: 1.5px solid #000;
+  overflow-x: auto;
+}
+
+.rs1-official-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 10px;
+}
+
+.rs1-official-table th {
+  border-bottom: 1px solid #000;
+  border-right: 1px solid #bbb;
+  padding: 2px 2px;
+  font-family: var(--font-body);
+  font-size: 8.5px;
+  font-weight: 700;
+  text-align: center;
+  background: #f2f2f2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs1-official-table tr.rs1-tbl-group-head th {
+  font-family: var(--font-serif);
+  font-size: 9.5px;
+  letter-spacing: 0.4px;
+  border-bottom: 1px solid #000;
+  background: #e7e7e7;
+}
+
+.rs1-official-table th.grp-grados,
+.rs1-official-table th.col-divider,
+.rs1-official-table td.col-divider {
+  border-right: 2px double #000 !important;
+}
+
+.rs1-official-table th.col-hab {
+  text-align: left;
+  padding-left: 5px;
+}
+
+.rs1-official-table td {
+  padding: 1px 2px;
+  text-align: center;
+  vertical-align: middle;
+  line-height: 1.15;
+  height: 15px;
+  border-right: 1px solid #e2e2e2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs1-official-table tr.rs1-category-row td {
+  background: #f0f0f0 !important;
+  font-family: var(--font-body);
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.2px;
+  padding: 1.5px 5px !important;
+  border-top: 1px solid #000 !important;
+  border-bottom: 1px solid #888 !important;
+  height: auto;
+}
+
+.rs1-official-table tr.rs1-category-row td.cat-left {
+  text-align: left !important;
+}
+
+.rs1-official-table tr.rs1-category-row td.cat-right-blank {
+  background: #f0f0f0 !important;
+}
+
+.rs1-official-table td.td-hab-name {
+  text-align: left !important;
+  padding-left: 5px !important;
+  font-weight: 600;
+  font-size: 10px;
+}
+
+.rs1-official-table td.td-hab-mid {
+  text-align: left !important;
+  padding-left: 8px !important;
+  font-weight: 600;
+  font-size: 10px;
+  border-right: 2px double #000 !important;
+}
+
+/* Casillas cuadradas oficiales de grados (como pág. 196) */
+.rs1-boxes-cell {
+  text-align: left !important;
+  padding-left: 3px !important;
+  font-size: 0;
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+
+.rs1-box-group {
+  display: inline-block;
+  margin-right: 4px;
+  vertical-align: middle;
+  font-size: 0;
+}
+
+.rs1-box-group:last-child {
+  margin-right: 0;
+}
+
+.rs1-rank-sq {
+  display: inline-block;
+  width: 6.5px;
+  height: 6.5px;
+  border: 1px solid #000;
+  background: #fff;
+  margin-right: 1px;
+  vertical-align: middle;
+  box-sizing: border-box;
+}
+
+.rs1-rank-sq:last-child {
+  margin-right: 0;
+}
+
+.rs1-rank-sq.marked {
+  background: #000;
+}
+
+.rs1-rank-extra {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  font-weight: 700;
+  margin-left: 2px;
+  vertical-align: middle;
+}
+
+.rs1-mm-guide {
+  font-size: 8px;
+  color: #222;
+  letter-spacing: 0.1px;
+  margin-left: 3px;
+  vertical-align: middle;
+}
+
+/* Celdas de bonificaciones y líneas editables a lápiz */
+.rs1-val-cell {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+}
+
+.rs1-cell-line {
+  display: inline-block;
+  width: 82%;
+  min-height: 11px;
+  border-bottom: 1px solid #333;
+  vertical-align: bottom;
+}
+
+.rs1-edit-bracket {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 400;
+  color: #444;
+  margin-left: 4px;
+  white-space: nowrap;
+}
+
+.rs1-edit-bracket-sm {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 400;
+  color: #444;
+  margin-left: 3px;
+  white-space: nowrap;
+}
+
+.rs1-edit-line-inline {
+  display: inline-block;
+  width: 64px;
+  min-height: 10px;
+  border-bottom: 1px solid #444;
+  margin-left: 6px;
+  vertical-align: baseline;
+}
+
+.rs1-nuevo-cell {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: #444;
+  text-align: center !important;
+  white-space: nowrap;
+}
+
+.rs1-carac-cell {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  text-align: left !important;
+  padding-left: 4px !important;
+}
+
+.rs1-carac-abr {
+  display: inline-block;
+  min-width: 20px;
+  font-weight: 700;
+}
+
+.rs1-total-cell {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  font-weight: 700;
+  text-align: right !important;
+  padding-right: 4px !important;
+}
+
+.rs1-total-line {
+  display: inline-block;
+  min-width: 28px;
+  border-bottom: 1px solid #222;
+  text-align: right;
+  padding-right: 2px;
+}
+
+.rs1-total-suf {
+  display: inline-block;
+  min-width: 17px;
+  text-align: left;
+  font-size: 8.5px;
+  font-weight: 700;
+  margin-left: 2px;
+}
+
+.rs1-sec-name-line {
+  display: inline-block;
+  width: 94%;
+  border-bottom: 1px solid #222;
+  min-height: 11px;
+  font-size: 9.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* Recuadro de Armadura / Escudo / Yelmo / Brazales / Grebas (pág. 196) */
+.td-prot-box-cell {
+  padding: 3px !important;
+  vertical-align: middle !important;
+  background: #fff;
+  border-right: none !important;
+}
+
+.rs1-eq-protection-box {
+  border: 1.2px solid #000;
+  background: #fff;
+  padding: 3px 5px;
+  text-align: left;
+  font-size: 9px;
+}
+
+.rs1-eq-prot-row {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  margin-bottom: 2px;
+  line-height: 1.2;
+}
+
+.rs1-eq-prot-row:last-child {
+  margin-bottom: 0;
+}
+
+.rs1-eq-prot-row .prot-lbl {
+  font-weight: 700;
+  min-width: 44px;
+  flex-shrink: 0;
+}
+
+.rs1-eq-prot-row .prot-val {
+  flex: 1;
+  min-width: 0;
+  border-bottom: 1px solid #222;
+  min-height: 11px;
+  font-weight: 600;
+  font-size: 8.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ==========================================================================
+   PÁGINA 2 (REVERSO RS-1): ARMAS, EQUIPO, DINERO, HISTORIAL Y NOTAS
+   ========================================================================== */
+
+.rs1-page-back {
+  padding: 12px 16px;
+}
+
+.rs1-back-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 8px;
   border-bottom: 2px solid #000;
   padding-bottom: 4px;
   margin-bottom: 8px;
 }
 
-.rs1-title-text {
+.rs1-back-title {
   font-family: var(--font-serif);
-  font-size: 20px;
+  font-size: 11.5px;
   font-weight: 900;
-  letter-spacing: 2px;
-  color: #000;
+  letter-spacing: 0.3px;
 }
 
-/* Fila Superior (3 bloques) */
-.rs1-top-row {
-  display: grid;
-  grid-template-columns: 2.2fr 1.6fr 1.8fr;
-  gap: 8px;
-  margin-bottom: 8px;
-  border-bottom: 1.5px solid #000;
-  padding-bottom: 8px;
+.rs1-back-id {
+  display: block;
+  font-size: 9px;
+  white-space: nowrap;
+  text-align: right;
+  padding-right: 2px;
 }
 
-@media (max-width: 820px) {
-  .rs1-top-row {
-    grid-template-columns: 1fr;
-  }
+.rs1-back-id > span + span {
+  margin-left: 8px;
 }
 
-.rs1-block {
+.rs1-back-section {
   border: 1px solid #000;
-  padding: 4px 6px;
-  font-size: 14px;
+  padding: 5px 7px;
+  margin-bottom: 8px;
 }
 
-.rs1-line {
-  margin-bottom: 2px;
-  border-bottom: 1px dotted #888;
-  padding-bottom: 1px;
-}
-
-.rs1-tag {
-  font-family: var(--font-serif);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-
-.rs1-editable-val {
-  font-weight: 600;
-  font-size: 14px;
-}
-
-.ml {
-  margin-left: 10px;
-}
-
-/* Idiomas y Sortilegios RS-1 */
-.rs1-box-header,
-.rs1-spells-header,
-.rs1-languages-box .rs1-block-title {
+.rs1-back-sec-title {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: baseline;
   border-bottom: 1px solid #000;
   padding-bottom: 2px;
-  margin-bottom: 4px;
+  margin-bottom: 5px;
   font-family: var(--font-serif);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 0.5px;
-}
-
-.rs1-spells-header .prob-tag {
-  font-family: var(--font-mono);
   font-size: 10px;
-  letter-spacing: 0.5px;
+  font-weight: 700;
+  letter-spacing: 0.3px;
 }
 
-.rs1-row-line,
-.rs1-spell-item,
-.rs1-lang-item {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  font-size: 13px;
-  margin-bottom: 1px;
-  border-bottom: 1px dotted #ccc;
-  min-height: 20px;
-  padding-bottom: 1px;
+.rs1-back-sec-sub {
+  font-family: var(--font-sans);
+  font-size: 9px;
+  font-weight: 500;
+  color: #333;
 }
 
-.rs1-spell-item .spell-name-group,
-.rs1-lang-item .lang-name-group {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.rs1-back-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 10px;
 }
 
-.rs1-spell-item .spell-num,
-.rs1-lang-item .lang-num {
-  font-weight: 600;
-  min-width: 16px;
+.rs1-back-table th {
+  border: 1px solid #333;
+  background: #efefef;
+  padding: 2px 4px;
+  font-size: 9px;
+  font-weight: 700;
+  text-align: left;
 }
 
-.rs1-spell-item .spell-name,
-.rs1-lang-item .lang-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.rs1-back-table td {
+  border: 1px solid #888;
+  padding: 2.5px 4px;
+  height: 19px;
+  vertical-align: middle;
+  overflow-wrap: break-word;
 }
 
-.rs1-spell-item .spell-mark {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  text-align: right;
-  min-width: 44px;
-  margin-left: 6px;
-  white-space: nowrap;
-}
-
-.rs1-lang-item .lang-grade {
+.rs1-back-table td.td-center {
+  text-align: center;
   font-family: var(--font-mono);
   font-weight: 700;
-  font-size: 12px;
-  text-align: right;
-  min-width: 20px;
-  margin-left: 6px;
 }
 
-.prob-box {
-  display: inline-block;
-  width: 18px;
-  height: 14px;
-  border: 1px solid #000;
-  text-align: center;
-  font-size: 11px;
-  font-weight: bold;
-  line-height: 14px;
-}
-
-/* Fila Media: Características y Parámetros */
-.rs1-mid-row {
-  display: grid;
-  grid-template-columns: 3.2fr 2fr;
+.rs1-back-two-cols {
+  display: flex;
+  align-items: stretch;
   gap: 8px;
   margin-bottom: 8px;
-  border-bottom: 1.5px solid #000;
-  padding-bottom: 8px;
+}
+
+.rs1-back-two-cols > .rs1-back-section:first-child {
+  flex: 1 1 52%;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.rs1-back-two-cols > .rs1-back-section:last-child {
+  flex: 1 1 48%;
+  min-width: 0;
+  margin-bottom: 0;
 }
 
 @media (max-width: 820px) {
-  .rs1-mid-row {
+  .rs1-back-two-cols {
+    flex-direction: column;
+  }
+}
+
+.rs1-combat-track-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  margin-bottom: 5px;
+}
+
+.rs1-track-box {
+  border: 1px solid #444;
+  padding: 3px 5px;
+  font-size: 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 32px;
+}
+
+.rs1-track-box span:first-child {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #333;
+}
+
+.rs1-track-box strong {
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+
+.rs1-pencil-space {
+  display: block;
+  border-bottom: 1px solid #222;
+  min-height: 14px;
+}
+
+.rs1-heridas-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-top: 2px;
+}
+
+.rs1-heridas-table td.her-lbl {
+  font-size: 9px;
+  font-weight: 700;
+  white-space: nowrap;
+  padding: 2px 6px 2px 0;
+  width: 1%;
+  border: none;
+}
+
+.rs1-heridas-table td.her-line {
+  border-bottom: 1px solid #333;
+  height: 15px;
+  line-height: 15px;
+  font-size: 9px;
+}
+
+.money-grid-rs1 {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+}
+
+.money-cell {
+  border: 1px solid #444;
+  padding: 2.5px 5px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  min-height: 36px;
+}
+
+.money-cell-wide {
+  grid-column: span 3;
+  min-height: 32px;
+}
+
+.money-lbl {
+  font-size: 8.5px;
+  font-weight: 700;
+  color: #333;
+}
+
+.money-val {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  min-height: 16px;
+  display: block;
+}
+
+.money-lvl1-tag {
+  font-size: 8px;
+  color: #555;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.rs1-eq-two-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+@media (max-width: 820px) {
+  .rs1-eq-two-cols {
     grid-template-columns: 1fr;
   }
 }
 
-.rs1-carac-wrapper {
-  border: 1px solid #000;
-  padding: 4px 6px;
+.rs1-eq-col-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+  font-size: 9.5px;
 }
 
-.rs1-carac-header-sup {
+.rs1-eq-col-table th {
+  border-bottom: 1px solid #000;
+  padding: 1.5px 3px;
+  font-size: 8.5px;
+  text-align: left;
+  background: #efefef;
+}
+
+.rs1-eq-col-table td {
+  border-bottom: 1px dotted #666;
+  padding: 2px 3px;
+  height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rs1-eq-col-table td.eq-w {
   text-align: right;
   font-family: var(--font-mono);
-  font-size: 10px;
-  letter-spacing: 0.5px;
-  padding-right: 12px;
 }
 
-.rs1-table-caracs {
+.history-summary-text {
+  font-size: 9.8px;
+  line-height: 1.32;
+}
+
+.rs1-notes-table {
   width: 100%;
+  table-layout: fixed;
   border-collapse: collapse;
-  font-size: 13px;
+  margin-top: 4px;
 }
 
-.rs1-table-caracs th {
-  border: 1px solid #000;
-  padding: 2px 4px;
-  font-family: var(--font-serif);
-  font-size: 10px;
-  font-weight: 700;
-  text-align: center;
-  background: #f2f2f2;
-}
-
-.rs1-table-caracs td {
-  border: 1px solid #555;
-  padding: 2px 4px;
-  text-align: center;
-}
-
-.rs1-table-caracs td:first-child {
+.rs1-notes-table th.rs1-magic-th {
   text-align: left;
-  font-weight: 600;
-}
-
-/* Parámetros */
-.rs1-params-box {
-  border: 1px solid #000;
-  padding: 6px 8px;
-  display: flex;
-  flex-direction: column;
-  justify-content: space-around;
-  font-size: 13px;
-}
-
-.rs1-param-line {
-  border-bottom: 1px dotted #888;
-  padding: 3px 0;
-  display: flex;
-  justify-content: space-between;
-}
-
-.rs1-param-val {
-  font-weight: 700;
-}
-
-.rs1-carga-line {
+  padding: 5px 0 3px;
+  border-top: 1px dashed #888;
   border-bottom: none;
-}
-
-.rs1-formula-text {
-  font-family: var(--font-mono);
-  font-size: 12px;
-}
-
-/* =========================================================================
-   TABLA OFICIAL DE HABILIDADES RS-1 (PÁG. 196)
-   ========================================================================= */
-
-.rs1-skills-wrapper {
-  border: 1px solid #000;
-  margin-bottom: 6px;
-}
-
-.rs1-official-table {
-  width: 100%;
-  border-collapse: collapse;
-  font-size: 12px;
-}
-
-.rs1-official-table th {
-  border: 1px solid #000;
-  padding: 2px 3px;
-  font-family: var(--font-serif);
-  font-size: 9.5px;
+  background: transparent !important;
+  font-family: var(--font-body);
+  font-size: 8.8px;
   font-weight: 700;
+  color: #333;
   text-transform: uppercase;
-  text-align: center;
-  background: #eaeaea;
+  letter-spacing: 0.2px;
 }
 
-.rs1-official-table td {
-  border: 1px solid #666;
-  padding: 2px 3px;
-  text-align: center;
-}
-
-.th-hab-name {
-  width: 25%;
-  text-align: left !important;
-  padding-left: 6px !important;
-}
-
-.th-grados-5 {
-  width: 17%;
-}
-
-.th-grados-2 {
-  width: 9%;
-}
-
-.th-col-num {
-  width: 6.5%;
-}
-
-.th-col-carac {
-  width: 6%;
-}
-
-.th-col-total {
-  width: 9%;
-}
-
-/* Encabezados de categoría en la tabla */
-.rs1-category-row td {
-  background: #e2e2e2 !important;
-  font-family: var(--font-serif);
-  font-size: 10.5px;
-  font-weight: 700;
-  text-align: left !important;
-  padding: 3px 6px !important;
-  border-top: 1.5px solid #000 !important;
-  border-bottom: 1.5px solid #000 !important;
-}
-
-.td-hab-name {
-  text-align: left !important;
-  padding-left: 6px !important;
-  font-weight: 600;
-}
-
-/* Casillas circulares oficiales de grados */
-.rank-bubbles-cell {
-  letter-spacing: 1px;
-  white-space: nowrap;
-}
-
-.bubble {
-  display: inline-block;
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  border: 1px solid #000;
-  margin: 0 1px;
-  vertical-align: middle;
-  line-height: 8px;
-  font-size: 8px;
-  text-align: center;
-}
-
-.bubble.marked {
-  background: #000;
-  color: #fff;
-}
-
-.bubble.x-marked {
-  font-family: var(--font-mono);
+.rs1-notes-table td {
+  border-bottom: 1px solid #666;
+  height: 17px;
+  line-height: 17px;
   font-size: 9px;
-  font-weight: bold;
-  border: none;
-  width: auto;
-  margin: 0 1px;
-}
-
-.nota-grados {
-  font-size: 9px;
-  font-style: italic;
-  margin-left: 4px;
-}
-
-.td-total {
-  font-weight: 700;
-}
-
-.sufijo-tag {
-  font-size: 9px;
-  font-weight: 700;
-  margin-left: 2px;
-}
-
-/* Recuadro de equipo de protección a la izquierda de Otras Habilidades */
-.td-prot-box-cell {
-  width: 11%;
-  padding: 1px !important;
-  vertical-align: top;
-  background: #fbf9f5;
-  border-right: 1.5px solid #000 !important;
-}
-
-.rs1-eq-protection-box {
-  border: 1px solid #000;
-  background: #fff;
-  padding: 3px 5px;
-  text-align: left;
-  font-size: 9.5px;
-  height: 100%;
-  box-sizing: border-box;
-}
-
-.rs1-eq-protection-box div {
-  display: flex;
-  justify-content: space-between;
-  margin-bottom: 1px;
-  border-bottom: 1px dotted #aaa;
-  padding-bottom: 1px;
-  line-height: 1.2;
-}
-
-.rs1-eq-protection-box div:last-child {
-  border-bottom: none;
-  margin-bottom: 0;
 }
 
 /* Inputs para los 8 idiomas en el paso 1 */
@@ -1684,10 +2243,10 @@ textarea:focus {
 /* Pie de página oficial */
 .rs1-page-footer {
   text-align: center;
-  margin-top: 6px;
+  margin-top: 4px;
   font-family: var(--font-serif);
-  font-size: 12px;
-  font-weight: bold;
+  font-size: 9px;
+  font-weight: 700;
 }
 
 /* ==========================================================================
@@ -2256,20 +2815,28 @@ textarea:focus {
 }
 
 /* ==========================================================================
-   ESTILOS DE IMPRESIÓN (PRINT MEDIA)
+   ESTILOS DE IMPRESIÓN (PRINT MEDIA — ESTRICTAMENTE MÁX. 2 PÁGINAS A4)
    ========================================================================== */
+@page {
+  size: A4 portrait;
+  margin: 6mm;
+}
+
 @media print {
   body {
     background: #fff !important;
+    background-image: none !important;
     color: #000 !important;
     padding: 0 !important;
     margin: 0 !important;
+    font-size: 10px !important;
   }
 
   .app-topbar,
   .wizard-tabs,
   .panel-header,
   .sheet-toolbar,
+  .rs1-print-hint,
   .code-viewer-panel,
   .step-nav-footer,
   #step-1, #step-2, #step-3, #step-4, #step-5, #step-6, #step-7, #step-8 {
@@ -2278,32 +2845,162 @@ textarea:focus {
 
   #step-9 {
     display: block !important;
+    background: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+    margin: 0 !important;
   }
 
   .main-container {
     max-width: 100% !important;
+    width: 100% !important;
     margin: 0 !important;
     padding: 0 !important;
   }
 
   .rs1-page {
     box-shadow: none !important;
-    border: 2px solid #000 !important;
+    border: 1.5px solid #000 !important;
+    width: 100% !important;
     max-width: 100% !important;
-    padding: 6mm !important;
+    padding: 3mm 3.5mm !important;
     margin: 0 !important;
-    page-break-after: always;
   }
 
-  .rs1-table-caracs th,
+  .rs1-page-front {
+    break-after: page;
+    page-break-after: always;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .rs1-page-back {
+    break-after: auto;
+    page-break-after: auto;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  /* Compactación calibrada para que Anverso y Reverso quepan cada uno en 1 A4 */
+  .rs1-top-grid {
+    grid-template-columns: 33% 31% 36% !important;
+  }
+
+  .rs1-mid-grid {
+    grid-template-columns: 46% 54% !important;
+  }
+
+  .rs1-back-two-cols {
+    display: flex !important;
+    flex-direction: row !important;
+  }
+
+  .rs1-eq-two-cols {
+    grid-template-columns: 1fr 1fr !important;
+  }
+
+  .rs1-bio-row {
+    font-size: 9.5px;
+    line-height: 1.18;
+    margin-bottom: 1.5px;
+  }
+
+  .rs1-bio-val {
+    font-size: 9.5px;
+    min-height: 11px;
+  }
+
+  .rs1-mini-table td {
+    font-size: 9px;
+    height: 12.8px;
+    line-height: 1.12;
+  }
+
+  .rs1-spells-mini td {
+    font-size: 8.7px;
+    height: 11.4px;
+    line-height: 1.05;
+  }
+
+  .rs1-table-caracs td {
+    padding: 1px 2px;
+    line-height: 1.25;
+    font-size: 9.6px;
+  }
+
+  .rs1-ornament-bar {
+    height: 18px;
+    margin-bottom: 3px;
+  }
+
+  .rs1-vital-line {
+    font-size: 10px;
+  }
+
+  .rs1-official-table td {
+    height: 15.2px;
+    padding: 1px 2px;
+    font-size: 9.5px;
+  }
+
+  .rs1-official-table tr.rs1-category-row td {
+    padding: 1.5px 4px !important;
+    font-size: 8.5px;
+  }
+
+  .rs1-rank-sq {
+    width: 7px;
+    height: 7px;
+  }
+
+  .rs1-eq-protection-box {
+    padding: 4px 5px;
+    font-size: 9.2px;
+  }
+
+  .rs1-eq-prot-row {
+    margin-bottom: 3px;
+    line-height: 1.28;
+  }
+
+  .rs1-back-section {
+    padding: 5px 7px;
+    margin-bottom: 5px;
+  }
+
+  .rs1-back-two-cols {
+    margin-bottom: 5px;
+  }
+
+  .rs1-back-table td {
+    height: 18px;
+    padding: 1.5px 4px;
+    font-size: 9.2px;
+  }
+
+  .rs1-eq-col-table td {
+    height: 15.5px;
+    padding: 1.5px 3px;
+    font-size: 9px;
+  }
+
+  .rs1-notes-table td {
+    height: 16.5px;
+    line-height: 16.5px;
+  }
+
+  .rs1-title-banner,
   .rs1-official-table th,
-  .rs1-category-row td {
-    background: #f0f0f0 !important;
+  .rs1-official-table tr.rs1-category-row td,
+  .rs1-back-table th,
+  .rs1-eq-col-table th {
+    background: #efefef !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;
   }
 
-  .bubble.marked {
+  .rs1-rank-sq.marked {
     background: #000 !important;
     -webkit-print-color-adjust: exact;
     print-color-adjust: exact;

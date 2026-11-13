@@ -127,6 +127,9 @@ document.addEventListener('DOMContentLoaded', () => {
     monedas: { me: 0, mc: 0, mb: 0, mp: 0, mo: 2, mm: 0, gemas: 0 },
     equipo_texto: "",
     armas_inicio: { arma1: "", arma2: "" },
+    // Modo de visualización/impresión de RS-1 ('pdf' = completa solo lectura, 'papel' = editable en papel)
+    rs1_modo: "pdf",
+    rs1_marcar_grados_papel: true,
     equipo_comprado: [],
     peso_manual_override: false,
     inventario_manual_override: false,
@@ -1465,14 +1468,14 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <div class="prof-pd-pills" title="Puntos de desarrollo por nivel (Tabla CGT-4)">
-          <span class="pd-pill">MM: ${pd.mm||0}</span>
-          <span class="pd-pill">Armas: ${pd.armas||0}</span>
-          <span class="pd-pill">Gen: ${pd.generales||0}</span>
-          <span class="pd-pill">Subt: ${pd.subterfugio||0}</span>
-          <span class="pd-pill">Mág: ${pd.magicas||0}</span>
-          <span class="pd-pill">DF: ${pd.df||0}</span>
-          <span class="pd-pill">Id: ${pd.idiomas||0}</span>
-          <span class="pd-pill">Sort: ${pd.sortilegios||0}</span>
+          <span class="pd-pill">MM: ${pd.mm || 0}</span>
+          <span class="pd-pill">Armas: ${pd.armas || 0}</span>
+          <span class="pd-pill">Gen: ${pd.generales || 0}</span>
+          <span class="pd-pill">Subt: ${pd.subterfugio || 0}</span>
+          <span class="pd-pill">Mág: ${pd.magicas || 0}</span>
+          <span class="pd-pill">DF: ${pd.df || 0}</span>
+          <span class="pd-pill">Id: ${pd.idiomas || 0}</span>
+          <span class="pd-pill">Sort: ${pd.sortilegios || 0}</span>
         </div>
       `;
 
@@ -1555,7 +1558,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pd = state.puntos_desarrollo_profesion || {};
     const bPD = document.createElement('span');
     bPD.className = 'badge-tag';
-    bPD.innerHTML = `Puntos CGT-4: <strong>MM ${pd.mm||0}, Armas ${pd.armas||0}, Gen ${pd.generales||0}, Subt ${pd.subterfugio||0}, Mág ${pd.magicas||0}, DF ${pd.df||0}, Id ${pd.idiomas||0}, Sort ${pd.sortilegios||0}</strong>`;
+    bPD.innerHTML = `Puntos CGT-4: <strong>MM ${pd.mm || 0}, Armas ${pd.armas || 0}, Gen ${pd.generales || 0}, Subt ${pd.subterfugio || 0}, Mág ${pd.magicas || 0}, DF ${pd.df || 0}, Id ${pd.idiomas || 0}, Sort ${pd.sortilegios || 0}</strong>`;
     cont.appendChild(bPD);
   }
 
@@ -1926,9 +1929,9 @@ document.addEventListener('DOMContentLoaded', () => {
           <div>
             <label>Habilidad Elegida:</label>
             <select class="sel-hab-elegida" data-slot="${idx}">
-              ${slot.subopcion === 'secundaria' 
-                ? secundarias.map(s => `<option value="${s.id}" ${slot.hab === s.id ? 'selected' : ''}>${s.nombre} (${s.abr})</option>`).join('')
-                : obtenerHabilidadesPrimariasDesarrollables().map(h => `<option value="${h.id}" ${slot.hab === h.id ? 'selected' : ''}>${h.nombre}</option>`).join('')}
+              ${slot.subopcion === 'secundaria'
+          ? secundarias.map(s => `<option value="${s.id}" ${slot.hab === s.id ? 'selected' : ''}>${s.nombre} (${s.abr})</option>`).join('')
+          : obtenerHabilidadesPrimariasDesarrollables().map(h => `<option value="${h.id}" ${slot.hab === h.id ? 'selected' : ''}>${h.nombre}</option>`).join('')}
             </select>
           </div>
         </div>
@@ -1981,9 +1984,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <label>Característica a incrementar (+2 al valor base):</label>
             <select class="sel-inc-carac-1" data-slot="${idx}">
               ${CARACS_KEYS.map(c => {
-                const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
-                return `<option value="${c.key}" ${slot.carac_1 === c.key ? 'selected' : ''}>+2 a ${c.label} (${c.abr}) — [Base: ${base} ➔ Nuevo: ${base + 2}]</option>`;
-              }).join('')}
+          const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
+          return `<option value="${c.key}" ${slot.carac_1 === c.key ? 'selected' : ''}>+2 a ${c.label} (${c.abr}) — [Base: ${base} ➔ Nuevo: ${base + 2}]</option>`;
+        }).join('')}
             </select>
           </div>
         `;
@@ -1996,33 +1999,33 @@ document.addEventListener('DOMContentLoaded', () => {
                 <label class="small-text">1ª Carac. (+1):</label>
                 <select class="sel-inc-carac-1" data-slot="${idx}">
                   ${CARACS_KEYS.map(c => {
-                    const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
-                    return `<option value="${c.key}" ${slot.carac_1 === c.key ? 'selected' : ''}>${c.label} (${base} ➔ ${base + 1})</option>`;
-                  }).join('')}
+          const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
+          return `<option value="${c.key}" ${slot.carac_1 === c.key ? 'selected' : ''}>${c.label} (${base} ➔ ${base + 1})</option>`;
+        }).join('')}
                 </select>
               </div>
               <div>
                 <label class="small-text">2ª Carac. (+1):</label>
                 <select class="sel-inc-carac-2" data-slot="${idx}">
                   ${CARACS_KEYS.map(c => {
-                    const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
-                    return `<option value="${c.key}" ${slot.carac_2 === c.key ? 'selected' : ''}>${c.label} (${base} ➔ ${base + 1})</option>`;
-                  }).join('')}
+          const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
+          return `<option value="${c.key}" ${slot.carac_2 === c.key ? 'selected' : ''}>${c.label} (${base} ➔ ${base + 1})</option>`;
+        }).join('')}
                 </select>
               </div>
               <div>
                 <label class="small-text">3ª Carac. (+1):</label>
                 <select class="sel-inc-carac-3" data-slot="${idx}">
                   ${CARACS_KEYS.map(c => {
-                    const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
-                    return `<option value="${c.key}" ${slot.carac_3 === c.key ? 'selected' : ''}>${c.label} (${base} ➔ ${base + 1})</option>`;
-                  }).join('')}
+          const base = (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base !== undefined ? state.caracteristicas[c.key].tirada_base : state.caracteristicas[c.key].valor)) || 50;
+          return `<option value="${c.key}" ${slot.carac_3 === c.key ? 'selected' : ''}>${c.label} (${base} ➔ ${base + 1})</option>`;
+        }).join('')}
                 </select>
               </div>
             </div>
             ${(slot.carac_1 === slot.carac_2 || slot.carac_1 === slot.carac_3 || slot.carac_2 === slot.carac_3)
-              ? '<p class="small-text" style="color: #b91c1c; font-weight: 600; margin-top: 4px;">⚠️ Debes elegir 3 características diferentes para repartir el +1 a cada una.</p>'
-              : ''}
+            ? '<p class="small-text" style="color: #b91c1c; font-weight: 600; margin-top: 4px;">⚠️ Debes elegir 3 características diferentes para repartir el +1 a cada una.</p>'
+            : ''}
           </div>
         `;
       }
@@ -2112,9 +2115,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <label>Capacidad Especial (Tabla CGT-2):</label>
             <select class="sel-cap-esp" data-slot="${idx}">
               ${tablaCap.map(c => {
-                const tit = c.titulo_corto || TITULOS_CORTOS_CAPACIDADES[c.rango] || c.capacidad;
-                return `<option value="${c.rango}" ${slot.rango === c.rango ? 'selected' : ''}>${c.rango}: ${tit}</option>`;
-              }).join('')}
+        const tit = c.titulo_corto || TITULOS_CORTOS_CAPACIDADES[c.rango] || c.capacidad;
+        return `<option value="${c.rango}" ${slot.rango === c.rango ? 'selected' : ''}>${c.rango}: ${tit}</option>`;
+      }).join('')}
             </select>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
@@ -2314,9 +2317,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <label>Objeto Especial (Tabla CGT-2):</label>
             <select class="sel-obj-esp" data-slot="${idx}">
               ${tablaObj.map(o => {
-                const tit = o.titulo_corto || TITULOS_CORTOS_OBJETOS[o.rango] || o.objeto;
-                return `<option value="${o.rango}" ${slot.rango === o.rango ? 'selected' : ''}>${o.rango}: ${tit}</option>`;
-              }).join('')}
+        const tit = o.titulo_corto || TITULOS_CORTOS_OBJETOS[o.rango] || o.objeto;
+        return `<option value="${o.rango}" ${slot.rango === o.rango ? 'selected' : ''}>${o.rango}: ${tit}</option>`;
+      }).join('')}
             </select>
           </div>
           <div style="display: flex; align-items: center; gap: 8px;">
@@ -4196,10 +4199,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <div style="display: flex; align-items: center; gap: 8px; flex-grow: 1;">
           <label for="sel-nueva-secundaria" style="font-weight: 600; font-size: 13px; color: var(--c-sepia-dark); white-space: nowrap;">Añadir otra Habilidad Secundaria:</label>
           <select id="sel-nueva-secundaria" class="form-control" style="max-width: 320px; font-size: 13px; padding: 4px 8px;">
-            ${secundariasDisponibles.length > 0 
-              ? secundariasDisponibles.map(s => `<option value="${s.id}">${s.nombre} (${s.abr} - ${s.sufijo})</option>`).join('')
-              : '<option disabled>Todas las habilidades secundarias han sido añadidas</option>'
-            }
+            ${secundariasDisponibles.length > 0
+        ? secundariasDisponibles.map(s => `<option value="${s.id}">${s.nombre} (${s.abr} - ${s.sufijo})</option>`).join('')
+        : '<option disabled>Todas las habilidades secundarias han sido añadidas</option>'
+      }
           </select>
           <button id="btn-add-secundaria" class="btn btn-secondary btn-small" ${secundariasDisponibles.length === 0 ? 'disabled' : ''} style="padding: 4px 12px; font-size: 12px; font-weight: 600;">
             + Añadir
@@ -4497,10 +4500,10 @@ document.addEventListener('DOMContentLoaded', () => {
   // COMBATE, VIDA Y EQUIPO (BT-5)
   // =========================================================================
   function sincronizarTiradasPV(forzar = false) {
-    const gDF = (state.grados_adolescencia.desarrollo_fisico || 0) + 
-                (state.grados_desarrollo.desarrollo_fisico || 0) + 
-                (state.historial_grados_primaria.desarrollo_fisico || 0);
-    
+    const gDF = (state.grados_adolescencia.desarrollo_fisico || 0) +
+      (state.grados_desarrollo.desarrollo_fisico || 0) +
+      (state.historial_grados_primaria.desarrollo_fisico || 0);
+
     if (!Array.isArray(state.combate.tiradas_pv)) {
       state.combate.tiradas_pv = [];
     }
@@ -4568,9 +4571,9 @@ document.addEventListener('DOMContentLoaded', () => {
   function calcularDatosArmaduraMM(armMeta) {
     const armId = armMeta.id;
     const gAdol = (state.grados_adolescencia && state.grados_adolescencia[armId]) || 0;
-    const gDes  = (state.grados_desarrollo && state.grados_desarrollo[armId]) || 0;
+    const gDes = (state.grados_desarrollo && state.grados_desarrollo[armId]) || 0;
     const gHist = (state.historial_grados_primaria && state.historial_grados_primaria[armId]) || 0;
-    const gTot  = gAdol + gDes + gHist;
+    const gTot = gAdol + gDes + gHist;
 
     const bonoGrado = REGLAS_MERP.obtenerBonoGradoBT4(gTot, true);
     const bonoCarac = (state.caracteristicas && state.caracteristicas[armMeta.carac] && state.caracteristicas[armMeta.carac].bono_total) || 0;
@@ -4690,8 +4693,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function obtenerGradosHabilidad(habId) {
     return ((state.grados_adolescencia && state.grados_adolescencia[habId]) || 0)
-         + ((state.grados_desarrollo && state.grados_desarrollo[habId]) || 0)
-         + ((state.historial_grados_primaria && state.historial_grados_primaria[habId]) || 0);
+      + ((state.grados_desarrollo && state.grados_desarrollo[habId]) || 0)
+      + ((state.historial_grados_primaria && state.historial_grados_primaria[habId]) || 0);
   }
 
   /** Calcula la Bonificación Ofensiva (BO) base del personaje en una habilidad de armas dada. */
@@ -4726,9 +4729,9 @@ document.addEventListener('DOMContentLoaded', () => {
     let rem = Math.abs(Math.round(totalMe));
     if (rem === 0) return "0 me";
     const mo = Math.floor(rem / 10000); rem %= 10000;
-    const mp = Math.floor(rem / 1000);  rem %= 1000;
-    const mb = Math.floor(rem / 100);   rem %= 100;
-    const mc = Math.floor(rem / 10);    rem %= 10;
+    const mp = Math.floor(rem / 1000); rem %= 1000;
+    const mb = Math.floor(rem / 100); rem %= 100;
+    const mc = Math.floor(rem / 10); rem %= 10;
     const me = rem;
     const partes = [];
     if (mo > 0) partes.push(`${mo} mo`);
@@ -4785,8 +4788,8 @@ document.addEventListener('DOMContentLoaded', () => {
   /** Actualiza el botón '+ Comprar' según si el artículo seleccionado y la cantidad caben en el saldo restante. */
   function actualizarEstadoBotonCompra() {
     const selItem = document.getElementById("eq-shop-item-select");
-    const inpQty  = document.getElementById("eq-shop-qty-input");
-    const btnBuy  = document.getElementById("btn-eq-shop-buy");
+    const inpQty = document.getElementById("eq-shop-qty-input");
+    const btnBuy = document.getElementById("btn-eq-shop-buy");
     if (!btnBuy || !selItem) return;
 
     const { restanteMe } = calcularPresupuestoYRestanteME();
@@ -4834,13 +4837,13 @@ document.addEventListener('DOMContentLoaded', () => {
     selItem.innerHTML = grupos.map(g => `
       <optgroup label="${g.label}">
         ${g.items.map(it => {
-          const pesoTxt = it.puesto_sin_peso ? `${it.peso} kg (0 kg puesto)` : `${it.peso} kg`;
-          const asequible = (it.precio_me || 0) <= restanteMe;
-          const disAttr = asequible ? "" : " disabled";
-          const lockPrefix = asequible ? "" : "🔒 ";
-          const lockSuffix = asequible ? "" : " — Sin saldo suficiente";
-          return `<option value="${it.cat}::${it.id}"${disAttr}>${lockPrefix}${it.nombre} — ${it.precio} (${pesoTxt})${lockSuffix}</option>`;
-        }).join("")}
+      const pesoTxt = it.puesto_sin_peso ? `${it.peso} kg (0 kg puesto)` : `${it.peso} kg`;
+      const asequible = (it.precio_me || 0) <= restanteMe;
+      const disAttr = asequible ? "" : " disabled";
+      const lockPrefix = asequible ? "" : "🔒 ";
+      const lockSuffix = asequible ? "" : " — Sin saldo suficiente";
+      return `<option value="${it.cat}::${it.id}"${disAttr}>${lockPrefix}${it.nombre} — ${it.precio} (${pesoTxt})${lockSuffix}</option>`;
+    }).join("")}
       </optgroup>
     `).join("");
 
@@ -4875,11 +4878,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // 1. Armaduras gratuitas (Bonificación de MM >= +10) y Selector de Armadura
     const gratis = calcularArmadurasGratis();
-    const banner  = document.getElementById("eq-armadura-gratis-banner");
+    const banner = document.getElementById("eq-armadura-gratis-banner");
     const bannerN = document.getElementById("eq-armadura-no-gratis-banner");
     const textoEl = document.getElementById("eq-armadura-gratis-texto");
-    const btnsEl  = document.getElementById("eq-armadura-gratis-btns");
-    const selArm  = document.getElementById("eq-armadura-select");
+    const btnsEl = document.getElementById("eq-armadura-gratis-btns");
+    const selArm = document.getElementById("eq-armadura-select");
 
     if (selArm) {
       const armActual = (state.equipo_protector && state.equipo_protector.armadura) || "Sin armadura";
@@ -4917,7 +4920,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     if (gratis.length > 0) {
-      if (banner)  banner.style.display  = "";
+      if (banner) banner.style.display = "";
       if (bannerN) bannerN.style.display = "none";
       if (textoEl) {
         textoEl.textContent = gratis.map(a => `${a.label} (${a.gTot} gr., Bono MM +${a.bono})`).join(" • ");
@@ -4939,9 +4942,9 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       }
     } else {
-      if (banner)  banner.style.display  = "none";
+      if (banner) banner.style.display = "none";
       if (bannerN) bannerN.style.display = "";
-      if (btnsEl)  btnsEl.innerHTML = "";
+      if (btnsEl) btnsEl.innerHTML = "";
     }
 
     // 1.b. Bloquear/Desbloquear Escudo, Yelmo, Brazales y Grebas según si se han comprado en ST-4
@@ -5245,17 +5248,17 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Renderizar tabla de artículos comprados
     const emptyEl = document.getElementById("eq-comprados-empty");
-    const wrapEl  = document.getElementById("eq-comprados-table-wrap");
+    const wrapEl = document.getElementById("eq-comprados-table-wrap");
     const tbodyEl = document.getElementById("eq-comprados-tbody");
 
     if (tbodyEl && emptyEl && wrapEl) {
       if (!state.equipo_comprado || state.equipo_comprado.length === 0) {
         emptyEl.style.display = "";
-        wrapEl.style.display  = "none";
+        wrapEl.style.display = "none";
         tbodyEl.innerHTML = "";
       } else {
         emptyEl.style.display = "none";
-        wrapEl.style.display  = "";
+        wrapEl.style.display = "";
         tbodyEl.innerHTML = state.equipo_comprado.map((it, idx) => {
           const cant = Math.max(1, parseInt(it.cantidad, 10) || 1);
           const costeTotTxt = formatearMonedasME((it.precio_me || 0) * cant);
@@ -5468,7 +5471,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnShopBuy) {
       btnShopBuy.addEventListener('click', () => {
         const selItem = document.getElementById('eq-shop-item-select');
-        const inpQty  = document.getElementById('eq-shop-qty-input');
+        const inpQty = document.getElementById('eq-shop-qty-input');
         if (!selItem || !selItem.value) return;
         const [catKey, itemId] = selItem.value.split("::");
         const cant = Math.max(1, parseInt(inpQty ? inpQty.value : "1", 10) || 1);
@@ -5585,8 +5588,59 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-guardar-py').addEventListener('click', guardarPersonajeServidor);
     document.getElementById('btn-descargar-sheet').addEventListener('click', descargarPython);
     document.getElementById('btn-descargar-py').addEventListener('click', descargarPython);
-    document.getElementById('btn-print-sheet').addEventListener('click', () => window.print());
-    document.getElementById('btn-imprimir-rs1').addEventListener('click', () => window.print());
+    document.getElementById('btn-print-sheet').addEventListener('click', () => {
+      renderizarHojaRS1();
+      window.print();
+    });
+    document.getElementById('btn-imprimir-rs1').addEventListener('click', () => {
+      renderizarHojaRS1();
+      window.print();
+    });
+
+    const actualizarControlesModoRS1 = () => {
+      const esPapel = state.rs1_modo === 'papel';
+      const btnPdf = document.getElementById('btn-rs1-mode-pdf');
+      const btnPapel = document.getElementById('btn-rs1-mode-papel');
+      const optsPapel = document.getElementById('rs1-papel-opts');
+      const hint = document.getElementById('rs1-mode-hint');
+      const chkMarcar = document.getElementById('chk-rs1-marcar-grados');
+
+      if (btnPdf) btnPdf.classList.toggle('active', !esPapel);
+      if (btnPapel) btnPapel.classList.toggle('active', esPapel);
+      if (optsPapel) optsPapel.style.display = esPapel ? 'inline-flex' : 'none';
+      if (chkMarcar) chkMarcar.checked = state.rs1_marcar_grados_papel !== false;
+      if (hint) {
+        hint.innerHTML = esPapel
+          ? '<strong>✏️ Modo Editable en Papel:</strong> Conserva impreso todo el Nivel 1 completo y añade la columna <strong>[NUEVO]</strong> junto a huecos <code>[ &nbsp; ]</code> y líneas para actualizar XP, grados, PV/PP actuales, idiomas, sortilegios, armas, equipo y dinero a lápiz en 2 páginas A4.'
+          : '<strong>📄 Modo Completa (PDF):</strong> Todos los bonos y valores calculados están rellenos listos para guardar en PDF. Máximo 2 páginas A4 (Anverso RS-1 + Reverso).';
+      }
+    };
+
+    const btnModePdf = document.getElementById('btn-rs1-mode-pdf');
+    const btnModePapel = document.getElementById('btn-rs1-mode-papel');
+    const chkMarcarGrados = document.getElementById('chk-rs1-marcar-grados');
+
+    if (btnModePdf) {
+      btnModePdf.addEventListener('click', () => {
+        state.rs1_modo = 'pdf';
+        actualizarControlesModoRS1();
+        renderizarHojaRS1();
+      });
+    }
+    if (btnModePapel) {
+      btnModePapel.addEventListener('click', () => {
+        state.rs1_modo = 'papel';
+        actualizarControlesModoRS1();
+        renderizarHojaRS1();
+      });
+    }
+    if (chkMarcarGrados) {
+      chkMarcarGrados.addEventListener('change', e => {
+        state.rs1_marcar_grados_papel = Boolean(e.target.checked);
+        renderizarHojaRS1();
+      });
+    }
+    actualizarControlesModoRS1();
 
     document.getElementById('btn-toggle-python-view').addEventListener('click', () => {
       const modal = document.getElementById('python-code-modal');
@@ -5647,7 +5701,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const bonoBT1 = REGLAS_MERP.obtenerBonoBT1(stat.valor);
       stat.bono_normal = bonoBT1.bono;
-      
+
       // REGLAS MERP (Pág. 28, BT-1):
       // Solo Inteligencia (Esencia) o Intuición (Canalización) otorgan Puntos de Poder por nivel.
       // Fuerza, Agilidad, Constitución y Presencia NUNCA otorgan PP.
@@ -5762,7 +5816,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pvDiceCont = document.getElementById('pv-dice-values');
     if (pvDiceCont) {
       pvDiceCont.innerHTML = (state.combate.tiradas_pv || []).map((d, idx) => `
-        <span class="pv-die" title="Dado #${idx+1}: ${d}${state.historial_resistencia_dolor ? ' (+3 Resistencia al dolor)' : ''}">
+        <span class="pv-die" title="Dado #${idx + 1}: ${d}${state.historial_resistencia_dolor ? ' (+3 Resistencia al dolor)' : ''}">
           ${d}${state.historial_resistencia_dolor ? '<small style="font-size:9px; color:#15803d; margin-left:1px;">+3</small>' : ''}
         </span>
       `).join('');
@@ -6010,289 +6064,639 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // =========================================================================
-  // RENDERIZADO DE LA HOJA OFICIAL RS-1 (PÁG. 196)
+  // RENDERIZADO DE LA HOJA OFICIAL RS-1 (PÁG. 196) — ANVERSO Y REVERSO
   // =========================================================================
+  function renderizarCasillasGradosRS1(max5, max2, grados, guideText, marcar) {
+    const mkBoxes = (count, startIdx) => {
+      let out = '<span class="rs1-box-group">';
+      for (let i = 0; i < count; i++) {
+        const filled = marcar && (startIdx + i) < grados;
+        out += `<span class="rs1-rank-sq${filled ? ' marked' : ''}"></span>`;
+      }
+      out += '</span>';
+      return out;
+    };
+
+    if (max2 === 0) {
+      // Movimiento y Maniobra: 2, 3, 5, 7 o 9 casillas + texto guía oficial ("máximo número de grados")
+      let boxesHtml = '';
+      if (max5 <= 5) {
+        boxesHtml = mkBoxes(max5, 0);
+      } else {
+        boxesHtml = mkBoxes(5, 0) + mkBoxes(max5 - 5, 5);
+      }
+      const extra = (marcar && grados > max5) ? `<span class="rs1-rank-extra">+${grados - max5}</span>` : '';
+      return {
+        isMM: true,
+        colLeftHtml: `${boxesHtml}${extra}${guideText ? `<span class="rs1-mm-guide">${guideText}</span>` : ''}`
+      };
+    }
+
+    const g5Html = mkBoxes(5, 0) + mkBoxes(5, 5);
+    const g2Html = mkBoxes(5, 10) + ((marcar && grados > 15) ? `<span class="rs1-rank-extra">+${grados - 15}</span>` : '');
+    return {
+      isMM: false,
+      g5Html,
+      g2Html
+    };
+  }
+
+  function obtenerArmasPersonajeParaRS1() {
+    const catalogoArmas = obtenerCatalogoArmasST4();
+    const encontrar = id => catalogoArmas.find(a => a.id === id) || null;
+    const lista = [];
+    const a1 = state.armas_inicio && state.armas_inicio.arma1 ? encontrar(state.armas_inicio.arma1) : null;
+    const a2 = state.armas_inicio && state.armas_inicio.arma2 ? encontrar(state.armas_inicio.arma2) : null;
+    if (a1) lista.push({ origen: "Inicial #1", arma: a1 });
+    if (a2) lista.push({ origen: "Inicial #2", arma: a2 });
+    (state.equipo_comprado || []).forEach(it => {
+      if (it.cat === "armas") {
+        const obj = encontrar(it.id);
+        if (obj) lista.push({ origen: `ST-4 (x${it.cantidad || 1})`, arma: obj });
+      }
+    });
+    return lista;
+  }
+
   function renderizarHojaRS1() {
     const elNombre = document.getElementById('rs1-val-nombre');
     if (!elNombre) return;
 
+    const esPapel = state.rs1_modo === 'papel';
+    const marcarGrados = !esPapel || (state.rs1_marcar_grados_papel !== false);
+    const fmtS = v => `${v >= 0 ? '+' : ''}${v}`;
+    const setText = (id, val) => {
+      const el = document.getElementById(id);
+      if (el) el.textContent = val;
+    };
+
+    const blankLine = '<span class="rs1-cell-line"></span>';
+
+    // 1. Bloque superior izquierdo (Identidad + Profesión + Nivel)
     elNombre.textContent = state.datos_generales.nombre || "—";
-    document.getElementById('rs1-val-raza').textContent = state.raza || "—";
-    document.getElementById('rs1-val-estatura').textContent = state.datos_generales.estatura || "—";
-    document.getElementById('rs1-val-peso').textContent = state.datos_generales.peso || "—";
-    document.getElementById('rs1-val-pelo').textContent = state.datos_generales.pelo || "—";
-    document.getElementById('rs1-val-ojos').textContent = state.datos_generales.ojos || "—";
-    document.getElementById('rs1-val-actitud').textContent = state.datos_generales.actitud || "—";
-    document.getElementById('rs1-val-especial').textContent = state.datos_generales.especial || "—";
+    setText('rs1-val-raza', state.raza || "—");
+    setText('rs1-val-estatura', state.datos_generales.estatura || "—");
+    setText('rs1-val-peso', state.datos_generales.peso || "—");
+    setText('rs1-val-pelo', state.datos_generales.pelo || "—");
+    setText('rs1-val-ojos', state.datos_generales.ojos || "—");
+    setText('rs1-val-actitud', state.datos_generales.actitud || "—");
+    setText('rs1-val-especial', state.datos_generales.especial || "—");
+    setText('rs1-val-profesion', state.profesion || "—");
+    const elNivel = document.getElementById('rs1-val-nivel');
+    if (elNivel) {
+      const nv = String(state.datos_generales.nivel ?? 1);
+      if (esPapel) elNivel.innerHTML = `${nv} <span class="rs1-edit-bracket">[ &nbsp;&nbsp; ]</span>`;
+      else elNivel.textContent = nv;
+    }
 
-    // 2. Idiomas RS-1 (1 a 8)
+    // 2. Idiomas RS-1 (1 a 8 en tabla compacta)
     const langsCont = document.getElementById('rs1-langs-list');
-    langsCont.innerHTML = '';
-    for (let i = 0; i < 8; i++) {
-      const idData = state.idiomas[i];
-      const div = document.createElement('div');
-      div.className = 'rs1-lang-item';
-      if (idData && idData.nombre) {
-        div.innerHTML = `<div class="lang-name-group"><span class="lang-num">${i + 1})</span> <span class="lang-name">${idData.nombre}</span></div> <strong class="lang-grade">${idData.grado}</strong>`;
-      } else {
-        div.innerHTML = `<div class="lang-name-group"><span class="lang-num">${i + 1})</span> <span class="lang-name empty-line"></span></div> <span class="lang-grade"></span>`;
-      }
-      langsCont.appendChild(div);
-    }
-
-    // 3. Sortilegios RS-1 (1 a 8)
-    const spellsCont = document.getElementById('rs1-spells-list');
-    spellsCont.innerHTML = '';
-    const aprendidas = state.listas_sortilegios || [];
-    const noAprendidas = (state.intentos_sortilegios || [])
-      .filter(it => !aprendidas.includes(it.lista));
-
-    const todasLineas = [
-      ...aprendidas.map(nom => ({ nom, aprendida: true, mark: '(X)' })),
-      ...noAprendidas.map(it => ({ nom: it.lista, aprendida: false, mark: `(${it.prob}%)` }))
-    ];
-
-    for (let i = 0; i < 8; i++) {
-      const it = todasLineas[i];
-      const div = document.createElement('div');
-      div.className = 'rs1-spell-item';
-      if (it) {
-        if (it.aprendida) {
-          div.innerHTML = `<div class="spell-name-group"><span class="spell-num">${i + 1})</span> <span class="spell-name">${it.nom}</span></div> <span class="spell-mark" style="color: #15803d; font-weight: bold;">(X)</span>`;
+    if (langsCont) {
+      langsCont.innerHTML = '';
+      for (let i = 0; i < 8; i++) {
+        const idData = state.idiomas[i];
+        const tr = document.createElement('tr');
+        tr.className = 'rs1-lang-item';
+        if (idData && idData.nombre) {
+          const gVal = String(idData.grado ?? '');
+          const gradoHtml = esPapel ? `${gVal}<span class="rs1-edit-bracket-sm">[ &nbsp; ]</span>` : gVal;
+          tr.innerHTML = `<td class="mini-num">${i + 1})</td><td class="mini-line">${idData.nombre}</td><td class="mini-grade">${gradoHtml}</td>`;
         } else {
-          div.innerHTML = `<div class="spell-name-group"><span class="spell-num">${i + 1})</span> <span class="spell-name" style="color: #854d0e; font-style: italic;">${it.nom}</span></div> <span class="spell-mark" style="color: #854d0e; font-weight: bold;">${it.mark}</span>`;
+          tr.innerHTML = `<td class="mini-num">${i + 1})</td><td class="mini-line"></td><td class="mini-grade">${esPapel ? '<span class="rs1-edit-bracket-sm">[ &nbsp; ]</span>' : ''}</td>`;
         }
-      } else {
-        div.innerHTML = `<div class="spell-name-group"><span class="spell-num">${i + 1})</span> <span class="spell-name empty-line"></span></div> <span class="spell-mark">( )</span>`;
+        langsCont.appendChild(tr);
       }
-      spellsCont.appendChild(div);
     }
 
-    // 4. Tabla de Características RS-1
+    // 3. Listas de Sortilegios RS-1 (1 a 14 en tabla compacta, idéntico a pág. 196)
+    const spellsCont = document.getElementById('rs1-spells-list');
+    if (spellsCont) {
+      spellsCont.innerHTML = '';
+      const aprendidas = state.listas_sortilegios || [];
+      const noAprendidas = (state.intentos_sortilegios || [])
+        .filter(it => !aprendidas.includes(it.lista));
+
+      const todasLineas = [
+        ...aprendidas.map(nom => ({ nom, aprendida: true, mark: '(X)', prob: null })),
+        ...noAprendidas.map(it => ({ nom: it.lista, aprendida: false, mark: `(${it.prob}%)`, prob: it.prob }))
+      ];
+
+      for (let i = 0; i < 14; i++) {
+        const it = todasLineas[i];
+        const tr = document.createElement('tr');
+        tr.className = 'rs1-spell-item';
+        if (it) {
+          if (it.aprendida) {
+            tr.innerHTML = `<td class="mini-num">${i + 1})</td><td class="mini-line">${it.nom}</td><td class="mini-prob" style="color: #15803d; font-weight: bold;">(X)</td>`;
+          } else if (esPapel) {
+            tr.innerHTML = `<td class="mini-num">${i + 1})</td><td class="mini-line" style="font-style: italic;">${it.nom}</td><td class="mini-prob">${it.prob}% <span class="rs1-edit-bracket-sm">( &nbsp; )</span></td>`;
+          } else {
+            tr.innerHTML = `<td class="mini-num">${i + 1})</td><td class="mini-line" style="color: #854d0e; font-style: italic;">${it.nom}</td><td class="mini-prob" style="color: #854d0e; font-weight: bold;">${it.mark}</td>`;
+          }
+        } else {
+          tr.innerHTML = `<td class="mini-num">${i + 1})</td><td class="mini-line"></td><td class="mini-prob">( &nbsp;&nbsp; )</td>`;
+        }
+        spellsCont.appendChild(tr);
+      }
+    }
+
+    // 4. Tabla de Características RS-1 (siempre fija: Valor, Normal, Raza, Total)
     const caracsTbody = document.getElementById('rs1-caracs-tbody');
-    caracsTbody.innerHTML = '';
-    CARACS_KEYS.forEach(c => {
-      const s = state.caracteristicas[c.key];
-      const tr = document.createElement('tr');
-      tr.innerHTML = `
-        <td class="col-name">${c.label}</td>
-        <td class="col-abr">${c.abr}</td>
-        <td class="col-val">${s.valor}</td>
-        <td class="col-bono">${s.bono_normal >= 0 ? '+' : ''}${s.bono_normal}</td>
-        <td class="col-raza">${s.mod_raza >= 0 ? '+' : ''}${s.mod_raza}</td>
-        <td class="col-tot"><strong>${s.bono_total >= 0 ? '+' : ''}${s.bono_total}</strong></td>
+    if (caracsTbody) {
+      caracsTbody.innerHTML = '';
+      CARACS_KEYS.forEach(c => {
+        const s = state.caracteristicas[c.key];
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="col-name">${c.label}</td>
+          <td class="col-abr">${c.abr}</td>
+          <td class="col-val">${s.valor}</td>
+          <td class="col-bono">${fmtS(s.bono_normal)}</td>
+          <td class="col-raza">${fmtS(s.mod_raza)}</td>
+          <td class="col-tot"><strong>${fmtS(s.bono_total)}</strong></td>
+        `;
+        caracsTbody.appendChild(tr);
+      });
+
+      const ap = state.caracteristicas.apariencia;
+      const trAp = document.createElement('tr');
+      trAp.innerHTML = `
+        <td class="col-name">Apariencia</td>
+        <td class="col-abr">APA</td>
+        <td class="col-val">${ap.valor}</td>
+        <td class="col-bono">${fmtS(ap.bono_presencia)}</td>
+        <td class="col-raza">—</td>
+        <td class="col-tot"><strong>${ap.total}</strong></td>
       `;
-      caracsTbody.appendChild(tr);
-    });
+      caracsTbody.appendChild(trAp);
+    }
 
-    const ap = state.caracteristicas.apariencia;
-    const trAp = document.createElement('tr');
-    trAp.innerHTML = `
-      <td class="col-name">Apariencia</td>
-      <td class="col-abr">APA</td>
-      <td class="col-val">${ap.valor}</td>
-      <td class="col-bono">${ap.bono_presencia >= 0 ? '+' : ''}${ap.bono_presencia}</td>
-      <td class="col-raza">—</td>
-      <td class="col-tot"><strong>${ap.total}</strong></td>
-    `;
-    caracsTbody.appendChild(trAp);
-
-    // 5. Vitales RS-1
-    document.getElementById('rs1-val-profesion').textContent = state.profesion;
-    document.getElementById('rs1-val-nivel').textContent = state.datos_generales.nivel;
-    document.getElementById('rs1-val-exp').textContent = state.datos_generales.puntos_experiencia.toLocaleString('es-ES');
-    document.getElementById('rs1-val-dominio').textContent = state.dominio_magia;
-    document.getElementById('rs1-val-pp-rate').textContent = state.caracteristicas[state.dominio_magia === 'Esencia' ? 'inteligencia' : 'intuicion'].pp || 0;
-    document.getElementById('rs1-val-pp-total').textContent = state.combate.puntos_poder;
-    document.getElementById('rs1-val-pv').textContent = state.combate.puntos_vida;
-    document.getElementById('rs1-val-bd').textContent = `${state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0) >= 0 ? '+' : ''}${state.caracteristicas.agilidad.bono_total + (state.equipo_protector.escudo ? 25 : 0)}`;
-    document.getElementById('rs1-val-carga').textContent = state.combate.penalizacion_carga;
-
-    // 6. Tabla Central de Habilidades RS-1
-    const skillsTbody = document.getElementById('rs1-skills-table-body');
-    skillsTbody.innerHTML = '';
-
+    // 5. Vitales RS-1 (Dominio, PP, PV, Experiencia, Penalización por Carga)
     const sumaDados = (state.combate.tiradas_pv || []).reduce((a, b) => a + b, 0);
     const bonoResistencia = state.historial_resistencia_dolor ? (3 * (state.combate.tiradas_pv || []).length) : 0;
     const bonoDFExtra = (state.historial_bonos_habilidades && state.historial_bonos_habilidades.desarrollo_fisico) || 0;
     const bonoCON = state.caracteristicas.constitucion.bono_total || 0;
     const baseVida = 5;
     const pvTotal = sumaDados + bonoResistencia + bonoDFExtra + bonoCON + baseVida;
+    const ppRate = state.caracteristicas[state.dominio_magia === 'Esencia' ? 'inteligencia' : 'intuicion'].pp || 0;
+    const ppTotal = state.combate.puntos_poder || 0;
+    const fueBono = state.caracteristicas.fuerza.bono_total || 0;
+    const penBT5 = state.combate.penalizacion_peso || 0;
+    const penCargaFinal = state.combate.penalizacion_carga || 0;
+    const bdTotal = (state.caracteristicas.agilidad.bono_total || 0)
+      + (state.equipo_protector.escudo ? 25 : 0)
+      + obtenerBonoRacialBD()
+      + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
 
-    (REGLAS_MERP.habilidadesRS1 || []).forEach(cat => {
-      const catRow = document.createElement('tr');
-      catRow.className = 'rs1-category-row';
-      catRow.innerHTML = `<td colspan="7"><strong>${cat.categoria}</strong></td>`;
-      skillsTbody.appendChild(catRow);
-
-      const catKey = mapearCategoriaKey(cat.categoria);
-      const bProf = state.bonificaciones_profesion || {};
-      const nivel = Math.max(1, (state.datos_generales && state.datos_generales.nivel) || 1);
-
-      cat.items.forEach(item => {
-        const gAdol = state.grados_adolescencia[item.id] || 0;
-        const gDes = state.grados_desarrollo[item.id] || 0;
-        const gHist = state.historial_grados_primaria[item.id] || 0;
-        const gTot = gAdol + gDes + gHist;
-
-        let bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, item.admiteGrados);
-        const caracKey = item.carac;
-        let bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
-
-        let esp1 = calcularEsp1ItemHabilidad(item, catKey);
-        let esp2 = 0;
-
-        if (bProf[item.id]) esp2 += bProf[item.id] * nivel;
-        else if (bProf[catKey]) esp2 += bProf[catKey] * nivel;
-
-        if (state.bonos_objeto[item.id]) esp2 += state.bonos_objeto[item.id];
-
-        if (state.historial_bonos_habilidades) {
-          if (state.historial_bonos_habilidades[item.id]) esp2 += state.historial_bonos_habilidades[item.id];
-          if ((catKey === "armas" || item.sufijo === "BO") && state.historial_bonos_habilidades['bo_todas']) esp2 += state.historial_bonos_habilidades['bo_todas'];
-          if ((catKey === "mm" || item.sufijo === "MM") && state.historial_bonos_habilidades['mm_todas']) esp2 += state.historial_bonos_habilidades['mm_todas'];
-        }
-
-        if (item.id === "percepcion" && state.equipo_protector.yelmo) esp2 -= 5;
-        if (catKey === "armas" && state.equipo_protector.brazales) esp2 -= 5;
-        if (catKey === "mm" && state.equipo_protector.grebas) esp2 -= 5;
-
-        let total = bonoGrado + bonoCarac + esp1 + esp2;
-        if (item.id === "bonificacion_defensiva") {
-          esp2 = (state.equipo_protector.escudo ? 25 : 0) + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
-          total = state.caracteristicas.agilidad.bono_total + esp1 + esp2;
-        } else if (item.id === "desarrollo_fisico") {
-          bonoGrado = sumaDados + bonoResistencia;
-          esp1 = baseVida;
-          esp2 = bonoDFExtra;
-          bonoCarac = bonoCON;
-          total = pvTotal;
-        } else if (item.id.startsWith("tr_")) {
-          total = bonoCarac + esp1 + esp2;
-        }
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="col-hab">${item.nombre}</td>
-          <td class="col-grados">${item.admiteGrados ? gTot : 'xx'}</td>
-          <td class="col-bono">${item.admiteGrados ? (item.id === "desarrollo_fisico" ? `${bonoGrado}` : `${bonoGrado >= 0 ? '+' : ''}${bonoGrado}`) : 'xx'}</td>
-          <td class="col-bono">${item.abr ? `${bonoCarac >= 0 ? '+' : ''}${bonoCarac} ${item.abr}` : '—'}</td>
-          <td class="col-esp">${esp1 !== 0 ? `${esp1 >= 0 ? '+' : ''}${esp1}` : '—'}</td>
-          <td class="col-esp">${esp2 !== 0 ? `${esp2 >= 0 ? '+' : ''}${esp2}` : '—'}</td>
-          <td class="col-total"><strong>${total >= 0 ? '+' : ''}${total} ${item.id === "desarrollo_fisico" ? 'PV' : (item.sufijo || '')}</strong></td>
-        `;
-        skillsTbody.appendChild(tr);
-      });
-    });
-
-    // 6.b. Habilidades Secundarias (Pág. 18, Sec. 2.33)
-    if (state.habilidades_secundarias && state.habilidades_secundarias.length > 0) {
-      const secCatRow = document.createElement('tr');
-      secCatRow.className = 'rs1-category-row';
-      secCatRow.innerHTML = `<td colspan="7"><strong>HABILIDADES SECUNDARIAS (Pág. 18, Sec. 2.33)</strong></td>`;
-      skillsTbody.appendChild(secCatRow);
-
-      state.habilidades_secundarias.forEach(s => {
-        const gHist = s.grados_historial || 0;
-        const gDes = s.grados_desarrollo || 0;
-        const gTot = gHist + gDes;
-        const bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, true);
-        const caracKey = s.carac;
-        const bonoCarac = caracKey && state.caracteristicas[caracKey] ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
-        const esp1 = obtenerBonoRacialSecundaria(s.id);
-        let esp2 = (s.bono_esp || 0) + (s.bono_obj || 0);
-        if (s.sufijo === "MM" && state.historial_bonos_habilidades && state.historial_bonos_habilidades['mm_todas']) {
-          esp2 += state.historial_bonos_habilidades['mm_todas'];
-        }
-        const total = bonoGrado + bonoCarac + esp1 + esp2;
-
-        const tr = document.createElement('tr');
-        tr.innerHTML = `
-          <td class="col-hab">${s.nombre}</td>
-          <td class="col-grados">${gTot}</td>
-          <td class="col-bono">${bonoGrado >= 0 ? '+' : ''}${bonoGrado}</td>
-          <td class="col-bono">${s.abr ? `${bonoCarac >= 0 ? '+' : ''}${bonoCarac} ${s.abr}` : '—'}</td>
-          <td class="col-esp">${esp1 !== 0 ? `${esp1 >= 0 ? '+' : ''}${esp1}` : '—'}</td>
-          <td class="col-esp">${esp2 !== 0 ? `${esp2 >= 0 ? '+' : ''}${esp2}` : '—'}</td>
-          <td class="col-total"><strong>${total >= 0 ? '+' : ''}${total} ${s.sufijo || ''}</strong></td>
-        `;
-        skillsTbody.appendChild(tr);
-      });
+    setText('rs1-val-dominio', state.dominio_magia || "—");
+    const elPpLine = document.getElementById('rs1-val-pp-line');
+    if (elPpLine) {
+      elPpLine.innerHTML = esPapel
+        ? `${ppTotal} (${ppRate}/niv) <span class="rs1-edit-bracket-sm">[ &nbsp; ]</span> &nbsp; <span style="font-weight:400;font-size:9px;">Act: _________</span>`
+        : `${ppTotal} (${ppRate} / nivel)`;
+    }
+    const elPvLine = document.getElementById('rs1-val-pv-line');
+    if (elPvLine) {
+      elPvLine.innerHTML = esPapel
+        ? `${pvTotal} PV <span class="rs1-edit-bracket-sm">[ &nbsp; ]</span> &nbsp; <span style="font-weight:400;font-size:9px;">Act: _______ · Her: _______</span>`
+        : `${pvTotal} PV &nbsp; <span style="font-weight:400;font-size:9.5px;">(Heridas: __________)</span>`;
+    }
+    const elExp = document.getElementById('rs1-val-exp');
+    if (elExp) {
+      const xpTxt = (state.datos_generales.puntos_experiencia || 0).toLocaleString('es-ES');
+      if (esPapel) elExp.innerHTML = `${xpTxt}<span class="rs1-edit-line-inline"></span>`;
+      else elExp.textContent = xpTxt;
+    }
+    setText('rs1-val-carga-fue', fmtS(fueBono));
+    setText('rs1-val-carga-pen', penBT5 > 0 ? `-${penBT5}` : "0");
+    setText('rs1-val-carga', String(penCargaFinal));
+    const elCargaEdit = document.getElementById('rs1-val-carga-edit');
+    if (elCargaEdit) {
+      elCargaEdit.innerHTML = esPapel ? '<span class="rs1-edit-bracket-sm">[ &nbsp; ]</span>' : '';
     }
 
-    // 7. Equipo y Carga
-    document.getElementById('rs1-meta-armadura').textContent = (state.equipo_protector && state.equipo_protector.armadura) || "Sin armadura";
-    document.getElementById('rs1-meta-escudo').textContent = (state.equipo_protector && state.equipo_protector.escudo) ? "Sí (+25 BD)" : "No";
-    document.getElementById('rs1-meta-yelmo').textContent = (state.equipo_protector && state.equipo_protector.yelmo) ? "Sí (-5 perc)" : "No";
-    document.getElementById('rs1-meta-peso').textContent = `${(state.combate && state.combate.peso_equipo !== undefined && state.combate.peso_equipo !== null) ? state.combate.peso_equipo : 0} kg`;
+    // Compatibilidad si quedan referencias auxiliares
+    setText('rs1-val-pp-rate', String(ppRate));
+    setText('rs1-val-pp-total', String(ppTotal));
+    setText('rs1-val-pv', String(pvTotal));
+    setText('rs1-val-bd', fmtS(bdTotal));
 
-    const lines = (state.equipo_texto || "").split('\n').filter(l => l.trim()).slice(0, 7);
-    document.getElementById('rs1-equipment-lines').innerHTML = lines.map(l => `<div>• ${l}</div>`).join('');
+    // 6. Tabla Central de Habilidades RS-1 (Pág. 196 exacta + columna [NUEVO] en modo Papel)
+    const skillsColgroup = document.getElementById('rs1-skills-colgroup');
+    if (skillsColgroup) {
+      skillsColgroup.innerHTML = esPapel
+        ? `<col style="width:16%;"><col style="width:17.5%;"><col style="width:9.5%;"><col style="width:5.5%;"><col style="width:9%;"><col style="width:6%;"><col style="width:6%;"><col style="width:6%;"><col style="width:6%;"><col style="width:10.5%;"><col style="width:8%;">`
+        : `<col style="width:17.5%;"><col style="width:18.5%;"><col style="width:10%;"><col style="width:6%;"><col style="width:10%;"><col style="width:6.5%;"><col style="width:6.5%;"><col style="width:6.5%;"><col style="width:6.5%;"><col style="width:12%;">`;
+    }
+    const skillsThead = document.getElementById('rs1-skills-thead');
+    if (skillsThead) {
+      skillsThead.innerHTML = `
+        <tr class="rs1-tbl-group-head">
+          <th colspan="3" class="grp-grados">GRADOS DE HABILIDAD</th>
+          <th colspan="${esPapel ? 8 : 7}" class="grp-bonos">BONIFICACIONES HABILIDADES</th>
+        </tr>
+        <tr class="rs1-tbl-col-head">
+          <th class="col-hab">HABILIDADES</th>
+          <th class="col-g5">GRADOS 5%</th>
+          <th class="col-g2 col-divider">GRADOS 2%</th>
+          <th class="col-num">Grado</th>
+          <th class="col-carac">Carac.</th>
+          <th class="col-num">Profesión</th>
+          <th class="col-num">Objeto</th>
+          <th class="col-num">Especial</th>
+          <th class="col-num">Especial</th>
+          <th class="col-total">Total</th>
+          ${esPapel ? '<th class="col-nuevo">[NUEVO]</th>' : ''}
+        </tr>
+      `;
+    }
 
-    // 8. Dinero e Historial
-    document.getElementById('rs1-val-mo').textContent = state.monedas.mo ?? 0;
-    if (document.getElementById('rs1-val-me')) document.getElementById('rs1-val-me').textContent = state.monedas.me ?? 0;
-    if (document.getElementById('rs1-val-mc')) document.getElementById('rs1-val-mc').textContent = state.monedas.mc ?? 0;
-    if (document.getElementById('rs1-val-mb')) document.getElementById('rs1-val-mb').textContent = state.monedas.mb ?? 0;
-    if (document.getElementById('rs1-val-mm')) document.getElementById('rs1-val-mm').textContent = state.monedas.mm ?? 0;
-    document.getElementById('rs1-val-mp').textContent = state.monedas.mp ?? 0;
-    document.getElementById('rs1-val-gemas').textContent = state.monedas.gemas ?? 0;
+    const skillsTbody = document.getElementById('rs1-skills-table-body');
+    if (skillsTbody) {
+      skillsTbody.innerHTML = '';
 
+      const MM_GUIDE = {
+        sin_armadura: '······ máximo',
+        cuero: '······ número',
+        cuero_endurecido: '······ de',
+        cota_de_malla: '···· grados',
+        coraza: '··'
+      };
+
+      const ep = state.equipo_protector || {};
+      const protBoxHtml = `
+        <td rowspan="7" class="td-prot-box-cell">
+          <div class="rs1-eq-protection-box">
+            <div class="rs1-eq-prot-row"><span class="prot-lbl">Armadura</span><span class="prot-val">${(ep.armadura && ep.armadura !== 'Sin armadura') ? ep.armadura : 'Sin arm.'}</span></div>
+            <div class="rs1-eq-prot-row"><span class="prot-lbl">Escudo</span><span class="prot-val">${ep.escudo ? 'Sí (+25)' : 'No'}</span></div>
+            <div class="rs1-eq-prot-row"><span class="prot-lbl">Yelmo</span><span class="prot-val">${ep.yelmo ? 'Sí (-5)' : 'No'}</span></div>
+            <div class="rs1-eq-prot-row"><span class="prot-lbl">Brazales</span><span class="prot-val">${ep.brazales ? 'Sí (-5)' : 'No'}</span></div>
+            <div class="rs1-eq-prot-row"><span class="prot-lbl">Grebas</span><span class="prot-val">${ep.grebas ? 'Sí (-5)' : 'No'}</span></div>
+          </div>
+        </td>
+      `;
+
+      const bProf = state.bonificaciones_profesion || {};
+      const nivel = Math.max(1, (state.datos_generales && state.datos_generales.nivel) || 1);
+      const razaBt3Key = resolverClaveBt3(state.raza);
+      const trData = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[razaBt3Key] && REGLAS_MERP.tablaBT3[razaBt3Key].tr) || {};
+      const trKeyMap = { tr_esencia: 'esencia', tr_canalizacion: 'canalizacion', tr_venenos: 'veneno', tr_enfermedad: 'enfermedad' };
+
+      (REGLAS_MERP.habilidadesRS1 || []).forEach(cat => {
+        const catRow = document.createElement('tr');
+        catRow.className = 'rs1-category-row';
+        catRow.innerHTML = `<td colspan="3" class="cat-left col-divider">${cat.categoria}</td><td colspan="${esPapel ? 8 : 7}" class="cat-right-blank"></td>`;
+        skillsTbody.appendChild(catRow);
+
+        const catKey = mapearCategoriaKey(cat.categoria);
+        let protBoxInserted = false;
+
+        cat.items.forEach(item => {
+          const gAdol = state.grados_adolescencia[item.id] || 0;
+          const gDes = state.grados_desarrollo[item.id] || 0;
+          const gHist = state.historial_grados_primaria[item.id] || 0;
+          const gTot = gAdol + gDes + gHist;
+
+          let bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, item.admiteGrados);
+          const caracKey = item.carac;
+          let bonoCarac = caracKey ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
+
+          const profAplica = !(catKey === 'mm' || item.id === 'emboscar' || (!item.admiteGrados && item.id !== 'sortilegios_base'));
+          let profVal = 0;
+          if (profAplica) {
+            if (bProf[item.id]) profVal += bProf[item.id] * nivel;
+            else if (bProf[catKey]) profVal += bProf[catKey] * nivel;
+          }
+
+          const objAplica = item.id !== 'emboscar';
+          const objVal = objAplica && state.bonos_objeto && state.bonos_objeto[item.id] ? state.bonos_objeto[item.id] : 0;
+
+          const bonoRacial = obtenerBonoRacialHabilidad(item.id, catKey, item.sufijo);
+          let trBase = 0;
+          if (item.id.startsWith('tr_')) {
+            const trK = trKeyMap[item.id];
+            trBase = (trK && trData[trK] !== undefined) ? trData[trK] : 0;
+          }
+
+          let esp1 = bonoRacial + trBase;
+          if (state.historial_bonos_habilidades) {
+            if (state.historial_bonos_habilidades[item.id]) esp1 += state.historial_bonos_habilidades[item.id];
+            if ((catKey === 'armas' || item.sufijo === 'BO') && state.historial_bonos_habilidades.bo_todas) esp1 += state.historial_bonos_habilidades.bo_todas;
+            if ((catKey === 'mm' || item.sufijo === 'MM') && state.historial_bonos_habilidades.mm_todas) esp1 += state.historial_bonos_habilidades.mm_todas;
+          }
+          if (item.id === 'percepcion' && ep.yelmo) esp1 -= 5;
+          if (catKey === 'armas' && ep.brazales) esp1 -= 5;
+          if (catKey === 'mm' && ep.grebas) esp1 -= 5;
+
+          const esp2Fijo = (item.esp1Fijo !== null && item.esp1Fijo !== undefined) ? item.esp1Fijo : null;
+
+          let total = bonoGrado + bonoCarac + profVal + objVal + esp1 + (esp2Fijo || 0);
+          if (item.id === 'bonificacion_defensiva') {
+            esp1 = (ep.escudo ? 25 : 0) + obtenerBonoRacialBD() + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
+            total = (state.caracteristicas.agilidad.bono_total || 0) + esp1;
+          } else if (item.id === 'desarrollo_fisico') {
+            bonoGrado = sumaDados + bonoResistencia;
+            bonoCarac = bonoCON;
+            esp1 = bonoDFExtra;
+            total = pvTotal;
+          } else if (item.id.startsWith('tr_')) {
+            total = bonoCarac + esp1;
+          }
+
+          // Celdas izquierdas (Habilidad + Casillas de Grados 5%/2% o Caja de Protección)
+          let leftCellsHtml = '';
+          if (item.admiteGrados) {
+            const boxes = renderizarCasillasGradosRS1(item.max5 ?? 10, item.max2 ?? 5, gTot, MM_GUIDE[item.id] || '', marcarGrados);
+            if (boxes.isMM) {
+              leftCellsHtml = `
+                <td class="td-hab-name">${item.nombre}</td>
+                <td colspan="2" class="rs1-boxes-cell col-divider">${boxes.colLeftHtml}</td>
+              `;
+            } else {
+              leftCellsHtml = `
+                <td class="td-hab-name">${item.nombre}</td>
+                <td class="rs1-boxes-cell">${boxes.g5Html}</td>
+                <td class="rs1-boxes-cell col-divider">${boxes.g2Html}</td>
+              `;
+            }
+          } else {
+            leftCellsHtml = `${!protBoxInserted ? protBoxHtml : ''}<td colspan="2" class="td-hab-mid">${item.nombre}</td>`;
+            protBoxInserted = true;
+          }
+
+          // Celdas derechas: Nivel 1 completo SIEMPRE impreso; en Papel, Objeto vacío deja línea y se añade [NUEVO]
+          const cellGrado = !item.admiteGrados
+            ? 'xx'
+            : (item.id === 'desarrollo_fisico' ? `${bonoGrado}` : fmtS(bonoGrado));
+
+          let cellCarac = '—';
+          if (item.id === 'emboscar') cellCarac = 'xxx';
+          else if (item.id === 'sortilegios_base') cellCarac = 'xxxx';
+          else if (item.abr) cellCarac = `<span class="rs1-carac-abr">${item.abr}</span> ${fmtS(bonoCarac)}`;
+
+          const cellProf = !profAplica ? 'xx' : (profVal !== 0 ? fmtS(profVal) : '0');
+          const cellObj = !objAplica
+            ? 'xx'
+            : (objVal !== 0 ? fmtS(objVal) : (esPapel ? blankLine : '—'));
+          const cellEsp1 = esp1 !== 0 ? fmtS(esp1) : (esPapel ? blankLine : '—');
+          const cellEsp2 = esp2Fijo !== null ? fmtS(esp2Fijo) : '—';
+
+          const sufijo = item.id === 'desarrollo_fisico' ? 'PV' : (item.sufijo || '');
+          const totalTxt = item.id === 'desarrollo_fisico' ? `${total}` : fmtS(total);
+          const cellTotal = `<span class="rs1-total-line">${totalTxt}</span><span class="rs1-total-suf">${sufijo}</span>`;
+          const cellNuevo = esPapel ? '<td class="rs1-nuevo-cell">[ &nbsp;&nbsp; ]</td>' : '';
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            ${leftCellsHtml}
+            <td class="rs1-val-cell">${cellGrado}</td>
+            <td class="rs1-carac-cell">${cellCarac}</td>
+            <td class="rs1-val-cell">${cellProf}</td>
+            <td class="rs1-val-cell">${cellObj}</td>
+            <td class="rs1-val-cell">${cellEsp1}</td>
+            <td class="rs1-val-cell">${cellEsp2}</td>
+            <td class="rs1-total-cell">${cellTotal}</td>
+            ${cellNuevo}
+          `;
+          skillsTbody.appendChild(tr);
+        });
+      });
+
+      // 6.b. Habilidades Secundarias (hasta 5 en Página 1; extras en Reverso)
+      const secList = state.habilidades_secundarias || [];
+      const secCatRow = document.createElement('tr');
+      secCatRow.className = 'rs1-category-row';
+      secCatRow.innerHTML = `<td colspan="3" class="cat-left col-divider">HABILIDADES SECUNDARIAS</td><td colspan="${esPapel ? 8 : 7}" class="cat-right-blank"></td>`;
+      skillsTbody.appendChild(secCatRow);
+
+      const minSecRows = esPapel ? 4 : 3;
+      const maxSecPage1 = 5;
+      const secRowsCount = Math.max(minSecRows, Math.min(maxSecPage1, secList.length + (esPapel ? 2 : 0)));
+
+      for (let idx = 0; idx < secRowsCount; idx++) {
+        const s = secList[idx];
+        const tr = document.createElement('tr');
+        const cellNuevoSec = esPapel ? '<td class="rs1-nuevo-cell">[ &nbsp;&nbsp; ]</td>' : '';
+        if (s) {
+          const gTot = (s.grados_historial || 0) + (s.grados_desarrollo || 0);
+          const bonoGrado = REGLAS_MERP.obtenerBonoGrado(gTot, true);
+          const caracKey = s.carac;
+          const bonoCarac = caracKey && state.caracteristicas[caracKey] ? (state.caracteristicas[caracKey].bono_total || 0) : 0;
+          const esp1 = obtenerBonoRacialSecundaria(s.id) + (s.bono_esp || 0) + ((s.sufijo === 'MM' && state.historial_bonos_habilidades && state.historial_bonos_habilidades.mm_todas) || 0);
+          const objSec = s.bono_obj || 0;
+          const total = bonoGrado + bonoCarac + esp1 + objSec;
+          const boxes = renderizarCasillasGradosRS1(10, 5, gTot, '', marcarGrados);
+
+          tr.innerHTML = `
+            <td class="td-hab-name"><span class="rs1-sec-name-line">${s.nombre}</span></td>
+            <td class="rs1-boxes-cell">${boxes.g5Html}</td>
+            <td class="rs1-boxes-cell col-divider">${boxes.g2Html}</td>
+            <td class="rs1-val-cell">${fmtS(bonoGrado)}</td>
+            <td class="rs1-carac-cell">${s.abr ? `<span class="rs1-carac-abr">${s.abr}</span> ${fmtS(bonoCarac)}` : '—'}</td>
+            <td class="rs1-val-cell">xx</td>
+            <td class="rs1-val-cell">${objSec !== 0 ? fmtS(objSec) : (esPapel ? blankLine : '—')}</td>
+            <td class="rs1-val-cell">${esp1 !== 0 ? fmtS(esp1) : (esPapel ? blankLine : '—')}</td>
+            <td class="rs1-val-cell">—</td>
+            <td class="rs1-total-cell"><span class="rs1-total-line">${fmtS(total)}</span><span class="rs1-total-suf">${s.sufijo || ''}</span></td>
+            ${cellNuevoSec}
+          `;
+        } else {
+          const boxes = renderizarCasillasGradosRS1(10, 5, 0, '', false);
+          tr.innerHTML = `
+            <td class="td-hab-name"><span class="rs1-sec-name-line"></span></td>
+            <td class="rs1-boxes-cell">${boxes.g5Html}</td>
+            <td class="rs1-boxes-cell col-divider">${boxes.g2Html}</td>
+            <td class="rs1-val-cell">${blankLine}</td>
+            <td class="rs1-carac-cell">${blankLine}</td>
+            <td class="rs1-val-cell">xx</td>
+            <td class="rs1-val-cell">${blankLine}</td>
+            <td class="rs1-val-cell">${blankLine}</td>
+            <td class="rs1-val-cell">—</td>
+            <td class="rs1-total-cell"><span class="rs1-total-line"></span><span class="rs1-total-suf"></span></td>
+            ${cellNuevoSec}
+          `;
+        }
+        skillsTbody.appendChild(tr);
+      }
+    }
+
+    // =========================================================================
+    // 7. PÁGINA 2 (REVERSO): ARMAS, CONTROL EN PARTIDA, EQUIPO, DINERO E HISTORIAL
+    // =========================================================================
+    setText('rs1-back-nombre', state.datos_generales.nombre || "—");
+    setText('rs1-back-raza', state.raza || "—");
+    setText('rs1-back-prof', state.profesion || "—");
+
+    // 7.a. Tabla de Armas y BO (CST-1)
+    const weaponsTbody = document.getElementById('rs1-back-weapons-tbody');
+    if (weaponsTbody) {
+      weaponsTbody.innerHTML = '';
+      const armasPJ = obtenerArmasPersonajeParaRS1();
+      const HAB_ARMAS_CORTO = {
+        de_filo: "De filo",
+        contundentes: "Contund.",
+        a_dos_manos: "A 2 manos",
+        arrojadizas: "Arrojad.",
+        proyectiles: "Proyect.",
+        armas_de_asta: "Asta"
+      };
+
+      const maxArmasRows = 7;
+      armasPJ.slice(0, maxArmasRows).forEach(({ origen, arma }) => {
+        const habPrim = (arma.habilidades && arma.habilidades[0]) || 'de_filo';
+        const esArrojadiza = (arma.habilidades || []).includes('arrojadizas');
+        const modGen = arma.mod_bo_general || 0;
+        const dPrim = calcularBOHabilidadArma(habPrim);
+        const boPrim = dPrim.totalBO + modGen;
+        const dArr = esArrojadiza ? calcularBOHabilidadArma('arrojadizas') : null;
+        const boArr = dArr ? (dArr.totalBO + modGen) : null;
+        const critTxt = arma.critico_secundario && arma.critico_secundario !== '-'
+          ? `${arma.critico_principal} / ${arma.critico_secundario}`
+          : (arma.critico_principal || '-');
+
+        const boPrimHtml = esPapel ? `${fmtS(boPrim)} <span class="rs1-edit-bracket-sm">[ &nbsp; ]</span>` : fmtS(boPrim);
+        const boArrHtml = esArrojadiza
+          ? (esPapel ? `${fmtS(boArr)} <span class="rs1-edit-bracket-sm">[ &nbsp; ]</span>` : fmtS(boArr))
+          : '—';
+
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td><strong>${arma.nombre}</strong> <small style="color:#444;">(${arma.peso} kg, ${origen})</small></td>
+          <td>${HAB_ARMAS_CORTO[habPrim] || habPrim}${arma.alcance && arma.alcance !== '-' ? ` · Alc. ${arma.alcance}` : ''}</td>
+          <td class="td-center">${boPrimHtml}</td>
+          <td class="td-center">${boArrHtml}</td>
+          <td class="td-center">1-${arma.pifia || 1} / ${critTxt}</td>
+          <td style="font-size:8.5px;">${arma.mod_especial_texto || 'Sin modif. especiales'}</td>
+        `;
+        weaponsTbody.appendChild(tr);
+      });
+
+      const filasBlancoArmas = Math.max(esPapel ? 3 : 2, maxArmasRows - Math.min(armasPJ.length, maxArmasRows));
+      for (let i = 0; i < filasBlancoArmas; i++) {
+        const tr = document.createElement('tr');
+        tr.innerHTML = '<td></td><td></td><td></td><td></td><td></td><td></td>';
+        weaponsTbody.appendChild(tr);
+      }
+    }
+
+    // 7.b. Control en partida y Dinero (Nivel 1 completo impreso + huecos editables en Papel)
+    const setTrack = (id, txt) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.innerHTML = esPapel ? `${txt} <span class="rs1-edit-bracket-sm">[ &nbsp; ]</span>` : txt;
+    };
+    setTrack('rs1-back-pv-max', String(pvTotal));
+    setTrack('rs1-back-pp-max', `${ppTotal} (${ppRate}/n)`);
+    setTrack('rs1-back-bd', fmtS(bdTotal));
+    const pesoEq = (state.combate && state.combate.peso_equipo !== undefined && state.combate.peso_equipo !== null) ? state.combate.peso_equipo : 0;
+    setTrack('rs1-back-peso-carga', `${pesoEq} kg (${penCargaFinal})`);
+
+    const setMoneda = (id, val) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (esPapel) {
+        el.innerHTML = `<span class="money-lvl1-tag">Inic: ${val ?? 0}</span>`;
+      } else {
+        el.textContent = String(val ?? 0);
+      }
+    };
+    setMoneda('rs1-val-mm', state.monedas.mm ?? 0);
+    setMoneda('rs1-val-mo', state.monedas.mo ?? 0);
+    setMoneda('rs1-val-mp', state.monedas.mp ?? 0);
+    setMoneda('rs1-val-mb', state.monedas.mb ?? 0);
+    setMoneda('rs1-val-mc', state.monedas.mc ?? 0);
+    setMoneda('rs1-val-me', state.monedas.me ?? 0);
+    setMoneda('rs1-val-gemas', state.monedas.gemas ?? 0);
+
+    // 7.c. Equipo y Suministros (2 columnas de 14 filas = 28 líneas para aprovechar toda la Pág. 2)
+    const eqMetaBase = `Armadura: ${(state.equipo_protector && state.equipo_protector.armadura) || 'Sin armadura'} • Escudo: ${(state.equipo_protector && state.equipo_protector.escudo) ? 'Sí (+25 BD)' : 'No'} • Yelmo: ${(state.equipo_protector && state.equipo_protector.yelmo) ? 'Sí (-5 Perc)' : 'No'} • Peso: ${pesoEq} kg`;
+    setText('rs1-back-eq-meta', esPapel ? `${eqMetaBase} • Editables a lápiz` : eqMetaBase);
+
+    const eqCont = document.getElementById('rs1-equipment-lines');
+    if (eqCont) {
+      const lines = (state.equipo_texto || "").split('\n').filter(l => l.trim());
+      const slotsPerCol = 13;
+      const renderColTable = (sliceStart) => {
+        let rowsHtml = '';
+        for (let i = 0; i < slotsPerCol; i++) {
+          const itemTxt = lines[sliceStart + i] || '';
+          rowsHtml += `<tr><td>${itemTxt ? `• ${itemTxt}` : ''}</td><td class="eq-w"></td></tr>`;
+        }
+        return `
+          <table class="rs1-eq-col-table">
+            <colgroup><col style="width: 82%;"><col style="width: 18%;"></colgroup>
+            <thead><tr><th>Objeto / Suministro</th><th style="text-align:right;">Peso</th></tr></thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        `;
+      };
+      eqCont.innerHTML = renderColTable(0) + renderColTable(slotsPerCol);
+    }
+
+    // 7.d. Historial y Apéndice 1 (siempre impresos como referencia permanente) + secundarias > 4
     const histCont = document.getElementById('rs1-history-summary-box');
-    const histSummary = [];
-    state.elecciones_historial.forEach(e => {
-      if (e.tipo === 'incremento_caracteristicas') {
-        const CARAC_KEYS_LIST = ['fuerza', 'agilidad', 'constitucion', 'inteligencia', 'intuicion', 'presencia'];
-        const esCaracVal = (k) => CARAC_KEYS_LIST.includes(k);
-        if (!e.submodo || e.submodo === 'una_carac_2') {
-          const c1 = esCaracVal(e.carac_1) ? e.carac_1 : (esCaracVal(e.hab) ? e.hab : 'fuerza');
-          const abr = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c1]) || c1.toUpperCase();
-          histSummary.push(`Incremento Carac: +2 a ${abr}`);
-        } else {
-          const c1Key = esCaracVal(e.carac_1) ? e.carac_1 : 'fuerza';
-          const c2Key = esCaracVal(e.carac_2) ? e.carac_2 : 'agilidad';
-          const c3Key = esCaracVal(e.carac_3) ? e.carac_3 : 'constitucion';
-          const c1 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c1Key]) || c1Key.toUpperCase();
-          const c2 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c2Key]) || c2Key.toUpperCase();
-          const c3 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c3Key]) || c3Key.toUpperCase();
-          histSummary.push(`Incremento Carac: +1 a ${c1}, ${c2}, ${c3}`);
-        }
-      } else if (e.tipo === 'capacidades_especiales') {
-        if (e.rango === '51-55') {
-          const secObj = (REGLAS_MERP.habilidadesSecundarias || []).find(s => s.id === (e.hab_secundaria_esp || e.hab)) || { nombre: formatearNombreHab(e.hab_secundaria_esp || e.hab) };
-          histSummary.push(`Cap. Especial: +15 especial a ${secObj.nombre}`);
-        } else if (e.rango === '66-70') {
-          const trNomMap = {
-            'todas': 'todas las TR',
-            'tr_esencia': 'TR Esencia',
-            'tr_canalizacion': 'TR Canalización',
-            'tr_venenos': 'TR Venenos',
-            'tr_enfermedad': 'TR Enfermedad'
-          };
-          const trNom = trNomMap[e.tr_elegida] || 'todas las TR';
-          histSummary.push(`Cap. Especial: +10 especial a ${trNom}`);
-        } else if (e.rango === '01-50') {
-          histSummary.push(`Cap. Especial: +5 especial a ${formatearNombreHab(e.hab_primaria_esp || 'habilidad primaria')}`);
-        } else {
-          histSummary.push(`Cap. Especial: ${e.detalle || e.rango}`);
-        }
-      } else if (e.tipo === 'objetos_especiales') histSummary.push(`Objeto: ${e.nombre_obj || 'Mágico'}`);
-      else if (e.tipo === 'grados_no_profesionales') histSummary.push(`Grados: +${e.subopcion === 'secundaria' ? '5 sec' : '2 prim'} en ${formatearNombreHab(e.hab)}`);
-      else if (e.tipo === 'idiomas') histSummary.push(`Idiomas: +5 grados aprendidos`);
-      else if (e.tipo === 'opcion_monetaria') histSummary.push(`Dinero: +${e.mo || 10} mo`);
-    });
-    const ap1Rs1 = obtenerApendice1Raza(state.raza);
-    const notasRacialesRs1 = [];
-    if (ap1Rs1.resistencias && ap1Rs1.resistencias !== "Normal.") notasRacialesRs1.push(`Resist.: ${ap1Rs1.resistencias}`);
-    if (ap1Rs1.capacidades_especiales && ap1Rs1.capacidades_especiales !== "Ninguna.") notasRacialesRs1.push(`Cap.: ${ap1Rs1.capacidades_especiales}`);
-    if (ap1Rs1.miedos_incapacidades && ap1Rs1.miedos_incapacidades !== "Ninguno." && ap1Rs1.miedos_incapacidades !== "Ninguna.") notasRacialesRs1.push(`Miedos: ${ap1Rs1.miedos_incapacidades}`);
-    if (ap1Rs1.bo_montado) notasRacialesRs1.push(`Montado: +${ap1Rs1.bo_montado} BO`);
+    if (histCont) {
+      const histSummary = [];
+      state.elecciones_historial.forEach(e => {
+        if (e.tipo === 'incremento_caracteristicas') {
+          const CARAC_KEYS_LIST = ['fuerza', 'agilidad', 'constitucion', 'inteligencia', 'intuicion', 'presencia'];
+          const esCaracVal = (k) => CARAC_KEYS_LIST.includes(k);
+          if (!e.submodo || e.submodo === 'una_carac_2') {
+            const c1 = esCaracVal(e.carac_1) ? e.carac_1 : (esCaracVal(e.hab) ? e.hab : 'fuerza');
+            const abr = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c1]) || c1.toUpperCase();
+            histSummary.push(`Incremento Carac: +2 a ${abr}`);
+          } else {
+            const c1Key = esCaracVal(e.carac_1) ? e.carac_1 : 'fuerza';
+            const c2Key = esCaracVal(e.carac_2) ? e.carac_2 : 'agilidad';
+            const c3Key = esCaracVal(e.carac_3) ? e.carac_3 : 'constitucion';
+            const c1 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c1Key]) || c1Key.toUpperCase();
+            const c2 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c2Key]) || c2Key.toUpperCase();
+            const c3 = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[c3Key]) || c3Key.toUpperCase();
+            histSummary.push(`Incremento Carac: +1 a ${c1}, ${c2}, ${c3}`);
+          }
+        } else if (e.tipo === 'capacidades_especiales') {
+          if (e.rango === '51-55') {
+            const secObj = (REGLAS_MERP.habilidadesSecundarias || []).find(s => s.id === (e.hab_secundaria_esp || e.hab)) || { nombre: formatearNombreHab(e.hab_secundaria_esp || e.hab) };
+            histSummary.push(`Cap. Especial: +15 especial a ${secObj.nombre}`);
+          } else if (e.rango === '66-70') {
+            const trNomMap = {
+              'todas': 'todas las TR',
+              'tr_esencia': 'TR Esencia',
+              'tr_canalizacion': 'TR Canalización',
+              'tr_venenos': 'TR Venenos',
+              'tr_enfermedad': 'TR Enfermedad'
+            };
+            const trNom = trNomMap[e.tr_elegida] || 'todas las TR';
+            histSummary.push(`Cap. Especial: +10 especial a ${trNom}`);
+          } else if (e.rango === '01-50') {
+            histSummary.push(`Cap. Especial: +5 especial a ${formatearNombreHab(e.hab_primaria_esp || 'habilidad primaria')}`);
+          } else {
+            histSummary.push(`Cap. Especial: ${e.detalle || e.rango}`);
+          }
+        } else if (e.tipo === 'objetos_especiales') histSummary.push(`Objeto: ${e.nombre_obj || 'Mágico'}`);
+        else if (e.tipo === 'grados_no_profesionales') histSummary.push(`Grados: +${e.subopcion === 'secundaria' ? '5 sec' : '2 prim'} en ${formatearNombreHab(e.hab)}`);
+        else if (e.tipo === 'idiomas') histSummary.push(`Idiomas: +5 grados aprendidos`);
+        else if (e.tipo === 'opcion_monetaria') histSummary.push(`Dinero: +${e.mo || 10} mo`);
+      });
 
-    const histBaseHtml = histSummary.length > 0 ? histSummary.map(h => `<div>• ${h}</div>`).join('') : '<div>• Historial estándar</div>';
-    const racialHtml = notasRacialesRs1.length > 0
-      ? `<div style="margin-top: 4px; padding-top: 4px; border-top: 1px dashed #c8b698; font-size: 11px;"><strong>🧬 Apéndice 1 (${state.raza}):</strong> ${notasRacialesRs1.join(' · ')}</div>`
-      : '';
-    histCont.innerHTML = histBaseHtml + racialHtml;
+      const ap1Rs1 = obtenerApendice1Raza(state.raza);
+      const notasRacialesRs1 = [];
+      if (ap1Rs1.resistencias && ap1Rs1.resistencias !== "Normal.") notasRacialesRs1.push(`Resist.: ${ap1Rs1.resistencias}`);
+      if (ap1Rs1.capacidades_especiales && ap1Rs1.capacidades_especiales !== "Ninguna.") notasRacialesRs1.push(`Cap.: ${ap1Rs1.capacidades_especiales}`);
+      if (ap1Rs1.miedos_incapacidades && ap1Rs1.miedos_incapacidades !== "Ninguno." && ap1Rs1.miedos_incapacidades !== "Ninguna.") notasRacialesRs1.push(`Miedos: ${ap1Rs1.miedos_incapacidades}`);
+      if (ap1Rs1.bo_montado) notasRacialesRs1.push(`Montado: +${ap1Rs1.bo_montado} BO`);
+
+      const secExtras = (state.habilidades_secundarias || []).slice(5);
+      const secExtraHtml = secExtras.length > 0
+        ? `<div style="margin-top:3px;font-size:9.5px;"><strong>Secundarias adicionales:</strong> ${secExtras.map(s => `${s.nombre} (${(s.grados_historial || 0) + (s.grados_desarrollo || 0)} gr.)`).join(', ')}</div>`
+        : '';
+
+      const histBaseHtml = histSummary.length > 0 ? histSummary.map(h => `<div>• ${h}</div>`).join('') : '<div>• Historial estándar</div>';
+      const racialHtml = notasRacialesRs1.length > 0
+        ? `<hr style="border:none;border-top:1px dashed #999;margin:4px 0;"><div style="font-size: 9.5px;"><strong>Apéndice 1 (${state.raza}):</strong> ${notasRacialesRs1.join(' · ')}</div>`
+        : '';
+      histCont.innerHTML = histBaseHtml + racialHtml + secExtraHtml;
+    }
   }
 
   function formatearNombreHab(id) {
