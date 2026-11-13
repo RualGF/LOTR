@@ -7367,16 +7367,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const nivel = dg.nivel || 1;
     const xp = dg.puntos_experiencia || 0;
 
-    // Características destacadas y debilidades
+    // Características destacadas y debilidades (guiadas por el Bono Total = BT-1 + BT-3, no por el valor bruto)
     const caracsRanked = CARACS_KEYS.map(c => {
       const obj = state.caracteristicas[c.key] || {};
       const val = obj.valor !== undefined ? obj.valor : (obj.tirada_base || 50);
-      const bono = obj.bono_total || 0;
+      const bono = obj.bono_total !== undefined
+        ? obj.bono_total
+        : ((REGLAS_MERP.obtenerBonoBT1 ? REGLAS_MERP.obtenerBonoBT1(val).bono : 0) + (obj.mod_raza || 0));
       return { key: c.key, abr: c.abr, label: c.label, valor: val, bono };
-    }).sort((a, b) => (b.valor - a.valor) || (b.bono - a.bono));
+    }).sort((a, b) => (b.bono - a.bono) || (b.valor - a.valor));
 
-    const topCaracs = caracsRanked.filter((c, i) => i === 0 || (c.valor >= 85 && i < 2));
-    const lowCaracs = caracsRanked.filter(c => c.valor <= 45 || c.bono < 0).slice(-2);
+    const topCaracs = caracsRanked.filter((c, i) => i === 0 || (c.bono >= 10 && i < 2));
+    const topKeys = new Set(topCaracs.map(c => c.key));
+    const lowCaracs = caracsRanked.filter(c => !topKeys.has(c.key) && c.bono < 0).slice(-2);
+    // Apariencia (APA) solo posee valor (sin columna de bono total racial), por lo que sigue guiándose por su valor
     const apaVal = (state.caracteristicas.apariencia && state.caracteristicas.apariencia.valor) || 50;
 
     // Habilidades primarias acumuladas (adolescencia + desarrollo + historial)
@@ -7496,10 +7500,11 @@ document.addEventListener('DOMContentLoaded', () => {
       especial: (dg.especial || '').trim()
     };
 
+    const fmtBonoCarac = b => `${b >= 0 ? '+' : ''}${b}`;
     const factoresBadges = [
       `Raza: ${state.raza}${subgrupo ? ` (${subgrupo})` : ''}`,
       `Profesión: ${state.profesion}${omitioRestriccion ? ' (excepción DJ)' : ''}`,
-      `Caracs. top: ${topCaracs.map(c => `${c.abr} ${c.valor}`).join(', ')}`,
+      `Caracs. top (total): ${topCaracs.map(c => `${c.abr} ${fmtBonoCarac(c.bono)}`).join(', ')}`,
       `Habs.: ${totalGrados} gr. (${topHabs.slice(0, 2).map(h => h.nombre).join(', ') || 'base'})`,
       `Secundarias: ${secundarias.length}`,
       `Historial: ${historialDetalles.length} opciones`,
@@ -7546,16 +7551,54 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  function esRangoNumericoTexto(txt) {
+    return /\d\s*[-–]\s*\d/.test(String(txt || ''));
+  }
+
+  function esMultiOpcionTexto(txt) {
+    return /\s+o\s+/i.test(String(txt || ''));
+  }
+
+  function validarCamposParaHistoria() {
+    const dg = state.datos_generales || {};
+    const ap1 = obtenerApendice1Raza(state.raza) || {};
+    const faltantes = [];
+    const nombre = (dg.nombre || '').trim();
+    const estatura = (dg.estatura || '').trim();
+    const peso = (dg.peso || '').trim();
+    const pelo = (dg.pelo || '').trim();
+    const ojos = (dg.ojos || '').trim();
+    const actitud = (dg.actitud || '').trim();
+
+    if (!nombre) faltantes.push('Nombre');
+    if (!estatura) faltantes.push('Estatura');
+    else if (esRangoNumericoTexto(estatura)) faltantes.push(`Estatura concreta (sustituir el rango "${estatura}")`);
+    if (!peso) faltantes.push('Peso');
+    else if (esRangoNumericoTexto(peso)) faltantes.push(`Peso concreto (sustituir el rango "${peso}")`);
+    if ((ap1.pelo_tipico || '').trim() && !pelo) faltantes.push('Pelo');
+    else if (pelo && esMultiOpcionTexto(pelo)) faltantes.push(`Color de pelo concreto (elegir entre "${pelo}")`);
+    if ((ap1.ojos_tipicos || '').trim() && !ojos) faltantes.push('Ojos');
+    else if (ojos && esMultiOpcionTexto(ojos)) faltantes.push(`Color de ojos concreto (elegir entre "${ojos}")`);
+    if (!actitud) faltantes.push('Actitud');
+
+    return { listaCompleta: faltantes.length === 0, faltantes };
+  }
+
   function describirAspecto(perfil) {
     const f = perfil.fisico;
     const piezas = [];
-    if (f.estatura && f.peso) piezas.push(`mide ${f.estatura} y ronda los ${f.peso}`);
-    else if (f.estatura) piezas.push(`alcanza una estatura de ${f.estatura}`);
-    else if (f.peso) piezas.push(`pesa alrededor de ${f.peso}`);
+    const est = f.estatura && !esRangoNumericoTexto(f.estatura) ? f.estatura : '';
+    const pes = f.peso && !esRangoNumericoTexto(f.peso) ? f.peso : '';
+    const pel = f.pelo && !esMultiOpcionTexto(f.pelo) ? f.pelo : '';
+    const ojs = f.ojos && !esMultiOpcionTexto(f.ojos) ? f.ojos : '';
 
-    if (f.pelo && f.ojos) piezas.push(`luce cabello ${f.pelo.toLowerCase()} y ojos ${f.ojos.toLowerCase()}`);
-    else if (f.pelo) piezas.push(`lleva el cabello ${f.pelo.toLowerCase()}`);
-    else if (f.ojos) piezas.push(`destaca por sus ojos ${f.ojos.toLowerCase()}`);
+    if (est && pes) piezas.push(`mide ${est} y ronda los ${pes}`);
+    else if (est) piezas.push(`mide ${est}`);
+    else if (pes) piezas.push(`ronda los ${pes}`);
+
+    if (pel && ojs) piezas.push(`luce cabello ${pel.toLowerCase()} y ojos ${ojs.toLowerCase()}`);
+    else if (pel) piezas.push(`lleva el cabello ${pel.toLowerCase()}`);
+    else if (ojs) piezas.push(`destaca por sus ojos ${ojs.toLowerCase()}`);
 
     if (perfil.apaVal >= 85) piezas.push("posee un porte llamativo y noble (APA alta)");
     else if (perfil.apaVal <= 35) piezas.push("tiene un semblante duro o marcado por las penurias");
@@ -7614,10 +7657,11 @@ document.addEventListener('DOMContentLoaded', () => {
       p1 += ` Quienes tratan con ${perfil.esMujer ? 'ella' : 'él'} advierten pronto una actitud ${perfil.fisico.actitud.replace(/\.$/, '').toLowerCase()}.`;
     }
 
-    // Párrafo 2: Vocación, características, habilidades, idiomas y magia
-    const carTopTxt = perfil.topCaracs.map(c => `${c.label} (${c.valor})`).join(' y ');
+    // Párrafo 2: Vocación, características (según Bono Total), habilidades, idiomas y magia
+    const fmtCaracTotal = c => `${c.bono >= 0 ? '+' : ''}${c.bono}`;
+    const carTopTxt = perfil.topCaracs.map(c => `${c.label} (${fmtCaracTotal(c)})`).join(' y ');
     const carLowTxt = perfil.lowCaracs.length > 0
-      ? `, aunque acusa cierta flaqueza en ${unirListaEs(perfil.lowCaracs.map(c => `${c.label} (${c.valor})`))}`
+      ? `, aunque acusa cierta flaqueza en ${unirListaEs(perfil.lowCaracs.map(c => `${c.label} (${fmtCaracTotal(c)})`))}`
       : '';
 
     let vocacionTxt = `${nom} abrazó el oficio de ${perfil.profesion}`;
@@ -7744,9 +7788,10 @@ document.addEventListener('DOMContentLoaded', () => {
       perfil.historialDetalles.length > 0 ? `Usar los lazos de historial (${perfil.historialDetalles[0]}) como detonante de misión` : perfil.cultura.gancho
     ];
 
+    const fmtBonoDJ = c => `${c.bono >= 0 ? '+' : ''}${c.bono}`;
     const bloques = [
       `• ORIGEN Y CULTURA: ${nom} (${perfil.esMujer ? 'Mujer' : 'Varón'}, ${perfil.raza}${perfil.subgrupo ? ' - ' + perfil.subgrupo : ''}) | Nivel ${perfil.nivel} (${perfil.xp} PE). Procede de ${perfil.cultura.tierras}. Rasgo cultural: ${perfil.cultura.costumbres}.`,
-      `• SEMBLANTE Y CARÁCTER: ${asp.length > 0 ? asp.join('; ') : 'Apariencia estándar de su pueblo'}${perfil.fisico.actitud ? `. Actitud: ${perfil.fisico.actitud}` : ''}. Puntos fuertes: ${perfil.topCaracs.map(c => `${c.abr} ${c.valor}`).join(', ')}${perfil.lowCaracs.length > 0 ? ` | Debilidades: ${perfil.lowCaracs.map(c => `${c.abr} ${c.valor}`).join(', ')}` : ''}.`,
+      `• SEMBLANTE Y CARÁCTER: ${asp.length > 0 ? asp.join('; ') : 'Apariencia estándar de su pueblo'}${perfil.fisico.actitud ? `. Actitud: ${perfil.fisico.actitud}` : ''}. Puntos fuertes: ${perfil.topCaracs.map(c => `${c.abr} ${fmtBonoDJ(c)}`).join(', ')}${perfil.lowCaracs.length > 0 ? ` | Debilidades: ${perfil.lowCaracs.map(c => `${c.abr} ${fmtBonoDJ(c)}`).join(', ')}` : ''}.`,
       `• FORJA Y DESTREZAS: Profesión ${perfil.profesion}${perfil.omitioRestriccion ? ' [Excepción DJ sobre restricción racial]' : ''}. Total ${perfil.totalGrados} gr. primarios; destacan ${unirListaEs(perfil.topHabs.map(h => `${h.nombre} (${h.total})`)) || 'habilidades base'}${perfil.transferencias.length > 0 ? ` (${perfil.transferencias.length} transferencias)` : ''}. Secundarias: ${perfil.secundarias.length > 0 ? perfil.secundarias.map(s => `${s.nombre} (${s.total})`).join(', ') : 'ninguna'}. Idiomas: ${idiomasArr.join(', ') || 'básicos'}.${perfil.listasSort.length > 0 ? ` Magia (${perfil.dominio}): ${perfil.listasSort.join(', ')}.` : ''}`,
       `• HISTORIAL Y TRASTOS DE RAZA: ${perfil.historialDetalles.length > 0 ? perfil.historialDetalles.join('; ') : 'Sin opciones especiales elegidas'}.${perfil.notasRaciales.length > 0 ? ' Notas Ap.1: ' + perfil.notasRaciales.map(n => n.texto).join(' | ') : ''}`,
       `• EQUIPO Y BOLSA: Armas: ${armasTxt}. Defensa: ${perfil.armadura}${protTxt}.${perfil.equipoCompradoNombres.length > 0 ? ` Suministros: ${perfil.equipoCompradoNombres.join(', ')}.` : ''} Riqueza: ${perfil.monedasTexto}.`,
@@ -7777,11 +7822,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function actualizarResumenFactoresHistoria() {
     const cont = document.getElementById('historia-factores-badges');
-    if (!cont) return;
-    const perfil = analizarPerfilPersonajeHistoria();
-    cont.innerHTML = perfil.factoresBadges
-      .map(b => `<span class="badge-chip">${escapeHtmlSimple(b)}</span>`)
-      .join('');
+    if (cont) {
+      const perfil = analizarPerfilPersonajeHistoria();
+      cont.innerHTML = perfil.factoresBadges
+        .map(b => `<span class="badge-chip">${escapeHtmlSimple(b)}</span>`)
+        .join('');
+    }
+    const banner = document.getElementById('historia-campos-pendientes-banner');
+    if (banner) {
+      const val = validarCamposParaHistoria();
+      if (!val.listaCompleta) {
+        banner.style.display = 'block';
+        banner.innerHTML = `⏳ <strong>Espera a completar/concretar estos datos en el Paso 1</strong> para una historia definitiva: ${val.faltantes.map(f => escapeHtmlSimple(f)).join(' · ')}.`;
+      } else {
+        banner.style.display = 'none';
+        banner.innerHTML = '';
+      }
+    }
   }
 
   function syncModalHistoriaRS1() {
@@ -7808,9 +7865,16 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const msg = document.getElementById('historia-status-msg');
     if (msg) {
-      msg.textContent = esVariante
-        ? `Variante ${state.historia_variante + 1}/3 generada (${state.historia_estilo}). Puedes editarla libremente.`
-        : `Historia generada con todos los datos actuales de la ficha.`;
+      const valCampos = validarCamposParaHistoria();
+      if (!valCampos.listaCompleta) {
+        msg.style.color = '#b45309';
+        msg.textContent = `⚠️ Borrador generado omitiendo datos sin concretar (${valCampos.faltantes.join(', ')}). Complétalos en el Paso 1 y vuelve a pulsar Generar.`;
+      } else {
+        msg.style.color = '#15803d';
+        msg.textContent = esVariante
+          ? `Variante ${state.historia_variante + 1}/3 generada (${state.historia_estilo}). Puedes editarla libremente.`
+          : `Historia generada con todos los datos actuales de la ficha.`;
+      }
     }
 
     actualizarResumenFactoresHistoria();
@@ -7837,7 +7901,9 @@ document.addEventListener('DOMContentLoaded', () => {
       selEstilo.value = state.historia_estilo || 'cronica';
       selEstilo.addEventListener('change', e => {
         state.historia_estilo = e.target.value || 'cronica';
-        aplicarHistoriaGenerada(false);
+        if ((state.historia_personaje || '').trim() || validarCamposParaHistoria().listaCompleta) {
+          aplicarHistoriaGenerada(false);
+        }
       });
     }
 
@@ -7918,6 +7984,7 @@ document.addEventListener('DOMContentLoaded', () => {
   if (typeof window !== 'undefined') {
     window.__MERP_HISTORIA = {
       analizarPerfilPersonajeHistoria,
+      validarCamposParaHistoria,
       generarHistoriaPersonaje,
       generarExtractoHistoriaRS1,
       aplicarHistoriaGenerada,
