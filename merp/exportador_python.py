@@ -2,6 +2,7 @@
 Generador de archivos Python (.py) para personajes de MERP.
 Genera un script/módulo limpio, con comentarios explicativos y sintaxis idiomática de Python.
 """
+import json
 
 def exportar_personaje_a_codigo_python(pj: dict) -> str:
     """Convierte el diccionario de un personaje a un archivo Python con comentarios detallados."""
@@ -216,14 +217,18 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
         lineas.append(f'        "{item}",')
 
     ap1_ops = pj.get("apendice1_opciones", {})
+    historia_pj = pj.get("historia_personaje", "")
+    historia_estilo = pj.get("historia_estilo", "cronica")
     lineas.extend([
         '    ],',
         '    "apendice1_opciones": {',
         f'        "beornida_cambiante": {bool(ap1_ops.get("beornida_cambiante", pj.get("beornida_cambiante", False)))},',
         f'        "omitir_restricciones_dj": {bool(ap1_ops.get("omitir_restricciones_dj", pj.get("omitir_restricciones_dj", False)))},',
-        f'        "clima_umli": "{ap1_ops.get("clima_umli", pj.get("clima_umli", "templado"))}",',
-        f'        "luz_entorno": "{ap1_ops.get("luz_entorno", pj.get("luz_entorno", "oscuridad"))}",',
+        f'        "clima_umli": {json.dumps(ap1_ops.get("clima_umli", pj.get("clima_umli", "templado")), ensure_ascii=False)},',
+        f'        "luz_entorno": {json.dumps(ap1_ops.get("luz_entorno", pj.get("luz_entorno", "oscuridad")), ensure_ascii=False)},',
         '    },',
+        f'    "historia_estilo": {json.dumps(historia_estilo, ensure_ascii=False)},',
+        f'    "historia_personaje": {json.dumps(historia_pj, ensure_ascii=False)},',
         '}',
         '',
         '# Para imprimir un resumen rápido al ejecutar directamente el archivo:',

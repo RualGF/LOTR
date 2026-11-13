@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/styles.css?v=20261113b">
+  <link rel="stylesheet" href="css/styles.css?v=20261113c">
 </head>
 <body>
 
@@ -840,6 +840,33 @@
       <!-- MODIFICADORES RACIALES DE COMBATE, CLIMA Y LUZ (Apéndice 1, Págs. 86-105) -->
       <div id="combate-racial-mod-box" class="vintage-card margin-top" style="display: none;"></div>
 
+      <!-- GENERADOR DE HISTORIA Y TRASFONDO DEL PERSONAJE -->
+      <div id="historia-generator-card" class="vintage-card margin-top">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
+          <h3 class="card-title" style="margin: 0;">📜 Historia y Trasfondo del Personaje</h3>
+          <div class="historia-actions-bar">
+            <select id="select-historia-estilo" class="select-prominent" style="font-size: 12.5px; padding: 4px 8px; min-width: 190px;">
+              <option value="cronica" selected>Crónica literaria (3.ª persona)</option>
+              <option value="primera_persona">Relato en 1.ª persona</option>
+              <option value="ficha_dj">Resumen de mesa / Ganchos para el DJ</option>
+            </select>
+            <button type="button" id="btn-generar-historia" class="btn btn-primary btn-sm">📜 Generar Historia</button>
+            <button type="button" id="btn-variante-historia" class="btn btn-secondary btn-sm" title="Mantiene todos los datos de tu ficha pero cambia el enfoque y ganchos narrativos">🎲 Otra variante</button>
+            <button type="button" id="btn-copiar-historia" class="btn btn-outline btn-sm">📋 Copiar</button>
+          </div>
+        </div>
+        <p class="small-text">Redacta automáticamente la biografía integrando tu <strong>raza y cultura</strong> (Apéndice 1), <strong>rasgos físicos y actitud</strong>, <strong>características</strong>, <strong>profesión y dominio</strong>, <strong>desarrollo de habilidades y secundarias</strong>, <strong>idiomas</strong>, <strong>sortilegios</strong>, <strong>opciones de historial (CGT-2)</strong> y <strong>equipo inicial</strong>. Puedes editar el texto libremente.</p>
+        <div id="historia-factores-badges" class="badges-row" style="margin-bottom: 8px;"></div>
+        <textarea id="historia-personaje-text" class="historia-textarea" rows="8" placeholder="Pulsa «Generar Historia» para crear un trasfondo coherente con toda tu ficha, o escribe aquí la historia de tu personaje..."></textarea>
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
+          <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer;">
+            <input type="checkbox" id="chk-historia-en-rs1">
+            <span>Incluir breve extracto de la historia en el Reverso de la Hoja RS-1</span>
+          </label>
+          <span id="historia-status-msg" class="small-text" style="margin: 0; color: #15803d; font-weight: 600;"></span>
+        </div>
+      </div>
+
       <div class="step-nav-footer">
         <button class="btn btn-secondary btn-prev" data-prev="7">&larr; Volver a Puntos de Desarrollo</button>
         <button class="btn btn-accent btn-next" data-next="9">Ver Hoja Oficial RS-1 (Pág. 196) &rarr;</button>
@@ -859,6 +886,7 @@
         <button id="btn-descargar-sheet" class="btn btn-accent">💾 Descargar Archivo Python (.py)</button>
         <button id="btn-print-sheet" class="btn btn-outline">🖨️ Imprimir / Guardar como PDF</button>
         <button id="btn-toggle-python-view" class="btn btn-secondary">👁️ Ver Diccionario Python</button>
+        <button id="btn-toggle-historia-view" class="btn btn-secondary">📜 Historia del PJ</button>
 
         <div class="rs1-mode-controls">
           <div class="rs1-mode-switch" role="group" aria-label="Modo de visualización e impresión de la Hoja RS-1">
@@ -883,6 +911,18 @@
           <button id="btn-close-python-view" class="btn btn-sm btn-secondary">Cerrar</button>
         </div>
         <pre><code id="python-code-content"></code></pre>
+      </div>
+
+      <!-- Panel colapsable de Historia del Personaje en Hoja RS-1 (no se imprime por separado) -->
+      <div id="rs1-historia-modal" class="historia-viewer-panel" style="display: none;">
+        <div class="code-viewer-header">
+          <span>📜 Historia y Trasfondo del Personaje</span>
+          <div style="display: flex; gap: 6px;">
+            <button type="button" id="btn-rs1-generar-historia" class="btn btn-sm btn-primary">📜 Regenerar</button>
+            <button type="button" id="btn-close-historia-view" class="btn btn-sm btn-secondary">Cerrar</button>
+          </div>
+        </div>
+        <div id="rs1-historia-modal-body" class="historia-modal-body"></div>
       </div>
 
       <!-- =========================================================================
@@ -1222,8 +1262,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261113b"></script>
-  <script src="js/dados.js?v=20261113b"></script>
-  <script src="js/app.js?v=20261113b"></script>
+  <script src="js/reglas.js?v=20261113c"></script>
+  <script src="js/dados.js?v=20261113c"></script>
+  <script src="js/app.js?v=20261113c"></script>
 </body>
 </html>
