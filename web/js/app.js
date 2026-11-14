@@ -95,6 +95,7 @@ document.addEventListener('DOMContentLoaded', () => {
     historial_capacidades_texto: "",
     historial_objetos_texto: "",
     bonos_objeto: {},
+    bonos_objeto_manual: {},
     dinero_mo_extra: 0,
 
     // Paso 10: Idiomas (ST-1)
@@ -143,7 +144,8 @@ document.addEventListener('DOMContentLoaded', () => {
     historia_personaje: "",
     historia_estilo: "cronica",
     historia_variante: 0,
-    historia_incluir_rs1: false
+    historia_incluir_rs1: false,
+    historia_versiones: []
   };
 
   const CARACS_KEYS = [
@@ -2402,11 +2404,90 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elRest) elRest.textContent = "0";
   }
 
-  function sugerirNombreObjetoPorRango(rango) {
-    if (rango === '01-60') return 'Espada ancha (+10 BO) o Anillo de +10';
-    if (rango === '61-89') return 'Cantimplora inagotable (o sortilegio 1º niv. 4/día)';
-    if (rango === '90-00') return 'Espada ancha mágica (+15 BO)';
-    return 'Objeto mágico especial';
+  function obtenerObjetivosBonoObjetoCGT2() {
+    const grupos = [];
+    const vistos = new Set();
+    const rs1 = REGLAS_MERP.habilidadesRS1 || [];
+    rs1.forEach(cat => {
+      const items = [];
+      (cat.items || []).forEach(it => {
+        if (it.id === 'desarrollo_fisico' || it.id === 'sortilegios_base' || it.id === 'emboscar') return;
+        vistos.add(it.id);
+        items.push({ id: it.id, nombre: it.nombre, sufijo: it.sufijo || '' });
+      });
+      if (items.length > 0) grupos.push({ grupo: cat.categoria, items });
+    });
+
+    const secItems = [];
+    (REGLAS_MERP.habilidadesSecundarias || []).forEach(s => {
+      if (!vistos.has(s.id)) {
+        vistos.add(s.id);
+        secItems.push({ id: s.id, nombre: s.nombre, sufijo: s.sufijo || 'ME', esSecundaria: true });
+      }
+    });
+    (state.habilidades_secundarias || []).forEach(s => {
+      if (s && s.id && !vistos.has(s.id)) {
+        vistos.add(s.id);
+        secItems.push({ id: s.id, nombre: s.nombre || formatearNombreHab(s.id), sufijo: s.sufijo || 'ME', esSecundaria: true });
+      }
+    });
+    if (secItems.length > 0) {
+      grupos.push({ grupo: "HABILIDADES SECUNDARIAS", items: secItems });
+    }
+    return grupos;
+  }
+
+  function obtenerBonoNumericoObjetoCGT2(slot) {
+    if (!slot || slot.tipo !== 'objetos_especiales') return 0;
+    const sub = slot.subtipo_obj || (slot.rango === '61-89' ? 'sortilegios_diarios' : 'bono_habilidad');
+    if (sub !== 'bono_habilidad') return 0;
+    if (slot.rango === '90-00') return 15;
+    if (slot.rango === '01-60') return 10;
+    return 0;
+  }
+
+  function sugerirNombreObjetoPorRango(rango, subtipo = null, targetId = 'de_filo', detalleExtra = '') {
+    const bono = rango === '90-00' ? 15 : 10;
+    const sub = subtipo || (rango === '61-89' ? 'sortilegios_diarios' : 'bono_habilidad');
+    if (sub === 'sortilegio_extra') {
+      const cant = rango === '90-00' ? '2 sortilegios adicionales/día' : '1 sortilegio adicional/día';
+      return detalleExtra
+        ? `Vara rúnica (${cant} sin gastar PP: ${detalleExtra})`
+        : `Vara rúnica (${cant} sin gastar PP)`;
+    }
+    if (sub === 'sortilegios_diarios') {
+      return detalleExtra
+        ? `Talismán arcano (${detalleExtra})`
+        : `Talismán arcano (sortilegio 1.º niv., 4 veces/día)`;
+    }
+    if (sub === 'utilidad_dj') {
+      return detalleExtra || 'Cantimplora inagotable (1 vez/día)';
+    }
+    if (!targetId || targetId === '__otro__') {
+      return `Reliquia singular (+${bono})`;
+    }
+    const sugerenciasTarget = {
+      de_filo: `Espada ancha mágica (+${bono} BO)`,
+      contundentes: `Maza rúnica (+${bono} BO)`,
+      a_dos_manos: `Espadón rúnico (+${bono} BO)`,
+      arrojadizas: `Daga equilibrada mágica (+${bono} BO)`,
+      proyectiles: `Arco compuesto élfico (+${bono} BO)`,
+      armas_de_asta: `Lanza rúnica (+${bono} BO)`,
+      bonificacion_defensiva: `Anillo de protección (+${bono} BD)`,
+      acechar_esconderse: `Capa de las sombras (+${bono} Acechar/esconderse)`,
+      percepcion: `Broche de vigía (+${bono} Percepción)`,
+      rastrear: `Medallón de montaraz (+${bono} Rastrear)`,
+      leer_runas: `Lente o anillo de erudito (+${bono} Leer Runas)`,
+      usar_objetos: `Varita de sintonía (+${bono} Usar objetos)`,
+      sortilegios_dirigidos: `Brazalete arcano (+${bono} Sortilegios dirigidos)`,
+      liderazgo_influencia: `Corona o sello señorial (+${bono} Liderazgo e influencia)`,
+      tr_esencia: `Amuleto contra la Esencia (+${bono} TR Esencia)`,
+      tr_canalizacion: `Reliquia contra Canalización (+${bono} TR Canalización)`,
+      tr_venenos: `Sortija antiveneno (+${bono} TR Venenos)`,
+      tr_enfermedad: `Talismán de salud (+${bono} TR Enfermedad)`
+    };
+    if (sugerenciasTarget[targetId]) return sugerenciasTarget[targetId];
+    return `Objeto mágico (+${bono} ${formatearNombreHab(targetId)})`;
   }
 
   const TITULOS_CORTOS_CAPACIDADES = {
@@ -2817,7 +2898,29 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!slot.rango) slot.rango = '01-60';
       const itemActual = tablaObj.find(o => o.rango === slot.rango) || tablaObj[0];
 
-      // Nombres genéricos para autocompletar si no se ha escrito uno personalizado
+      const esRangoBono = slot.rango === '01-60' || slot.rango === '90-00';
+      const bonoNum = slot.rango === '90-00' ? 15 : 10;
+      const opcionesSubtipo = esRangoBono
+        ? [
+            { val: 'bono_habilidad', label: `Bonificación +${bonoNum} a una habilidad / BO / BD / TR` },
+            { val: 'sortilegio_extra', label: slot.rango === '90-00' ? '+2 sortilegios adicionales/día (sin gastar PP)' : '+1 sortilegio adicional/día (sin gastar PP)' }
+          ]
+        : [
+            { val: 'sortilegios_diarios', label: 'Objeto con sortilegios diarios (1.º-4.º nivel)' },
+            { val: 'utilidad_dj', label: 'Objeto de utilidad especial (acordado con el DJ)' }
+          ];
+
+      if (!slot.subtipo_obj || !opcionesSubtipo.some(o => o.val === slot.subtipo_obj)) {
+        slot.subtipo_obj = opcionesSubtipo[0].val;
+      }
+      if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) {
+        slot.target_obj = 'de_filo';
+      }
+      if (!slot.obj_sortilegio) {
+        if (slot.subtipo_obj === 'sortilegios_diarios') slot.obj_sortilegio = '1.º nivel (4 veces/día)';
+        else if (slot.subtipo_obj === 'utilidad_dj') slot.obj_sortilegio = 'Cantimplora inagotable (1 vez/día)';
+      }
+
       const NOMBRES_GENERICOS = [
         'Espada ancha mágica (+15 BO)',
         'Espada (+10 BO) o Anillo de +10',
@@ -2827,7 +2930,72 @@ document.addEventListener('DOMContentLoaded', () => {
         'Objeto mágico especial'
       ];
       if (!slot.nombre_obj || NOMBRES_GENERICOS.includes(slot.nombre_obj)) {
-        slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango);
+        slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.obj_sortilegio);
+        slot.nombre_personalizado = false;
+      }
+
+      const gruposObj = obtenerObjetivosBonoObjetoCGT2();
+      const targetSelectHtml = gruposObj.map(g => `
+        <optgroup label="${g.grupo}">
+          ${g.items.map(it => `<option value="${it.id}" ${slot.target_obj === it.id ? 'selected' : ''}>${it.nombre}${it.sufijo ? ` (${it.sufijo})` : ''}</option>`).join('')}
+        </optgroup>
+      `).join('') + `<optgroup label="Otros"><option value="__otro__" ${slot.target_obj === '__otro__' ? 'selected' : ''}>Otro efecto especial (sin bono numérico en tabla)</option></optgroup>`;
+
+      const PRESETS_SORT_DIARIOS = [
+        '1.º nivel (4 veces/día)',
+        '2.º nivel (3 veces/día)',
+        '3.º nivel (2 veces/día)',
+        '4.º nivel (1 vez/día)'
+      ];
+      const PRESETS_UTILIDAD_DJ = [
+        'Cantimplora inagotable (1 vez/día)',
+        'Cuerda que se ata sola',
+        'Mochila sin peso',
+        'Objeto singular acordado con el DJ'
+      ];
+
+      let configExtraHtml = '';
+      if (slot.subtipo_obj === 'bono_habilidad') {
+        configExtraHtml = `
+          <div class="form-row" style="margin-top: 8px;">
+            <label>Habilidad o bonificación que mejora (+${bonoNum} en la columna OBJETO de RS-1):</label>
+            <select class="sel-obj-target" data-slot="${idx}">
+              ${targetSelectHtml}
+            </select>
+          </div>
+        `;
+      } else if (slot.subtipo_obj === 'sortilegios_diarios') {
+        configExtraHtml = `
+          <div class="form-grid-2" style="margin-top: 8px;">
+            <div class="form-row">
+              <label>Frecuencia diaria oficial (CGT-2):</label>
+              <select class="sel-obj-sort-preset" data-slot="${idx}">
+                ${PRESETS_SORT_DIARIOS.map(p => `<option value="${p}" ${slot.obj_sortilegio === p ? 'selected' : ''}>${p}</option>`).join('')}
+              </select>
+            </div>
+            <div class="form-row">
+              <label>Sortilegio o lista concreta (opcional):</label>
+              <input type="text" class="inp-obj-sortilegio" data-slot="${idx}" value="${escapeHtmlSimple(slot.obj_detalle_spell || '')}" placeholder="Ej. Luz, Curación menor, Detectar trampas...">
+            </div>
+          </div>
+        `;
+      } else if (slot.subtipo_obj === 'sortilegio_extra') {
+        const numSpells = slot.rango === '90-00' ? 2 : 1;
+        configExtraHtml = `
+          <div class="form-row" style="margin-top: 8px;">
+            <label>Sortilegio${numSpells > 1 ? 's' : ''} o lista ligada (+${numSpells} lanzamiento/día sin gastar PP, longitud mín. 1 m):</label>
+            <input type="text" class="inp-obj-sortilegio" data-slot="${idx}" value="${escapeHtmlSimple(slot.obj_sortilegio || '')}" placeholder="Ej. Ley de la luz, Escudo místico o cualquiera conocido">
+          </div>
+        `;
+      } else {
+        configExtraHtml = `
+          <div class="form-row" style="margin-top: 8px;">
+            <label>Efecto singular acordado con el DJ:</label>
+            <select class="sel-obj-sort-preset" data-slot="${idx}">
+              ${PRESETS_UTILIDAD_DJ.map(p => `<option value="${p}" ${slot.obj_sortilegio === p ? 'selected' : ''}>${p}</option>`).join('')}
+            </select>
+          </div>
+        `;
       }
 
       body.innerHTML = `
@@ -2856,35 +3024,95 @@ document.addEventListener('DOMContentLoaded', () => {
         </div>
 
         <div class="form-row" style="margin-top: 8px;">
-          <label>Descripción / Nombre específico del Objeto (para tu hoja RS-1):</label>
-          <input type="text" class="inp-obj-nombre" data-slot="${idx}" value="${slot.nombre_obj || ''}" placeholder="Ej. Espada ancha mágica (+10 BO), Anillo de sigilo...">
+          <label>Naturaleza / Efecto elegido:</label>
+          <select class="sel-obj-subtipo" data-slot="${idx}">
+            ${opcionesSubtipo.map(op => `<option value="${op.val}" ${slot.subtipo_obj === op.val ? 'selected' : ''}>${op.label}</option>`).join('')}
+          </select>
+        </div>
+
+        ${configExtraHtml}
+
+        <div class="form-row" style="margin-top: 8px;">
+          <label>Descripción / Nombre específico del Objeto (para RS-1 e Historia):</label>
+          <input type="text" class="inp-obj-nombre" data-slot="${idx}" value="${escapeHtmlSimple(slot.nombre_obj || '')}" placeholder="Ej. Espada ancha mágica (+10 BO), Anillo de protección (+10 BD)...">
         </div>
       `;
 
       const sel = body.querySelector('.sel-obj-esp');
-      const textDesc = body.querySelector(`#desc-obj-${idx}`);
+      const selSub = body.querySelector('.sel-obj-subtipo');
+      const selTarget = body.querySelector('.sel-obj-target');
+      const selPreset = body.querySelector('.sel-obj-sort-preset');
+      const inpSort = body.querySelector('.inp-obj-sortilegio');
       const badgeRoll = body.querySelector(`#badge-roll-obj-${idx}`);
       const inpObj = body.querySelector('.inp-obj-nombre');
 
-      function actualizarDescObj(porTirada = false) {
-        if (!sel) return;
-        const selVal = sel.value;
-        const item = tablaObj.find(o => o.rango === selVal);
-        if (item) {
-          slot.rango = item.rango;
-          if (textDesc) textDesc.textContent = item.objeto;
-          if (porTirada || !slot.nombre_personalizado) {
-            slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango);
-            if (inpObj) inpObj.value = slot.nombre_obj;
-          }
+      function refrescarNombreSiAuto() {
+        if (!slot.nombre_personalizado) {
+          const extraDesc = slot.subtipo_obj === 'sortilegios_diarios'
+            ? [slot.obj_sortilegio, slot.obj_detalle_spell].filter(Boolean).join(' — ')
+            : (slot.obj_sortilegio || '');
+          slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, extraDesc);
+          if (inpObj) inpObj.value = slot.nombre_obj;
         }
       }
 
       if (sel) {
         sel.addEventListener('change', () => {
           slot.tirada = null;
-          if (badgeRoll) badgeRoll.style.display = 'none';
-          actualizarDescObj(false);
+          slot.rango = sel.value;
+          slot.subtipo_obj = slot.rango === '61-89' ? 'sortilegios_diarios' : 'bono_habilidad';
+          if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) slot.target_obj = 'de_filo';
+          if (slot.subtipo_obj === 'sortilegios_diarios') slot.obj_sortilegio = '1.º nivel (4 veces/día)';
+          slot.nombre_personalizado = false;
+          slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.obj_sortilegio);
+          renderizarSubopcionHistorial(idx);
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
+
+      if (selSub) {
+        selSub.addEventListener('change', () => {
+          slot.subtipo_obj = selSub.value;
+          if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) slot.target_obj = 'de_filo';
+          if (slot.subtipo_obj === 'sortilegios_diarios') slot.obj_sortilegio = '1.º nivel (4 veces/día)';
+          else if (slot.subtipo_obj === 'utilidad_dj') slot.obj_sortilegio = 'Cantimplora inagotable (1 vez/día)';
+          else if (slot.subtipo_obj === 'sortilegio_extra') slot.obj_sortilegio = '';
+          slot.nombre_personalizado = false;
+          slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.obj_sortilegio);
+          renderizarSubopcionHistorial(idx);
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
+
+      if (selTarget) {
+        selTarget.addEventListener('change', () => {
+          slot.target_obj = selTarget.value;
+          slot.nombre_personalizado = false;
+          refrescarNombreSiAuto();
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
+
+      if (selPreset) {
+        selPreset.addEventListener('change', () => {
+          slot.obj_sortilegio = selPreset.value;
+          refrescarNombreSiAuto();
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
+
+      if (inpSort) {
+        inpSort.addEventListener('input', e => {
+          if (slot.subtipo_obj === 'sortilegios_diarios') {
+            slot.obj_detalle_spell = e.target.value;
+          } else {
+            slot.obj_sortilegio = e.target.value;
+          }
+          refrescarNombreSiAuto();
           recalcularHistorialEfectos();
           recalcularTodo();
         });
@@ -2893,7 +3121,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (inpObj) {
         inpObj.addEventListener('input', e => {
           slot.nombre_obj = e.target.value;
-          slot.nombre_personalizado = true;
+          slot.nombre_personalizado = Boolean((e.target.value || '').trim());
           recalcularHistorialEfectos();
           recalcularTodo();
         });
@@ -2905,22 +3133,17 @@ document.addEventListener('DOMContentLoaded', () => {
           const d = rollD100();
           slot.tirada = d;
           const item = tablaObj.find(o => d >= o.tirada_min && d <= o.tirada_max) || tablaObj[0];
-          if (sel) sel.value = item.rango;
           slot.rango = item.rango;
-          if (badgeRoll) {
-            badgeRoll.style.display = 'inline-flex';
-            badgeRoll.innerHTML = `🎲 Tirada: <strong>${d}</strong> <span style="font-weight: normal; font-size: 11px; opacity: 0.85;">(Rango ${item.rango})</span>`;
-            badgeRoll.style.animation = 'none';
-            badgeRoll.offsetHeight;
-            badgeRoll.style.animation = 'pulseBadge 0.4s ease';
-          }
-          actualizarDescObj(true);
+          slot.subtipo_obj = slot.rango === '61-89' ? 'sortilegios_diarios' : 'bono_habilidad';
+          if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) slot.target_obj = 'de_filo';
+          if (slot.subtipo_obj === 'sortilegios_diarios') slot.obj_sortilegio = '1.º nivel (4 veces/día)';
+          slot.nombre_personalizado = false;
+          slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.obj_sortilegio);
+          renderizarSubopcionHistorial(idx);
           recalcularHistorialEfectos();
           recalcularTodo();
         });
       }
-
-      actualizarDescObj(false);
 
     } else if (slot.tipo === 'opcion_monetaria') {
       const tablaMon = (REGLAS_MERP.tablaCGT2 && REGLAS_MERP.tablaCGT2.opcion_monetaria && REGLAS_MERP.tablaCGT2.opcion_monetaria.tabla) || [];
@@ -2966,6 +3189,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.historial_bonos_habilidades = {};
     state.historial_resistencia_dolor = false;
     state.historial_sortilegio_extra = false;
+    state.bonos_objeto = Object.assign({}, state.bonos_objeto_manual || {});
     state.historial_bonos_carac = {
       fuerza: 0,
       agilidad: 0,
@@ -3092,6 +3316,20 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         if (slot.rango === '76-80') {
           state.historial_bonos_habilidades['mm_todas'] = (state.historial_bonos_habilidades['mm_todas'] || 0) + 10;
+        }
+      } else if (slot.tipo === 'objetos_especiales') {
+        const bonoObj = obtenerBonoNumericoObjetoCGT2(slot);
+        const tgt = slot.target_obj;
+        if (bonoObj > 0 && tgt && tgt !== '__otro__') {
+          const esPrimariaRS1 = (REGLAS_MERP.habilidadesRS1 || []).some(cat =>
+            (cat.items || []).some(it => it.id === tgt)
+          );
+          if (esPrimariaRS1) {
+            state.bonos_objeto[tgt] = Math.min(30, (state.bonos_objeto[tgt] || 0) + bonoObj);
+          } else {
+            const sObj = obtenerOInicializarSec(tgt);
+            if (sObj) sObj.bono_obj = Math.min(30, (sObj.bono_obj || 0) + bonoObj);
+          }
         }
       }
     });
@@ -6492,12 +6730,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const tieneEscudo = state.equipo_protector.escudo;
     const bonoEscudo = tieneEscudo ? 25 : 0;
     const bonoBdRacial = obtenerBonoRacialBD();
-    const bdFinal = bonoAGI + bonoEscudo + bonoBdRacial;
+    const bonoBdObj = (state.bonos_objeto && state.bonos_objeto.bonificacion_defensiva) || 0;
+    const bonoBdHist = (state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0;
+    const bdFinal = bonoAGI + bonoEscudo + bonoBdRacial + bonoBdObj + bonoBdHist;
 
     const elBdAgi = document.getElementById('bd-agi-disp');
     const elBdEsc = document.getElementById('bd-escudo-disp');
     const elBdRacWrap = document.getElementById('bd-racial-disp-wrap');
     const elBdRac = document.getElementById('bd-racial-disp');
+    const elBdObjWrap = document.getElementById('bd-obj-disp-wrap');
+    const elBdObj = document.getElementById('bd-obj-disp');
     const elBdTot = document.getElementById('bd-final-total');
 
     if (elBdAgi) elBdAgi.textContent = `${bonoAGI >= 0 ? '+' : ''}${bonoAGI}`;
@@ -6505,6 +6747,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elBdRacWrap && elBdRac) {
       elBdRacWrap.style.display = bonoBdRacial !== 0 ? 'inline' : 'none';
       elBdRac.textContent = `${bonoBdRacial >= 0 ? '+' : ''}${bonoBdRacial}`;
+    }
+    if (elBdObjWrap && elBdObj) {
+      elBdObjWrap.style.display = bonoBdObj !== 0 ? 'inline' : 'none';
+      elBdObj.textContent = `${bonoBdObj >= 0 ? '+' : ''}${bonoBdObj}`;
     }
     if (elBdTot) elBdTot.textContent = `${bdFinal >= 0 ? '+' : ''}${bdFinal}`;
 
@@ -6561,8 +6807,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let total = bonoGrado + bonoCarac + esp1 + esp2;
         if (item.id === "bonificacion_defensiva") {
+          const objBd = (state.bonos_objeto && state.bonos_objeto.bonificacion_defensiva) || 0;
           esp2 = (state.equipo_protector.escudo ? 25 : 0) + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
-          total = state.caracteristicas.agilidad.bono_total + esp1 + esp2;
+          total = state.caracteristicas.agilidad.bono_total + esp1 + esp2 + objBd;
         } else if (item.id === "desarrollo_fisico") {
           bonoGrado = sumaDados + bonoResistencia;
           esp1 = baseVida;
@@ -6934,6 +7181,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const bdTotal = (state.caracteristicas.agilidad.bono_total || 0)
       + (state.equipo_protector.escudo ? 25 : 0)
       + obtenerBonoRacialBD()
+      + ((state.bonos_objeto && state.bonos_objeto.bonificacion_defensiva) || 0)
       + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
 
     setText('rs1-val-dominio', state.dominio_magia || "—");
@@ -7114,14 +7362,14 @@ document.addEventListener('DOMContentLoaded', () => {
           let total = bonoGrado + bonoCarac + profVal + objVal + esp1 + (esp2Fijo || 0);
           if (item.id === 'bonificacion_defensiva') {
             esp1 = (ep.escudo ? 25 : 0) + obtenerBonoRacialBD() + ((state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0);
-            total = (state.caracteristicas.agilidad.bono_total || 0) + esp1;
+            total = (state.caracteristicas.agilidad.bono_total || 0) + objVal + esp1;
           } else if (item.id === 'desarrollo_fisico') {
             bonoGrado = sumaDados + bonoResistencia;
             bonoCarac = bonoCON;
             esp1 = bonoDFExtra;
             total = pvTotal;
           } else if (item.id.startsWith('tr_')) {
-            total = bonoCarac + esp1;
+            total = bonoCarac + objVal + esp1;
           }
 
           const cellGrado = !item.admiteGrados
@@ -7538,6 +7786,30 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function formatearNombreHab(id) {
     if (!id) return "";
+    const rs1 = (REGLAS_MERP && REGLAS_MERP.habilidadesRS1) || [];
+    for (const cat of rs1) {
+      const hit = (cat.items || []).find(it => it.id === id);
+      if (hit && hit.nombre) return hit.nombre;
+    }
+    const secs = (REGLAS_MERP && REGLAS_MERP.habilidadesSecundarias) || [];
+    const hitSec = secs.find(s => s.id === id);
+    if (hitSec && hitSec.nombre) return hitSec.nombre;
+    const NOMBRES_CANONICOS = {
+      desarrollo_fisico: "Desarrollo físico",
+      percepcion: "Percepción",
+      liderazgo_influencia: "Liderazgo e influencia",
+      bonificacion_defensiva: "Bonificación defensiva",
+      sortilegios_base: "Sortilegios de base",
+      sortilegios_dirigidos: "Sortilegios dirigidos",
+      a_dos_manos: "A 2 manos",
+      armas_de_asta: "Armas de asta",
+      cota_de_malla: "Cota de malla",
+      tr_esencia: "TR Esencia",
+      tr_canalizacion: "TR Canalización",
+      tr_venenos: "TR Venenos",
+      tr_enfermedad: "TR Enfermedad"
+    };
+    if (NOMBRES_CANONICOS[id]) return NOMBRES_CANONICOS[id];
     return id.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase());
   }
 
@@ -8175,12 +8447,28 @@ document.addEventListener('DOMContentLoaded', () => {
     let s = String(nombre || '').trim();
     if (!s) return '';
     if (/saco de dormir.*manta/i.test(s)) return 'una manta de lana';
-    s = s.replace(/\s*\([^)]*\)/g, '').trim();
+    if (/yesca\s+y\s+pedernal/i.test(s)) return 'yesca y pedernal';
+    if (/pan de viaje|lembas/i.test(s)) return /lembas/i.test(s) && !/pan de viaje/i.test(s) ? 'pan élfico lembas' : 'pan de viaje';
+    s = s.replace(/\s*\([^)]*\)/g, '').replace(/\s*\/.*$/, '').trim();
     const low = s.toLowerCase();
+    if (!low) return '';
     if (/^(un|una|unos|unas)\s+/i.test(low)) return low;
-    if (/^(caballo|poni|mulo|asno|barco|bote|arco|escudo|yelmo|brazales|laúd|cuchillo|puñal|bastón|frasco)/i.test(low)) return `un ${low}`;
-    if (/^(boleadoras|provisiones|raciones|ropas|herramientas|flechas|alforjas|botas|grebas|pieles)/i.test(low)) return low;
-    return `una ${low}`.replace(/^una (equipo|saco|farol|espejo|pedernal|odre|carcaj|sombrero|cinturón|zurrón)/i, 'un $1');
+    if (/^(mirenna|athelas|ul-naur|arlan|miruvor|jojoba|regglen|delrean|suranie|kelventari)$/i.test(low)) {
+      return `una dosis de ${low}`;
+    }
+    if (/^(boleadoras|provisiones|raciones|ropas|herramientas|flechas|alforjas|botas|grebas|pieles|hierbas|vendas|virotes|saetas|monedas)/i.test(low)) {
+      return low;
+    }
+    if (/^(aceite|agua|sal|tinta|vino|cerveza|aguardiente)/i.test(low)) {
+      return `un frasco de ${low}`;
+    }
+    if (/^(caballo|poni|mulo|asno|barco|bote|carromato|carro|arco|escudo|yelmo|laúd|cuchillo|puñal|bastón|frasco|equipo|saco|farol|candil|espejo|pedernal|odre|carcaj|sombrero|cinturón|zurrón|martillo|pico|catalejo|garfio|anillo|broche|amuleto|medallón|talismán|brazalete|cuerno|silbato|pergamino|libro|diario|tintero|estuche|ganzúa)/i.test(low)) {
+      if (low === 'ganzúa') return 'un juego de ganzúas';
+      return `un ${low}`;
+    }
+    if (/^brazales/i.test(low)) return 'unos brazales';
+    if (/^hacha/i.test(low)) return `un ${low}`;
+    return `una ${low}`;
   }
 
   function limpiarNombreArmaNarrativo(nombre) {
@@ -8191,7 +8479,18 @@ document.addEventListener('DOMContentLoaded', () => {
     return `una ${low}`;
   }
 
-  function describirEleccionHistorial(slot, modoNarrativo = true) {
+  function elegirOrigenMonetarioCGT2(slot, varIdx = 0) {
+    const origenes = [
+      'fruto de una herencia familiar',
+      'reunida tras años de paciente ahorro',
+      'recibida como pago por un antiguo servicio',
+      'procedente de la dote de partida de los suyos'
+    ];
+    const seed = (Number(varIdx) || 0) + (Number(slot?.mo) || 0);
+    return origenes[Math.abs(seed) % origenes.length];
+  }
+
+  function describirEleccionHistorial(slot, modoNarrativo = true, varIdx = 0) {
     if (!slot || !slot.tipo) return null;
     if (slot.tipo === 'grados_no_profesionales') {
       const habNom = formatearNombreHab(slot.hab || 'habilidad');
@@ -8261,15 +8560,50 @@ document.addEventListener('DOMContentLoaded', () => {
       return `conserva una aptitud poco común: ${titLimpio.charAt(0).toLowerCase() + titLimpio.slice(1)}`;
     }
     if (slot.tipo === 'objetos_especiales') {
-      const nom = slot.nombre_obj || slot.titulo_corto || TITULOS_CORTOS_OBJETOS[slot.rango] || 'reliquia familiar';
-      const desc = (!modoNarrativo && slot.desc) ? ` (${slot.desc})` : '';
-      return `guarda como tesoro ligado a su pasado ${/^un|^una|^el|^la/i.test(nom) ? nom : `un objeto singular: ${nom}`}${desc}`;
+      const sub = slot.subtipo_obj || (slot.rango === '61-89' ? 'sortilegios_diarios' : 'bono_habilidad');
+      const rawNom = (slot.nombre_obj || '').trim() || sugerirNombreObjetoPorRango(slot.rango, sub, slot.target_obj, slot.obj_sortilegio);
+      if (!modoNarrativo) {
+        const extra = (sub === 'sortilegio_extra' && slot.obj_sortilegio && !rawNom.includes(slot.obj_sortilegio))
+          ? ` — ${slot.obj_sortilegio}`
+          : '';
+        return `guarda como reliquia ligada a su pasado: ${rawNom}${extra}`;
+      }
+      const nomNarr = rawNom.replace(/\s*\([^)]*\)/g, '').trim() || 'una reliquia singular';
+      const nomConArt = /^(un|una|unos|unas|el|la|los|las)\s+/i.test(nomNarr)
+        ? nomNarr.charAt(0).toLowerCase() + nomNarr.slice(1)
+        : limpiarNombreObjetoNarrativo(nomNarr);
+      if (sub === 'sortilegio_extra') {
+        const veces = slot.rango === '90-00' ? 'dos sortilegios diarios adicionales' : 'un sortilegio diario adicional';
+        const detSpell = (slot.obj_sortilegio || '').trim();
+        return `guarda como tesoro ligado a su pasado ${nomConArt}, una reliquia capaz de liberar ${veces}${detSpell ? ` (${detSpell})` : ''} sin agotar sus Puntos de Poder`;
+      }
+      if (sub === 'sortilegios_diarios') {
+        const det = (slot.obj_sortilegio || 'sortilegios diarios').trim();
+        return `conserva desde su juventud ${nomConArt}, objeto encantado que encierra conjuros prestos para la jornada (${det})`;
+      }
+      if (sub === 'utilidad_dj') {
+        return `lleva consigo desde antiguo ${nomConArt}, pieza prodigiosa que le ha ahorrado más de un apuro en el camino`;
+      }
+      const tgt = slot.target_obj || 'de_filo';
+      const bono = obtenerBonoNumericoObjetoCGT2(slot);
+      if (tgt && tgt !== '__otro__' && bono > 0) {
+        if (tgt === 'bonificacion_defensiva') {
+          return `guarda como tesoro ligado a su pasado ${nomConArt}, amuleto de sutil hechura que desvía golpes en combate`;
+        }
+        if (tgt.startsWith('tr_')) {
+          const nomTR = formatearNombreHab(tgt).replace(/^TR\s+/i, '');
+          return `guarda como tesoro ligado a su pasado ${nomConArt}, talismán que fortalece su temple frente a ${nomTR.toLowerCase()}`;
+        }
+        return `guarda como tesoro ligado a su pasado ${nomConArt}, pieza de factura excepcional que realza su pericia en ${formatearNombreHab(tgt).toLowerCase()}`;
+      }
+      return `guarda como tesoro ligado a su pasado ${nomConArt}`;
     }
     if (slot.tipo === 'opcion_monetaria') {
       const mo = slot.mo || 10;
+      const origen = elegirOrigenMonetarioCGT2(slot, varIdx);
       return modoNarrativo
-        ? `partió con una bolsa bien provista fruto de ahorros o herencia familiar`
-        : `partió con una herencia o bolsa holgada de ${mo} monedas de oro`;
+        ? `partió con una bolsa bien provista ${origen}`
+        : `partió con una bolsa de ${mo} monedas de oro (${origen})`;
     }
     return null;
   }
@@ -8363,8 +8697,43 @@ document.addEventListener('DOMContentLoaded', () => {
       puntos: tr.puntos || tr.cantidad || 1
     }));
 
+    const razaNorm = typeof normalizarNombreRaza === 'function' ? normalizarNombreRaza(state.raza) : state.raza;
+    const razaObj = (REGLAS_MERP.razas && (REGLAS_MERP.razas[state.raza] || REGLAS_MERP.razas[razaNorm])) || {};
+    const idiomasInicioRaza = {};
+    Object.entries(razaObj.idiomas_inicio || razaObj.idiomas || {}).forEach(([k, v]) => {
+      idiomasInicioRaza[String(k).toLowerCase()] = Number(v) || 0;
+      idiomasInicioRaza[limpiarNombreIdiomaNarrativo(k).toLowerCase()] = Number(v) || 0;
+    });
+    const idiomasRawMap = {};
+    if (Array.isArray(state.idiomas)) {
+      state.idiomas.forEach(it => {
+        if (it && it.nombre) idiomasRawMap[String(it.nombre).toLowerCase()] = it;
+      });
+    } else if (state.idiomas && typeof state.idiomas === 'object') {
+      Object.entries(state.idiomas).forEach(([k, v]) => {
+        idiomasRawMap[String(k).toLowerCase()] = typeof v === 'object' ? v : { nombre: k, grado: Number(v) || 0 };
+      });
+    }
+
     const idiomasOrdenados = normalizarListaIdiomas(state.idiomas)
       .sort((a, b) => b[1] - a[1]);
+    const idiomasConOrigen = idiomasOrdenados.map(([n, g]) => {
+      const raw = idiomasRawMap[String(n).toLowerCase()] || {};
+      const nombreNarr = limpiarNombreIdiomaNarrativo(n);
+      const minRaza = idiomasInicioRaza[String(n).toLowerCase()] ?? idiomasInicioRaza[nombreNarr.toLowerCase()] ?? 0;
+      const minGrado = raw.min_grado !== undefined ? (Number(raw.min_grado) || 0) : minRaza;
+      const esNativo = minGrado > 0 || Boolean(raw.materna);
+      return {
+        nombre: n,
+        nombreNarr,
+        grado: Number(g) || 0,
+        minGrado,
+        esNativo,
+        mejorado: esNativo && Number(g) > minGrado,
+        aprendido: !esNativo
+      };
+    });
+
     const idiomasNativos = idiomasOrdenados.filter(([, g]) => g >= 4).map(([n, g]) => `${n} (gr. ${g})`);
     const idiomasAprendidos = idiomasOrdenados.filter(([, g]) => g < 4).map(([n, g]) => `${n} (gr. ${g})`);
     const idiomasDominadosNombres = idiomasOrdenados.filter(([, g]) => g >= 4).map(([n]) => limpiarNombreIdiomaNarrativo(n));
@@ -8373,11 +8742,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const listasSort = (state.listas_sortilegios || []).slice();
     const intentosSort = (state.intentos_sortilegios || []).slice();
 
-    const historialDetalles = (state.elecciones_historial || [])
-      .map(sl => describirEleccionHistorial(sl, false))
+    const historialSlots = (state.elecciones_historial || []).filter(sl => sl && sl.tipo);
+    const historialDetalles = historialSlots
+      .map(sl => describirEleccionHistorial(sl, false, 0))
       .filter(Boolean);
-    const historialDetallesNarr = (state.elecciones_historial || [])
-      .map(sl => describirEleccionHistorial(sl, true))
+    const historialDetallesNarr = historialSlots
+      .map(sl => describirEleccionHistorial(sl, true, 0))
       .filter(Boolean);
 
     const profProhibidas = ap1.profesiones_prohibidas || [];
@@ -8411,9 +8781,22 @@ document.addEventListener('DOMContentLoaded', () => {
     const ep = state.equipo_protector || {};
     const armadura = ep.armadura && !/sin armadura/i.test(ep.armadura) ? ep.armadura : "sin armadura";
     const protectores = ['escudo', 'yelmo', 'brazales', 'grebas'].filter(p => Boolean(ep[p]));
+    const protectoresSet = new Set(protectores.map(p => p.toLowerCase()));
+    const equipoVistos = new Set();
     const equipoCompradoNombres = (state.equipo_comprado || [])
+      .filter(it => {
+        if (!it) return false;
+        const tp = String(it.tipo_protector || '').toLowerCase();
+        if (tp && protectoresSet.has(tp)) return false;
+        if (it.categoria === 'armaduras' && armadura !== 'sin armadura') return false;
+        const nom = String(it.nombre || it.item || '').trim().toLowerCase();
+        if (!nom) return false;
+        if (protectoresSet.has(nom)) return false;
+        if (equipoVistos.has(nom)) return false;
+        equipoVistos.add(nom);
+        return true;
+      })
       .map(it => it.nombre || it.item || '')
-      .filter(Boolean)
       .slice(0, 6);
 
     const mon = state.monedas || {};
@@ -8485,8 +8868,10 @@ document.addEventListener('DOMContentLoaded', () => {
       idiomasAprendidos,
       idiomasDominadosNombres,
       idiomasBasicosNombres,
+      idiomasConOrigen,
       listasSort,
       intentosSort,
+      historialSlots,
       historialDetalles,
       historialDetallesNarr,
       armasNombres,
@@ -8636,6 +9021,137 @@ document.addEventListener('DOMContentLoaded', () => {
       : 'Veterano de largas travesías y lances arduos';
   }
 
+  function nombreProfesionArticulo(profesion, esMujer = false, modo = 'del') {
+    const tabla = {
+      Guerrero: { m: 'guerrero', f: 'guerrera' },
+      Explorador: { m: 'explorador', f: 'exploradora' },
+      Montaraz: { m: 'montaraz', f: 'montaraz' },
+      Bardo: { m: 'bardo', f: 'barda' },
+      Mago: { m: 'mago', f: 'maga' },
+      Animista: { m: 'animista', f: 'animista' }
+    };
+    const key = String(profesion || '').trim();
+    const pair = tabla[key] || { m: key.toLowerCase(), f: key.toLowerCase() };
+    const sust = esMujer ? pair.f : pair.m;
+    if (modo === 'bare') return sust;
+    if (modo === 'un') return esMujer ? `una ${sust}` : `un ${sust}`;
+    return esMujer ? `de la ${sust}` : `del ${sust}`;
+  }
+
+  function explicarContrasteVocacion(perfil, primeraPersona = false) {
+    const afinidades = {
+      Guerrero: { cp: 'fuerza', esperadas: ['fuerza', 'constitucion', 'agilidad'] },
+      Explorador: { cp: 'agilidad', esperadas: ['agilidad', 'constitucion', 'intuicion', 'fuerza'] },
+      Montaraz: { cp: 'constitucion', esperadas: ['constitucion', 'agilidad', 'intuicion', 'fuerza'] },
+      Bardo: { cp: 'presencia', esperadas: ['presencia', 'inteligencia'] },
+      Mago: { cp: 'inteligencia', esperadas: ['inteligencia', 'presencia'] },
+      Animista: { cp: 'intuicion', esperadas: ['intuicion', 'presencia', 'constitucion'] }
+    };
+    const cfg = afinidades[perfil.profesion];
+    if (!cfg || !perfil.topCaracs || perfil.topCaracs.length === 0) return '';
+
+    const top = perfil.topCaracs[0];
+    const cpObj = (perfil.caracsRanked || []).find(c => c.key === cfg.cp);
+    const hayDesajustePrincipal = !cfg.esperadas.includes(top.key);
+    const cpMuyBaja = cpObj && cpObj.bono <= 0 && (top.bono - cpObj.bono) >= 10;
+    if (!hayDesajustePrincipal && !cpMuyBaja) return '';
+
+    const esFisicoTop = ['fuerza', 'agilidad', 'constitucion'].includes(top.key);
+    const esMentalTop = ['inteligencia', 'intuicion', 'presencia'].includes(top.key);
+
+    if (perfil.profesion === 'Bardo' && esFisicoTop) {
+      return primeraPersona
+        ? 'Aunque muchos esperaban que me alistara entre escudos y lanzas por mi temple físico, preferí el arpa, la memoria y los cantos antiguos para que las gestas de mi pueblo no se perdieran en el silencio.'
+        : 'Aunque por su temple físico cualquiera le habría augurado filas de escudos y lanzas, escogió el arpa y las crónicas antiguas para guardar viva la memoria de los suyos sin renunciar al acero en el camino.';
+    }
+    if ((perfil.profesion === 'Mago' || perfil.profesion === 'Animista') && esFisicoTop) {
+      return primeraPersona
+        ? 'Pese a que mi vigor parecía llamarme a oficios de espada y marcha, un encuentro decisivo y la disciplina de mis maestros me inclinaron hacia el estudio de lo arcano.'
+        : 'Aunque su vigor natural parecía destinarlo a las armas, la huella de un maestro y una obstinada vocación de estudio lo inclinaron hacia los saberes arcanos.';
+    }
+    if (['Guerrero', 'Montaraz', 'Explorador'].includes(perfil.profesion) && esMentalTop) {
+      return primeraPersona
+        ? 'No me llevó a este oficio la fuerza bruta, sino el deber y el ingenio en un tiempo en que la pluma o la elocuencia ya no bastaban para defender los caminos.'
+        : 'No eligió este camino por mera pujanza física, sino movido por la necesidad de los tiempos, supliendo con táctica, temple y lectura del terreno lo que otros confían al músculo.';
+    }
+    return primeraPersona
+      ? 'No fue el camino más previsible para mis dones naturales, pero la experiencia temprana terminó moldeando esa elección.'
+      : 'No era la vocación más obvia para su complexión natural, pero las circunstancias de su juventud terminaron sellando esa senda.';
+  }
+
+  function explicarMotivoIdiomaAprendido(langItem, perfil) {
+    const low = String(langItem.nombreNarr || langItem.nombre || '').toLowerCase();
+    const tieneHistIdiomas = (perfil.historialSlots || []).some(sl => sl.tipo === 'idiomas');
+    if (tieneHistIdiomas) return 'conviviendo con viajeros y mensajeros desde joven';
+    if (/silvano|beththeur/i.test(low)) {
+      if (perfil.profesion === 'Bardo') return 'al recoger viejos cantares de los bosques y de los elfos errantes';
+      if (perfil.profesion === 'Montaraz' || perfil.profesion === 'Explorador') return 'en tratos con montaraces y gentes de las espesuras';
+      return 'durante tratos con caminantes y guardianes de los lindes boscosos';
+    }
+    if (/sindarin|quenya/i.test(low)) {
+      if (perfil.topHabs.some(h => h.id === 'leer_runas')) return 'a fuerza de estudiar pergaminos, runas y crónicas antiguas';
+      return 'por enseñanza de sabios y custodios de antiguas tradiciones';
+    }
+    if (/khuzdul|enano/i.test(low)) return 'junto a herreros y mercaderes enanos de los pasos montañosos';
+    if (/roh[íi]rrico|norte[ñn]o/i.test(low)) return 'en los caminos del norte y las posadas fronterizas';
+    if (/haradaico|adunaico|oriental/i.test(low)) return 'siguiendo rutas de caravanas y viejas rutas comerciales';
+    if (/negra|[óo]rco|olog/i.test(low)) return 'tras escuchar a los servidores de la Sombra en tierras en disputa';
+    return 'por necesidad de sus viajes y curiosidad hacia otras gentes';
+  }
+
+  function describirIdiomasNarrativo(perfil, primeraPersona = false) {
+    const lista = perfil.idiomasConOrigen || [];
+    if (lista.length === 0) return '';
+
+    const nativos = lista.filter(i => i.esNativo && i.grado >= 4);
+    const nativosBasicos = lista.filter(i => i.esNativo && i.grado < 4);
+    const nativosMejorados = lista.filter(i => i.mejorado);
+    const aprendidos = lista.filter(i => i.aprendido);
+
+    const partes = [];
+    if (nativos.length > 0 || nativosBasicos.length > 0) {
+      const nombresNat = [...nativos, ...nativosBasicos].slice(0, 4).map(i => i.nombreNarr);
+      if (nativosMejorados.length > 0) {
+        const nomMej = unirListaEs(nativosMejorados.slice(0, 3).map(i => i.nombreNarr));
+        partes.push(primeraPersona
+          ? `De cuna hablo ${unirListaEs(nombresNat)}, y me esmeré especialmente en pulir ${nomMej} hasta dominarlo con elegancia`
+          : `Por cuna conoce ${unirListaEs(nombresNat)}, habiendo pulido con esmero ${nomMej} más allá de lo habitual`);
+      } else {
+        partes.push(primeraPersona
+          ? `De cuna me expreso en ${unirListaEs(nombresNat)}`
+          : `Por cuna se expresa en ${unirListaEs(nombresNat)}`);
+      }
+    }
+
+    if (aprendidos.length > 0) {
+      const principalesApr = aprendidos.slice(0, 2);
+      const nomApr = unirListaEs(aprendidos.slice(0, 3).map(i => i.nombreNarr));
+      const motivo = explicarMotivoIdiomaAprendido(principalesApr[0], perfil);
+      if (partes.length > 0) {
+        partes.push(primeraPersona
+          ? `y además aprendí ${nomApr} ${motivo}`
+          : `y además asimiló ${nomApr} ${motivo}`);
+      } else {
+        partes.push(primeraPersona
+          ? `Aprendí a hacerme entender en ${nomApr} ${motivo}`
+          : `Aprendió a hacerse entender en ${nomApr} ${motivo}`);
+      }
+    }
+
+    if (partes.length === 0) return '';
+    return ` ${partes.join(', ')}.`;
+  }
+
+  function formatearProtectoresNarrativo(protectores) {
+    const arts = {
+      escudo: 'un escudo',
+      yelmo: 'un yelmo',
+      brazales: 'unos brazales',
+      grebas: 'unas grebas'
+    };
+    return (protectores || []).map(p => arts[p] || p);
+  }
+
   function construirHistoriaCronica(perfil, varIdx) {
     const nom = perfil.nombre || (perfil.esMujer ? "Una viajera sin nombre" : "Un viajero sin nombre");
     const artGent = perfil.esMujer ? `una ${perfil.gentilicio}` : `un ${perfil.gentilicio}`;
@@ -8669,13 +9185,16 @@ document.addEventListener('DOMContentLoaded', () => {
       ? `, si bien acusa ${unirListaEs(perfil.lowCaracs.map(c => CARAC_DEBILIDAD_NARR[c.key] || c.label.toLowerCase()))}`
       : '';
 
-    let vocacionTxt = `${nom} abrazó la senda de ${perfil.profesion}`;
+    const profGen = nombreProfesionArticulo(perfil.profesion, perfil.esMujer, 'del');
+    let vocacionTxt = `${nom} abrazó la senda ${profGen}`;
     if (perfil.omitioRestriccion) {
       vocacionTxt += ` —una vocación insólita entre los de su sangre—`;
     } else if (perfil.esProfesionRara) {
       vocacionTxt += ` —oficio poco frecuente entre su pueblo—`;
     }
     vocacionTxt += `, apoyándose sobre todo en ${fortalezasNarr}${debilidadesNarr}.`;
+    const contrasteTxt = explicarContrasteVocacion(perfil, false);
+    if (contrasteTxt) vocacionTxt += ` ${contrasteTxt}`;
 
     const habsFrases = perfil.topHabs.map(h => DESCRIPCIONES_PRIMARIAS_HISTORIA[h.id] || h.nombre.toLowerCase());
     const habsTxt = habsFrases.length > 0
@@ -8687,22 +9206,18 @@ document.addEventListener('DOMContentLoaded', () => {
     const secTxt = describirSecundariasNarrativo(perfil, false);
     const secFull = secTxt ? ` Fuera del combate y los menesteres propios de su vocación, ${secTxt}.` : '';
     const magiaTxt = describirMagiaNarrativo(perfil, false);
-
-    let idiomasTxt = '';
-    if (perfil.idiomasDominadosNombres.length > 0 && perfil.idiomasBasicosNombres.length > 0) {
-      idiomasTxt = ` Domina con soltura ${unirListaEs(perfil.idiomasDominadosNombres.slice(0, 4))}, y comprende además el habla ${unirListaEs(perfil.idiomasBasicosNombres.slice(0, 2))}.`;
-    } else if (perfil.idiomasDominadosNombres.length > 0) {
-      idiomasTxt = ` Se expresa con fluidez en ${unirListaEs(perfil.idiomasDominadosNombres.slice(0, 5))}.`;
-    } else if (perfil.idiomasBasicosNombres.length > 0) {
-      idiomasTxt = ` Se hace entender en ${unirListaEs(perfil.idiomasBasicosNombres.slice(0, 4))}.`;
-    }
+    const idiomasTxt = describirIdiomasNarrativo(perfil, false);
 
     const p2 = `${vocacionTxt}${habsTxt}${transfTxt}${secFull}${magiaTxt ? ' ' + magiaTxt : ''}${idiomasTxt}`.trim();
 
     // Párrafo 3: Historial, dones de sangre y temores/prejuicios culturales (redacción singular natural)
     const piezasHist = [];
-    if (perfil.historialDetallesNarr.length > 0) {
-      piezasHist.push(`Su pasado dejó huellas decisivas: ${unirListaEs(perfil.historialDetallesNarr)}.`);
+    const histDetallesVar = (perfil.historialSlots || [])
+      .map(sl => describirEleccionHistorial(sl, true, varIdx))
+      .filter(Boolean);
+    const detallesP3 = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetallesNarr;
+    if (detallesP3.length > 0) {
+      piezasHist.push(`Su pasado dejó huellas decisivas: ${unirListaEs(detallesP3)}.`);
     }
     if (perfil.cultura.capacidad_narrativa) {
       piezasHist.push(capitalizarInicio(perfil.cultura.capacidad_narrativa) + '.');
@@ -8728,7 +9243,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Párrafo 4: Partida y propósito en la Tierra Media
     const armasNarr = perfil.armasNombres.map(limpiarNombreArmaNarrativo).filter(Boolean);
     const armasTxt = armasNarr.length > 0 ? unirListaEs(armasNarr) : "armamento ligero";
-    const protTxt = perfil.protectores.length > 0 ? ` junto con ${unirListaEs(perfil.protectores)}` : '';
+    const protNarr = formatearProtectoresNarrativo(perfil.protectores);
+    const protTxt = protNarr.length > 0 ? ` junto con ${unirListaEs(protNarr)}` : '';
     const armaduraTxt = perfil.armadura === 'sin armadura' ? 'ropas de viaje sin armadura pesada' : `vestido con ${perfil.armadura.toLowerCase()}`;
     const eqNarr = perfil.equipoCompradoNombres.map(limpiarNombreObjetoNarrativo).filter(Boolean);
     const eqExtra = eqNarr.length > 0 ? `; además lleva ${unirListaEs(eqNarr)}` : '';
@@ -8771,13 +9287,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     const fortalezasNarr = unirListaEs(perfil.topCaracs.map(c => CARAC_FORTALEZA_NARR[c.key] || c.label.toLowerCase()));
-    let p2 = `Abracé la senda de ${perfil.profesion}`;
+    const profGen = nombreProfesionArticulo(perfil.profesion, perfil.esMujer, 'del');
+    let p2 = `Abracé la senda ${profGen}`;
     if (perfil.omitioRestriccion) p2 += ` —contra todo cuanto mi sangre esperaba de mí—`;
     p2 += `, apoyándome sobre todo en ${fortalezasNarr}`;
     if (perfil.lowCaracs.length > 0) {
       p2 += `, aunque reconozco que acuso ${unirListaEs(perfil.lowCaracs.map(c => CARAC_DEBILIDAD_NARR[c.key] || c.label.toLowerCase()))}`;
     }
     p2 += `.`;
+    const contrasteTxt = explicarContrasteVocacion(perfil, true);
+    if (contrasteTxt) p2 += ` ${contrasteTxt}`;
 
     const habsFrases = perfil.topHabs.map(h => DESCRIPCIONES_PRIMARIAS_HISTORIA[h.id] || h.nombre.toLowerCase());
     if (habsFrases.length > 0) {
@@ -8790,12 +9309,15 @@ document.addEventListener('DOMContentLoaded', () => {
     if (secTxt) p2 += ` Fuera de ello, ${secTxt}.`;
     const magiaTxt = describirMagiaNarrativo(perfil, true);
     if (magiaTxt) p2 += ` ${magiaTxt}`;
-    const todosIdiomas = [...perfil.idiomasDominadosNombres, ...perfil.idiomasBasicosNombres];
-    if (todosIdiomas.length > 0) p2 += ` Puedo hacerme entender en ${unirListaEs(todosIdiomas.slice(0, 5))}.`;
+    p2 += describirIdiomasNarrativo(perfil, true);
 
     const p3Partes = [];
-    if (perfil.historialDetallesNarr.length > 0) {
-      p3Partes.push(`Mi propia vida dejó marcas claras: ${unirListaEs(perfil.historialDetallesNarr)}.`);
+    const histDetallesVar = (perfil.historialSlots || [])
+      .map(sl => describirEleccionHistorial(sl, true, varIdx))
+      .filter(Boolean);
+    const detallesP3 = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetallesNarr;
+    if (detallesP3.length > 0) {
+      p3Partes.push(`Mi propia vida dejó marcas claras: ${unirListaEs(detallesP3)}.`);
     }
     if (perfil.cultura.prejuicio_sg) {
       p3Partes.push(`No oculto la herencia de recelos de mi gente: ${perfil.cultura.prejuicio_sg.charAt(0).toLowerCase() + perfil.cultura.prejuicio_sg.slice(1)}.`);
@@ -8808,7 +9330,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const armasNarr = perfil.armasNombres.map(limpiarNombreArmaNarrativo).filter(Boolean);
     const armasTxt = armasNarr.length > 0 ? unirListaEs(armasNarr) : "mis manos y poco más";
     const armaduraTxt = perfil.armadura === 'sin armadura' ? 'ropas ligeras de viaje' : perfil.armadura.toLowerCase();
-    const protTxt = perfil.protectores.length > 0 ? ` más ${unirListaEs(perfil.protectores)}` : '';
+    const protNarr = formatearProtectoresNarrativo(perfil.protectores);
+    const protTxt = protNarr.length > 0 ? ` más ${unirListaEs(protNarr)}` : '';
     const eqNarr = perfil.equipoCompradoNombres.map(limpiarNombreObjetoNarrativo).filter(Boolean);
     const eqExtra = eqNarr.length > 0 ? `, junto con ${unirListaEs(eqNarr)}` : '';
     const etapaTxt = describirEtapaCamino(perfil.nivel, true);
@@ -8823,12 +9346,16 @@ document.addEventListener('DOMContentLoaded', () => {
     const idiomasArr = [...perfil.idiomasNativos, ...perfil.idiomasAprendidos];
     const armasTxt = perfil.armasNombres.length > 0 ? unirListaEs(perfil.armasNombres) : "Ninguna seleccionada";
     const protTxt = perfil.protectores.length > 0 ? ` + ${unirListaEs(perfil.protectores)}` : '';
+    const histDetallesVar = (perfil.historialSlots || [])
+      .map(sl => describirEleccionHistorial(sl, false, varIdx))
+      .filter(Boolean);
+    const histLista = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetalles;
     const tierraElegida = elegirDeLista(perfil.cultura.tierras, varIdx);
     const ganchoElegido = elegirDeLista(perfil.cultura.gancho, varIdx);
     const ganchosDJ = [
       ganchoElegido,
       perfil.omitioRestriccion ? `Justificar en campaña cómo ${nom} rompió los tabúes de ${perfil.raza} para ser ${perfil.profesion}` : ganchoElegido,
-      perfil.historialDetalles.length > 0 ? `Usar los lazos de historial (${perfil.historialDetalles[0]}) como detonante de misión` : ganchoElegido
+      histLista.length > 0 ? `Usar los lazos de historial (${histLista[0]}) como detonante de misión` : ganchoElegido
     ];
 
     const fmtBonoDJ = c => `${c.bono >= 0 ? '+' : ''}${c.bono}`;
@@ -8836,7 +9363,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `• ORIGEN Y CULTURA: ${nom} (${perfil.esMujer ? 'Mujer' : 'Varón'}, ${perfil.raza}${perfil.subgrupo ? ' - ' + perfil.subgrupo : ''}) | Nivel ${perfil.nivel} (${perfil.xp} PE). Procede de ${tierraElegida}. Rasgo cultural: ${perfil.cultura.costumbres}.`,
       `• SEMBLANTE Y CARÁCTER: ${asp.length > 0 ? asp.join('; ') : 'Apariencia estándar de su pueblo'}${perfil.fisico.actitud ? `. Actitud: ${perfil.fisico.actitud}` : ''}. Puntos fuertes: ${perfil.topCaracs.map(c => `${c.abr} ${fmtBonoDJ(c)}`).join(', ')}${perfil.lowCaracs.length > 0 ? ` | Debilidades: ${perfil.lowCaracs.map(c => `${c.abr} ${fmtBonoDJ(c)}`).join(', ')}` : ''}.`,
       `• FORJA Y DESTREZAS: Profesión ${perfil.profesion}${perfil.omitioRestriccion ? ' [Excepción DJ sobre restricción racial]' : ''}. Total ${perfil.totalGrados} gr. primarios; destacan ${unirListaEs(perfil.topHabs.map(h => `${h.nombre} (${h.total})`)) || 'habilidades base'}${perfil.transferencias.length > 0 ? ` (${perfil.transferencias.length} transferencias)` : ''}. Secundarias: ${perfil.secundarias.length > 0 ? perfil.secundarias.map(s => `${s.nombre} (${s.total})`).join(', ') : 'ninguna'}. Idiomas: ${idiomasArr.join(', ') || 'básicos'}.${perfil.listasSort.length > 0 ? ` Magia (${perfil.dominio}): ${perfil.listasSort.join(', ')}.` : ''}`,
-      `• HISTORIAL Y TRASTOS DE RAZA: ${perfil.historialDetalles.length > 0 ? perfil.historialDetalles.join('; ') : 'Sin opciones especiales elegidas'}.${perfil.notasRaciales.length > 0 ? ' Notas Ap.1: ' + perfil.notasRaciales.map(n => n.texto).join(' | ') : ''}`,
+      `• HISTORIAL Y RASGOS DE RAZA: ${histLista.length > 0 ? histLista.join('; ') : 'Sin opciones especiales elegidas'}.${perfil.notasRaciales.length > 0 ? ' Notas Ap.1: ' + perfil.notasRaciales.map(n => n.texto).join(' | ') : ''}`,
       `• EQUIPO Y BOLSA: Armas: ${armasTxt}. Defensa: ${perfil.armadura}${protTxt}.${perfil.equipoCompradoNombres.length > 0 ? ` Suministros: ${perfil.equipoCompradoNombres.join(', ')}.` : ''} Riqueza: ${perfil.monedasTexto}.`,
       `• GANCHO PARA EL DJ: ${ganchosDJ[varIdx % ganchosDJ.length]}.`
     ];
@@ -8896,12 +9423,69 @@ document.addEventListener('DOMContentLoaded', () => {
     body.innerHTML = parrafos;
   }
 
-  function aplicarHistoriaGenerada(esVariante = false) {
-    if (esVariante) {
-      state.historia_variante = ((state.historia_variante || 0) + 1) % 3;
+  let historiaSnapshotAntesDeEdicion = false;
+
+  function actualizarBotonDeshacerHistoria() {
+    const btn = document.getElementById('btn-deshacer-historia');
+    if (!btn) return;
+    const total = Array.isArray(state.historia_versiones) ? state.historia_versiones.length : 0;
+    btn.style.display = total > 0 ? 'inline-flex' : 'none';
+    if (total > 0) {
+      btn.title = `Recuperar la versión anterior (${total} guardada${total === 1 ? '' : 's'} en esta sesión)`;
     }
-    const texto = generarHistoriaPersonaje(state.historia_estilo, state.historia_variante);
+  }
+
+  function guardarSnapshotHistoriaSiProcede(nuevoTexto) {
+    const anterior = (state.historia_personaje || '').trim();
+    if (!anterior || anterior === (nuevoTexto || '').trim()) return;
+    if (!Array.isArray(state.historia_versiones)) state.historia_versiones = [];
+    const ult = state.historia_versiones[state.historia_versiones.length - 1];
+    if (ult && ult.texto === state.historia_personaje) return;
+    state.historia_versiones.push({
+      texto: state.historia_personaje,
+      estilo: state.historia_estilo || 'cronica',
+      variante: Number(state.historia_variante) || 0
+    });
+    if (state.historia_versiones.length > 20) state.historia_versiones.shift();
+  }
+
+  function recuperarHistoriaAnterior() {
+    if (!Array.isArray(state.historia_versiones) || state.historia_versiones.length === 0) return false;
+    const prev = state.historia_versiones.pop();
+    state.historia_personaje = prev.texto || '';
+    historiaSnapshotAntesDeEdicion = false;
+    if (prev.estilo) {
+      state.historia_estilo = prev.estilo;
+      const selEstilo = document.getElementById('select-historia-estilo');
+      if (selEstilo) selEstilo.value = prev.estilo;
+    }
+    if (prev.variante !== undefined) {
+      state.historia_variante = Number(prev.variante) || 0;
+    }
+    const txtArea = document.getElementById('historia-personaje-text');
+    if (txtArea) txtArea.value = state.historia_personaje;
+    const msg = document.getElementById('historia-status-msg');
+    if (msg) {
+      msg.style.color = '#15803d';
+      const rest = state.historia_versiones.length;
+      msg.textContent = rest > 0
+        ? `Versión anterior recuperada (quedan ${rest} más en el historial de esta sesión).`
+        : `Versión anterior recuperada.`;
+    }
+    actualizarBotonDeshacerHistoria();
+    syncModalHistoriaRS1();
+    if (state.historia_incluir_rs1) renderizarHojaRS1();
+    return true;
+  }
+
+  function aplicarHistoriaGenerada(esVariante = false) {
+    const prevVar = Number(state.historia_variante) || 0;
+    const nuevaVar = esVariante ? (prevVar + 1) % 3 : prevVar;
+    const texto = generarHistoriaPersonaje(state.historia_estilo, nuevaVar);
+    guardarSnapshotHistoriaSiProcede(texto);
+    state.historia_variante = nuevaVar;
     state.historia_personaje = texto;
+    historiaSnapshotAntesDeEdicion = true;
 
     const txtArea = document.getElementById('historia-personaje-text');
     if (txtArea) txtArea.value = texto;
@@ -8920,6 +9504,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    actualizarBotonDeshacerHistoria();
     actualizarResumenFactoresHistoria();
     syncModalHistoriaRS1();
     if (state.historia_incluir_rs1) renderizarHojaRS1();
@@ -8930,6 +9515,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const selEstilo = document.getElementById('select-historia-estilo');
     const btnGenerar = document.getElementById('btn-generar-historia');
     const btnVariante = document.getElementById('btn-variante-historia');
+    const btnDeshacer = document.getElementById('btn-deshacer-historia');
     const btnCopiar = document.getElementById('btn-copiar-historia');
     const txtArea = document.getElementById('historia-personaje-text');
     const chkRs1 = document.getElementById('chk-historia-en-rs1');
@@ -8958,6 +9544,11 @@ document.addEventListener('DOMContentLoaded', () => {
       btnVariante.addEventListener('click', () => aplicarHistoriaGenerada(true));
     }
 
+    if (btnDeshacer) {
+      btnDeshacer.addEventListener('click', () => recuperarHistoriaAnterior());
+      actualizarBotonDeshacerHistoria();
+    }
+
     if (btnCopiar) {
       btnCopiar.addEventListener('click', async () => {
         const texto = (txtArea ? txtArea.value : state.historia_personaje) || '';
@@ -8979,6 +9570,11 @@ document.addEventListener('DOMContentLoaded', () => {
     if (txtArea) {
       txtArea.value = state.historia_personaje || '';
       txtArea.addEventListener('input', e => {
+        if (historiaSnapshotAntesDeEdicion) {
+          guardarSnapshotHistoriaSiProcede(e.target.value);
+          historiaSnapshotAntesDeEdicion = false;
+          actualizarBotonDeshacerHistoria();
+        }
         state.historia_personaje = e.target.value;
         syncModalHistoriaRS1();
         if (state.historia_incluir_rs1) renderizarHojaRS1();
@@ -9031,6 +9627,9 @@ document.addEventListener('DOMContentLoaded', () => {
       generarHistoriaPersonaje,
       generarExtractoHistoriaRS1,
       aplicarHistoriaGenerada,
+      recalcularHistorialEfectos,
+      recalcularTodo,
+      describirEleccionHistorial,
       getState: () => state
     };
   }
@@ -9106,9 +9705,12 @@ document.addEventListener('DOMContentLoaded', () => {
     state.historia_estilo = "cronica";
     state.historia_variante = 0;
     state.historia_incluir_rs1 = false;
+    state.historia_versiones = [];
     state.armadura_cargada_servidor = false;
     state.protectores_cargados_servidor = { escudo: false, yelmo: false, brazales: false, grebas: false };
     state.bonos_objeto = {};
+    state.bonos_objeto_manual = {};
+    actualizarBotonDeshacerHistoria();
     sincronizarTiradasPV(true);
 
     // Actualizar inputs del DOM
@@ -9216,6 +9818,7 @@ ${nomVar} = {
         "equipo_protector": ${JSON.stringify(s.equipo_protector)}
     },
     "bonos_objeto": ${JSON.stringify(s.bonos_objeto || {})},
+    "bonos_objeto_manual": ${JSON.stringify(s.bonos_objeto_manual || {})},
     "monedas": ${JSON.stringify(s.monedas || { mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 })},
     "idiomas": ${JSON.stringify(s.idiomas)},
     "listas_sortilegios": ${JSON.stringify(s.listas_sortilegios)},
@@ -9412,6 +10015,17 @@ ${nomVar} = {
         } else {
           state.monedas = { me: 0, mc: 0, mb: 0, mp: 0, mo: 2, mm: 0, gemas: 0 };
           state.monedas_manual_override = false;
+        }
+
+        state.historia_versiones = [];
+        actualizarBotonDeshacerHistoria();
+
+        if (pj.bonos_objeto_manual && typeof pj.bonos_objeto_manual === 'object') {
+          state.bonos_objeto_manual = Object.assign({}, pj.bonos_objeto_manual);
+        } else if (pj.bonos_objeto && typeof pj.bonos_objeto === 'object') {
+          state.bonos_objeto_manual = Object.assign({}, pj.bonos_objeto);
+        } else {
+          state.bonos_objeto_manual = {};
         }
 
         if (pj.bonos_objeto && typeof pj.bonos_objeto === 'object') {

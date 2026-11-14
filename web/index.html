@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/styles.css?v=20261114c">
+  <link rel="stylesheet" href="css/styles.css?v=20261114d">
 </head>
 <body>
 
@@ -847,7 +847,7 @@
 
           <div class="calc-strip">
             <span>Bono AGI: <strong id="bd-agi-disp">+0</strong></span> +
-            <span>Escudo: <strong id="bd-escudo-disp">+0</strong></span><span id="bd-racial-disp-wrap" style="display: none;"> + <span>Racial: <strong id="bd-racial-disp">+0</strong></span></span> =
+            <span>Escudo: <strong id="bd-escudo-disp">+0</strong></span><span id="bd-racial-disp-wrap" style="display: none;"> + <span>Racial: <strong id="bd-racial-disp">+0</strong></span></span><span id="bd-obj-disp-wrap" style="display: none;"> + <span>Objeto: <strong id="bd-obj-disp">+0</strong></span></span> =
             <span class="calc-highlight">Bonificación Defensiva (BD): <strong id="bd-final-total">+0</strong></span>
           </div>
         </div>
@@ -935,6 +935,7 @@
             </select>
             <button type="button" id="btn-generar-historia" class="btn btn-primary btn-sm">📜 Generar Historia</button>
             <button type="button" id="btn-variante-historia" class="btn btn-secondary btn-sm" title="Mantiene todos los datos de tu ficha pero cambia el enfoque y ganchos narrativos">🎲 Otra variante</button>
+            <button type="button" id="btn-deshacer-historia" class="btn btn-outline btn-sm" style="display: none;" title="Recupera una versión anterior generada o editada en esta sesión">↩️ Anterior</button>
             <button type="button" id="btn-copiar-historia" class="btn btn-outline btn-sm">📋 Copiar</button>
           </div>
         </div>
@@ -1329,8 +1330,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261114c"></script>
-  <script src="js/dados.js?v=20261114c"></script>
-  <script src="js/app.js?v=20261114c"></script>
+  <script src="js/reglas.js?v=20261114d"></script>
+  <script src="js/dados.js?v=20261114d"></script>
+  <script src="js/app.js?v=20261114d"></script>
 </body>
 </html>
