@@ -236,14 +236,25 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     window.scrollTo({ top: 0, behavior: 'smooth' });
     if (sNum === 3) {
-      renderizarInputsCaracteristicas();
+      renderizarProfesiones();
+      renderizarResumenProfEspera();
     } else if (sNum === 4) {
+      renderizarInputsCaracteristicas();
+    } else if (sNum === 5) {
       renderizarRanurasHistorial();
-    } else if (sNum === 7) {
+    } else if (sNum === 6) {
       renderizarHabilidadesInteractivas();
+    } else if (sNum === 7) {
+      renderizarTablaIdiomas();
     } else if (sNum === 8) {
+      actualizarFormulaSortilegios();
+      poblarListasSortilegiosCheckboxes();
+    } else if (sNum === 9 || sNum === 10) {
       sincronizarDOMCombateYEquipo();
-    } else if (sNum === 9) {
+    } else if (sNum === 11) {
+      renderizarChipsRasgosRaza();
+      actualizarResumenFactoresHistoria();
+    } else if (sNum === 12) {
       renderizarHojaRS1();
     }
     recalcularTodo();
@@ -407,14 +418,16 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    const elBtnAp1 = document.getElementById('btn-aplicar-rasgos-ap1');
-    if (elBtnAp1) {
-      elBtnAp1.addEventListener('click', () => {
-        const sexo = (document.getElementById('ap1-sexo-select') && document.getElementById('ap1-sexo-select').value) || 'H';
-        const sub = (document.getElementById('ap1-subgrupo-select') && document.getElementById('ap1-subgrupo-select').value) || '';
-        aplicarRasgosFisicosRaza(sexo, sub);
-      });
-    }
+    ['btn-aplicar-rasgos-ap1', 'btn-aplicar-rasgos-identidad'].forEach(btnId => {
+      const elBtn = document.getElementById(btnId);
+      if (elBtn) {
+        elBtn.addEventListener('click', () => {
+          const sexo = (document.getElementById('ap1-sexo-select') && document.getElementById('ap1-sexo-select').value) || 'H';
+          const sub = (document.getElementById('ap1-subgrupo-select') && document.getElementById('ap1-subgrupo-select').value) || '';
+          aplicarRasgosFisicosRaza(sexo, sub);
+        });
+      }
+    });
 
     const elSexoAp1 = document.getElementById('ap1-sexo-select');
     if (elSexoAp1) {
@@ -1738,22 +1751,22 @@ document.addEventListener('DOMContentLoaded', () => {
     "Guerrero": {
       dominio_fijo: null,
       carac_principal_nombre: "Fuerza",
-      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 3 (según dominio elegido en Paso 4, si tiene PP)",
+      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 3 (según dominio elegido, si tiene PP)",
       listas_propias_prof: null,
       propias_max_nivel: 0,
       abiertas_max_nivel: 3,
       permite_cambio_dominio: true,
-      explicacion: "Como <strong>Guerrero</strong>, puedes elegir tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición) tras asignar tus tiradas en este Paso 4. Elige el dominio donde hayas obtenido mayor tirada (INT o I) para maximizar tus Puntos de Poder. Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 3</strong>."
+      explicacion: "Como <strong>Guerrero</strong>, puedes elegir tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición) tras asignar tus tiradas de características. Elige el dominio donde hayas obtenido mayor tirada (INT o I) para maximizar tus Puntos de Poder. Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 3</strong>."
     },
     "Explorador": {
       dominio_fijo: null,
       carac_principal_nombre: "Agilidad",
-      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 5 (según dominio elegido en Paso 4, si tiene PP)",
+      resumen_listas: "Listas abiertas de Esencia o Canalización hasta nivel 5 (según dominio elegido, si tiene PP)",
       listas_propias_prof: null,
       propias_max_nivel: 0,
       abiertas_max_nivel: 5,
       permite_cambio_dominio: true,
-      explicacion: "Como <strong>Explorador</strong>, puedes elegir tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición) tras asignar tus tiradas en este Paso 4. Elige el dominio donde hayas obtenido mayor tirada (INT o I) para maximizar tus Puntos de Poder. Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 5</strong>."
+      explicacion: "Como <strong>Explorador</strong>, puedes elegir tu dominio entre <strong>Esencia</strong> (Inteligencia) o <strong>Canalización</strong> (Intuición) tras asignar tus tiradas de características. Elige el dominio donde hayas obtenido mayor tirada (INT o I) para maximizar tus Puntos de Poder. Tienes acceso a las listas abiertas de tu dominio elegido <strong>hasta nivel 5</strong>."
     }
   };
 
@@ -1875,11 +1888,11 @@ document.addEventListener('DOMContentLoaded', () => {
     const bBadges = document.getElementById('prof-banner-badges');
     if (bName) bName.textContent = state.profesion;
     if (bDesc) {
-      const domDesc = reglaActiva.permite_cambio_dominio ? 'A elegir en Paso 4 (según tiradas INT/I)' : state.dominio_magia;
+      const domDesc = reglaActiva.permite_cambio_dominio ? 'A elegir al asignar Caract. (según tiradas INT/I)' : state.dominio_magia;
       bDesc.innerHTML = `<strong>CP:</strong> ${cpAbrActiva} (${reglaActiva.carac_principal_nombre}) • <strong>Dominio:</strong> ${domDesc} • <strong>Sortilegios:</strong> ${reglaActiva.resumen_listas}`;
     }
     if (bBadges) {
-      const domBadge = reglaActiva.permite_cambio_dominio ? 'Dominio: Elección Paso 4' : `Dominio: ${state.dominio_magia}`;
+      const domBadge = reglaActiva.permite_cambio_dominio ? 'Dominio: Elección en Caract.' : `Dominio: ${state.dominio_magia}`;
       bBadges.innerHTML = `
         <span class="prof-selected-badge">✓ SELECCIONADA</span>
         <span class="badge-tag">CP: ${cpAbrActiva}</span>
@@ -1923,7 +1936,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const cpAbr = (REGLAS_MERP.ABREVIATURAS_CARACS && REGLAS_MERP.ABREVIATURAS_CARACS[data.carac_principal]) || data.carac_principal;
       const regla = REGLAS_MAGIA_PROFESION[nombre] || {};
       const pd = data.puntos_desarrollo || {};
-      const domTexto = regla.permite_cambio_dominio ? 'A elegir en Paso 4 (Esencia o Canalización)' : regla.dominio_fijo;
+      const domTexto = regla.permite_cambio_dominio ? 'A elegir al asignar Caract. (Esencia o Canalización)' : regla.dominio_fijo;
 
       let restrBadgeHtml = '';
       if (isBlocked) {
@@ -2428,7 +2441,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div>
             <label>Tipo de Habilidad:</label>
             <select class="sel-sub-hab" data-slot="${idx}">
-              <option value="primaria" ${slot.subopcion !== 'secundaria' ? 'selected' : ''}>+2 grados en Habilidad Primaria (se guardan para el Paso 12)</option>
+              <option value="primaria" ${slot.subopcion !== 'secundaria' ? 'selected' : ''}>+2 grados en Habilidad Primaria (se guardan para Aprendizaje / PD)</option>
               <option value="secundaria" ${slot.subopcion === 'secundaria' ? 'selected' : ''}>+5 grados en Habilidad Secundaria (Pág. 18, Sec. 2.33)</option>
             </select>
           </div>
@@ -2606,7 +2619,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (slot.tipo === 'idiomas') {
       body.innerHTML = `
         <div class="calc-strip" style="margin: 0; background: #fbf8f0;">
-          <span>Esta opción otorga <strong>+5 puntos</strong> que se guardan para la pestaña de Idiomas (Paso 10).</span>
+          <span>Esta opción otorga <strong>+5 puntos</strong> que se guardan para la pestaña de Idiomas.</span>
         </div>
       `;
 
@@ -3445,7 +3458,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnGoTrans && !btnGoTrans.dataset.bound) {
       btnGoTrans.dataset.bound = "1";
       btnGoTrans.addEventListener('click', () => {
-        activarPaso(7);
+        activarPaso(6);
         setTimeout(() => {
           const card = document.getElementById('pd-transfer-card');
           if (card) card.scrollIntoView({ behavior: 'smooth' });
@@ -4724,7 +4737,7 @@ document.addEventListener('DOMContentLoaded', () => {
       cont.innerHTML = `
         ${addSectionHtml}
         <p class="small-text" style="color: #666; font-style: italic; padding: 12px; background: rgba(0,0,0,0.02); border-radius: 4px; text-align: center;">
-          No tienes ninguna habilidad secundaria seleccionada aún. Puedes añadir una arriba o seleccionarla en las Opciones de Historial (Paso 9: Grados no profesionales o Capacidad Especial +15).
+          No tienes ninguna habilidad secundaria seleccionada aún. Puedes añadir una arriba o seleccionarla en las Opciones de Antecedentes / Historial (Paso 6: Grados no profesionales o Capacidad Especial +15).
         </p>
       `;
       setupAddSecundariaListener();
@@ -4739,7 +4752,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <th>Habilidad Secundaria</th>
             <th style="width: 85px; text-align: center;" title="Bono total de la característica asociada (Normal + Raza + Historial)">Bono Carac.</th>
             <th style="width: 110px; text-align: center;" title="Grados totales de la habilidad (el historial establece el mínimo inicial no reducible; se incrementan asignando puntos de desarrollo)">Grados</th>
-            <th style="width: 65px; text-align: center;" title="Grados otorgados por Opciones de Historial (Paso 9)">Historial</th>
+            <th style="width: 65px; text-align: center;" title="Grados otorgados por Opciones de Antecedentes / Historial (Paso 6)">Historial</th>
             <th style="width: 85px; text-align: center;" title="Total de grados acumulados (Historial + Desarrollo)">Total Grados</th>
             <th style="width: 75px; text-align: center;" title="Bono por grados según tabla BT-4 (+5 por grado hasta 10, luego +2 por grado)">Bono Grado</th>
             <th style="width: 75px; text-align: center;" title="Bonificación especial (p. ej. +15 por Capacidad Especial 51-55 de Historial) y objetos">Especial</th>
@@ -8863,7 +8876,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const val = validarCamposParaHistoria();
       if (!val.listaCompleta) {
         banner.style.display = 'block';
-        banner.innerHTML = `⏳ <strong>Espera a completar/concretar estos datos en el Paso 1</strong> para una historia definitiva: ${val.faltantes.map(f => escapeHtmlSimple(f)).join(' · ')}.`;
+        banner.innerHTML = `⏳ <strong>Espera a completar/concretar estos datos de Identidad (arriba)</strong> para una historia definitiva: ${val.faltantes.map(f => escapeHtmlSimple(f)).join(' · ')}.`;
       } else {
         banner.style.display = 'none';
         banner.innerHTML = '';
@@ -8876,7 +8889,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!body) return;
     const texto = (state.historia_personaje || '').trim();
     if (!texto) {
-      body.innerHTML = '<div style="color:#666;font-style:italic;">Aún no hay una historia generada. Pulsa "✨ Generar / Actualizar desde ficha" o ve al Paso 8 para redactar o personalizar el trasfondo.</div>';
+      body.innerHTML = '<div style="color:#666;font-style:italic;">Aún no hay una historia generada. Pulsa "✨ Generar / Actualizar desde ficha" o ve al Paso 10 (Identidad e Historia) para redactar o personalizar el trasfondo.</div>';
       return;
     }
     const parrafos = texto.split(/\n+/).filter(Boolean).map(p => `<p style="margin:0 0 8px 0;">${escapeHtmlSimple(p)}</p>`).join('');
@@ -8898,7 +8911,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const valCampos = validarCamposParaHistoria();
       if (!valCampos.listaCompleta) {
         msg.style.color = '#b45309';
-        msg.textContent = `⚠️ Borrador generado omitiendo datos sin concretar (${valCampos.faltantes.join(', ')}). Complétalos en el Paso 1 y vuelve a pulsar Generar.`;
+        msg.textContent = `⚠️ Borrador generado omitiendo datos sin concretar (${valCampos.faltantes.join(', ')}). Complétalos en Identidad (arriba) y vuelve a pulsar Generar.`;
       } else {
         msg.style.color = '#15803d';
         msg.textContent = esVariante

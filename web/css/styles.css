@@ -194,7 +194,7 @@ body {
 /* Pestañas en dos filas (5 pasos por fila) */
 .wizard-tabs {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(6, 1fr);
   background: #150d07;
   border-top: 1px solid rgba(198, 156, 58, 0.35);
   border-bottom: 2px solid rgba(198, 156, 58, 0.4);
@@ -260,6 +260,9 @@ body {
 }
 
 @media (max-width: 1024px) {
+  .wizard-tabs {
+    grid-template-columns: repeat(4, 1fr);
+  }
   .tab-btn {
     font-size: 11px;
     padding: 8px 4px;
@@ -3391,11 +3394,11 @@ textarea:focus {
   .code-viewer-panel,
   .historia-viewer-panel,
   .step-nav-footer,
-  #step-1, #step-2, #step-3, #step-4, #step-5, #step-6, #step-7, #step-8 {
+  .wizard-panel:not(#step-12) {
     display: none !important;
   }
 
-  #step-9 {
+  #step-12 {
     display: block !important;
     background: none !important;
     border: none !important;
