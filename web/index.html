@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/styles.css?v=20261114a">
+  <link rel="stylesheet" href="css/styles.css?v=20261114b">
 </head>
 <body>
 
@@ -78,25 +78,30 @@
             <div class="form-row">
               <label for="pj-estatura">Estatura:</label>
               <input type="text" id="pj-estatura" value="" placeholder="Ej. 1,75 m">
+              <div id="chips-pj-estatura" class="rasgo-chips-row"></div>
             </div>
             <div class="form-row">
               <label for="pj-peso">Peso corporal:</label>
-              <input type="text" id="pj-peso" value="75 kg">
+              <input type="text" id="pj-peso" value="75 kg" placeholder="Ej. 75 kg">
+              <div id="chips-pj-peso" class="rasgo-chips-row"></div>
             </div>
           </div>
           <div class="form-grid-2">
             <div class="form-row">
               <label for="pj-pelo">Pelo / Cabellos:</label>
               <input type="text" id="pj-pelo" value="" placeholder="Ej. Castaño">
+              <div id="chips-pj-pelo" class="rasgo-chips-row"></div>
             </div>
             <div class="form-row">
               <label for="pj-ojos">Ojos:</label>
               <input type="text" id="pj-ojos" value="" placeholder="Ej. Marrones">
+              <div id="chips-pj-ojos" class="rasgo-chips-row"></div>
             </div>
           </div>
           <div class="form-row">
             <label for="pj-actitud">Actitud:</label>
             <input type="text" id="pj-actitud" value="" placeholder="Ej. Decidido, Prudente">
+            <div id="chips-pj-actitud" class="rasgo-chips-row"></div>
           </div>
           <div class="form-row">
             <label for="pj-especial">Rasgos o Rasgo Especial:</label>
@@ -160,7 +165,7 @@
                     <option value="Norte">Harad Norte</option>
                     <option value="Sur">Harad Sur</option>
                   </select>
-                  <button type="button" id="btn-aplicar-rasgos-ap1" class="btn-tiny" style="font-size: 11.5px; padding: 3px 8px;" title="Rellena Estatura, Peso, Pelo/Ojos y Actitud típicos del manual en el formulario">⚡ Aplicar rasgos típicos</button>
+                  <button type="button" id="btn-aplicar-rasgos-ap1" class="btn-tiny" style="font-size: 11.5px; padding: 3px 8px;" title="Sortea o rellena una combinación concreta de Estatura, Peso, Pelo, Ojos y Actitud típicos de la raza">🎲 Sortear / Aplicar rasgos típicos</button>
                 </div>
               </div>
               <div id="apendice1-beornida-cambiante-wrap" style="display: none; background: #fff7ed; border: 1px solid #fb923c; border-radius: 5px; padding: 6px 9px; margin-bottom: 8px; font-size: 12px;">
@@ -1247,8 +1252,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261114a"></script>
-  <script src="js/dados.js?v=20261114a"></script>
-  <script src="js/app.js?v=20261114a"></script>
+  <script src="js/reglas.js?v=20261114b"></script>
+  <script src="js/dados.js?v=20261114b"></script>
+  <script src="js/app.js?v=20261114b"></script>
 </body>
 </html>

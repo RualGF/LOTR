@@ -416,6 +416,20 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    const elSexoAp1 = document.getElementById('ap1-sexo-select');
+    if (elSexoAp1) {
+      elSexoAp1.addEventListener('change', () => {
+        renderizarChipsRasgosRaza();
+      });
+    }
+
+    const elSubAp1 = document.getElementById('ap1-subgrupo-select');
+    if (elSubAp1) {
+      elSubAp1.addEventListener('change', () => {
+        renderizarChipsRasgosRaza();
+      });
+    }
+
     const elChkBeornida = document.getElementById('chk-beornida-cambiante');
     if (elChkBeornida) {
       elChkBeornida.addEventListener('change', e => {
@@ -991,28 +1005,251 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  function capitalizarInicio(txt) {
+    const t = String(txt || '').trim();
+    if (!t) return '';
+    return t.charAt(0).toUpperCase() + t.slice(1);
+  }
+
+  function parsearOpcionesColor(raw) {
+    const txt = String(raw || '').trim();
+    if (!txt) return [];
+    if (/moreno\s+o\s+pelirrojo,\s*rizado\s+u\s+ondulado/i.test(txt)) {
+      return [
+        { val: 'Moreno rizado', w: 1 },
+        { val: 'Moreno ondulado', w: 1 },
+        { val: 'Pelirrojo rizado', w: 1 },
+        { val: 'Pelirrojo ondulado', w: 1 }
+      ];
+    }
+    if (/negro\s+liso\s+o\s+rizado/i.test(txt)) {
+      return [
+        { val: 'Negro liso', w: 1 },
+        { val: 'Negro rizado', w: 1 }
+      ];
+    }
+    if (/^negros\s*\(brillan rojo al enfadarse\)$/i.test(txt)) {
+      return [{ val: 'Negros', w: 1 }];
+    }
+
+    const splitLista = seg => String(seg || '')
+      .split(/\s*(?:,|\s+o\s+|\s+u\s+)\s*/i)
+      .map(s => capitalizarInicio(s.trim()))
+      .filter(Boolean);
+
+    const mVeces = txt.match(/^(.*?)\s*\(\s*a veces\s+([^)]+)\s*\)$/i);
+    if (mVeces) {
+      const primarios = splitLista(mVeces[1]).map(v => ({ val: v, w: 4 }));
+      const secundarios = splitLista(mVeces[2]).map(v => ({ val: v, w: 1 }));
+      return [...primarios, ...secundarios];
+    }
+
+    return splitLista(txt).map(v => ({ val: v, w: 1 }));
+  }
+
+  function parsearOpcionesEstatura(raw) {
+    const txt = String(raw || '').trim();
+    if (!txt) return { opciones: [], min: null, max: null, fija: '' };
+    const mRango = txt.match(/^(\d+[.,]\d+)\s*[-–]\s*(\d+[.,]\d+)\s*m/i);
+    if (mRango) {
+      const min = parseFloat(mRango[1].replace(',', '.'));
+      const max = parseFloat(mRango[2].replace(',', '.'));
+      if (!isNaN(min) && !isNaN(max) && max > min) {
+        const fmt = n => `${n.toFixed(2).replace('.', ',')} m`;
+        const baja = min + (max - min) * 0.2;
+        const media = (min + max) / 2;
+        const alta = min + (max - min) * 0.8;
+        return {
+          opciones: [
+            { val: fmt(baja), w: 1 },
+            { val: fmt(media), w: 2 },
+            { val: fmt(alta), w: 1 }
+          ],
+          min,
+          max,
+          fija: ''
+        };
+      }
+    }
+    return { opciones: [{ val: txt, w: 1 }], min: null, max: null, fija: txt };
+  }
+
+  function singularizarRasgoActitud(termino, sexo = 'H') {
+    const esM = sexo === 'M';
+    const raw = String(termino || '').trim().replace(/\.$/, '');
+    if (!raw) return '';
+    const low = raw.toLowerCase();
+
+    const irreg = {
+      'porte noble': 'Porte noble',
+      'carácter fuerte': 'Carácter fuerte',
+      'sentido peculiar del honor': 'Sentido peculiar del honor',
+      'seguros de sí mismos': esM ? 'Segura de sí misma' : 'Seguro de sí mismo',
+      'charlatanes': esM ? 'Charlatana' : 'Charlatán',
+      'burlones': esM ? 'Burlona' : 'Burlón',
+      'gruñones': esM ? 'Gruñona' : 'Gruñón'
+    };
+    if (irreg[low]) return irreg[low];
+
+    // Frases compuestas simples: mantener intactas o adaptar adjetivo inicial
+    if (/\s/.test(low) && !/^(poco|muy)\s+/i.test(low)) {
+      return capitalizarInicio(raw);
+    }
+
+    if (/^(.*?)[aeiouáéíóú]ces$/i.test(raw)) {
+      return capitalizarInicio(raw.replace(/ces$/i, 'z'));
+    }
+    if (/[bcdfghjklmnpqrstvwxyz]ces$/i.test(raw)) {
+      return capitalizarInicio(raw.replace(/s$/i, ''));
+    }
+    if (/ores$/i.test(raw)) {
+      return capitalizarInicio(esM ? raw.replace(/ores$/i, 'ora') : raw.replace(/ores$/i, 'or'));
+    }
+    if (/[aeiouáéíóú]les$/i.test(raw) && !/bles$/i.test(raw)) {
+      return capitalizarInicio(raw.replace(/es$/i, ''));
+    }
+    if (/es$/i.test(raw)) {
+      return capitalizarInicio(raw.replace(/s$/i, ''));
+    }
+    if (/os$/i.test(raw)) {
+      return capitalizarInicio(raw.replace(/os$/i, esM ? 'a' : 'o'));
+    }
+    if (/stas$/i.test(raw)) {
+      return capitalizarInicio(raw.replace(/s$/i, ''));
+    }
+    return capitalizarInicio(raw);
+  }
+
+  function parsearOpcionesActitud(raw, sexo = 'H') {
+    const txt = String(raw || '').trim();
+    if (!txt) return [];
+    const partes = txt
+      .split(/\s*(?:,|\s+y\s+|\s+e\s+)\s*/i)
+      .map(p => singularizarRasgoActitud(p, sexo))
+      .filter(Boolean);
+    return Array.from(new Set(partes));
+  }
+
+  function elegirPonderado(opciones) {
+    if (!Array.isArray(opciones) || opciones.length === 0) return '';
+    const total = opciones.reduce((acc, o) => acc + (o.w || 1), 0);
+    let r = Math.random() * total;
+    for (const o of opciones) {
+      r -= (o.w || 1);
+      if (r <= 0) return o.val;
+    }
+    return opciones[opciones.length - 1].val;
+  }
+
+  function extraerOpcionesRasgosRaza(sexo = 'H', subgrupo = '') {
+    const ap1 = obtenerApendice1Raza(state.raza);
+    if (!ap1 || Object.keys(ap1).length === 0) {
+      return { estaturaInfo: { opciones: [] }, peso: '', peloOpciones: [], ojosOpciones: [], actitudRasgos: [] };
+    }
+    const sub = (ap1.subgrupos_fisicos && subgrupo && ap1.subgrupos_fisicos[subgrupo]) ? ap1.subgrupos_fisicos[subgrupo] : ap1;
+    const estRaw = sexo === 'M' ? sub.estatura_m : sub.estatura_h;
+    const pesoRaw = sexo === 'M' ? sub.peso_m : sub.peso_h;
+    const peloRaw = (sub.pelo_tipico !== undefined ? sub.pelo_tipico : ap1.pelo_tipico) || '';
+    const ojosRaw = (sub.ojos_tipicos !== undefined ? sub.ojos_tipicos : ap1.ojos_tipicos) || '';
+    const actRaw = (sub.actitud_tipica !== undefined ? sub.actitud_tipica : ap1.actitud_tipica) || '';
+
+    return {
+      estaturaInfo: parsearOpcionesEstatura(estRaw),
+      peso: pesoRaw || '',
+      peloOpciones: parsearOpcionesColor(peloRaw),
+      ojosOpciones: parsearOpcionesColor(ojosRaw),
+      actitudRasgos: parsearOpcionesActitud(actRaw, sexo)
+    };
+  }
+
+  function renderizarChipsRasgosRaza() {
+    const sexo = obtenerSexoSeleccionado();
+    const sub = obtenerSubgrupoSeleccionado();
+    const opts = extraerOpcionesRasgosRaza(sexo, sub);
+
+    const poblar = (contId, campo, inputId, listaVals) => {
+      const cont = document.getElementById(contId);
+      if (!cont) return;
+      cont.innerHTML = '';
+      if (!listaVals || listaVals.length === 0) return;
+      const actual = (state.datos_generales[campo] || '').trim().toLowerCase();
+      listaVals.forEach(val => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'rasgo-chip' + (actual === val.toLowerCase() ? ' active' : '');
+        btn.textContent = val;
+        btn.title = `Elegir "${val}"`;
+        btn.addEventListener('click', () => {
+          state.datos_generales[campo] = val;
+          const inp = document.getElementById(inputId);
+          if (inp) inp.value = val;
+          renderizarChipsRasgosRaza();
+          recalcularTodo();
+        });
+        cont.appendChild(btn);
+      });
+    };
+
+    poblar('chips-pj-estatura', 'estatura', 'pj-estatura', opts.estaturaInfo.opciones.map(o => o.val));
+    poblar('chips-pj-peso', 'peso', 'pj-peso', opts.peso ? [opts.peso] : []);
+    poblar('chips-pj-pelo', 'pelo', 'pj-pelo', opts.peloOpciones.map(o => o.val));
+    poblar('chips-pj-ojos', 'ojos', 'pj-ojos', opts.ojosOpciones.map(o => o.val));
+
+    // Actitud: mostrar combinación singular completa + cada rasgo individual
+    const actCombos = [];
+    if (opts.actitudRasgos.length >= 2) {
+      const completo = unirListaEs(opts.actitudRasgos.map((t, i) => (i === 0 ? t : t.toLowerCase())));
+      actCombos.push(completo);
+    }
+    opts.actitudRasgos.forEach(t => {
+      if (!actCombos.includes(t)) actCombos.push(t);
+    });
+    poblar('chips-pj-actitud', 'actitud', 'pj-actitud', actCombos);
+  }
+
   function aplicarRasgosFisicosRaza(sexo = "H", subgrupo = "") {
     const ap1 = obtenerApendice1Raza(state.raza);
     if (!ap1 || Object.keys(ap1).length === 0) return;
-    const sub = (ap1.subgrupos_fisicos && subgrupo && ap1.subgrupos_fisicos[subgrupo]) ? ap1.subgrupos_fisicos[subgrupo] : ap1;
-    const estRaw = sexo === "M" ? sub.estatura_m : sub.estatura_h;
-    const pesoRaw = sexo === "M" ? sub.peso_m : sub.peso_h;
-    const peloRaw = (sub.pelo_tipico !== undefined ? sub.pelo_tipico : ap1.pelo_tipico) || "";
-    const ojosRaw = (sub.ojos_tipicos !== undefined ? sub.ojos_tipicos : ap1.ojos_tipicos) || "";
-    const actRaw = (sub.actitud_tipica !== undefined ? sub.actitud_tipica : ap1.actitud_tipica) || "";
+    const opts = extraerOpcionesRasgosRaza(sexo, subgrupo);
+
+    let estConcreta = opts.estaturaInfo.fija || '';
+    if (!estConcreta && opts.estaturaInfo.min !== null && opts.estaturaInfo.max !== null) {
+      const randM = opts.estaturaInfo.min + Math.random() * (opts.estaturaInfo.max - opts.estaturaInfo.min);
+      estConcreta = `${randM.toFixed(2).replace('.', ',')} m`;
+    }
+
+    const peloConcreto = elegirPonderado(opts.peloOpciones);
+    const ojosConcreto = elegirPonderado(opts.ojosOpciones);
+
+    let actConcreta = '';
+    if (opts.actitudRasgos.length > 0) {
+      if (opts.actitudRasgos.length <= 2) {
+        actConcreta = unirListaEs(opts.actitudRasgos.map((t, i) => (i === 0 ? t : t.toLowerCase())));
+      } else {
+        // Elegir 2 o 3 rasgos singulares concretos para evitar listados rígidos repetitivos
+        const copia = opts.actitudRasgos.slice();
+        const elegidos = [copia.shift()];
+        while (copia.length > 0 && elegidos.length < 3) {
+          const idx = Math.floor(Math.random() * copia.length);
+          elegidos.push(copia.splice(idx, 1)[0]);
+        }
+        actConcreta = unirListaEs(elegidos.map((t, i) => (i === 0 ? t : t.toLowerCase())));
+      }
+    }
 
     const rasgos = [
-      { campo: 'estatura', elId: 'pj-estatura', val: estRaw || "" },
-      { campo: 'peso', elId: 'pj-peso', val: pesoRaw || "" },
-      { campo: 'pelo', elId: 'pj-pelo', val: peloRaw },
-      { campo: 'ojos', elId: 'pj-ojos', val: ojosRaw },
-      { campo: 'actitud', elId: 'pj-actitud', val: actRaw },
+      { campo: 'estatura', elId: 'pj-estatura', val: estConcreta || "" },
+      { campo: 'peso', elId: 'pj-peso', val: opts.peso || "" },
+      { campo: 'pelo', elId: 'pj-pelo', val: peloConcreto },
+      { campo: 'ojos', elId: 'pj-ojos', val: ojosConcreto },
+      { campo: 'actitud', elId: 'pj-actitud', val: actConcreta },
     ];
     for (const r of rasgos) {
       state.datos_generales[r.campo] = r.val;
       const el = document.getElementById(r.elId);
       if (el) el.value = r.val;
     }
+    renderizarChipsRasgosRaza();
     recalcularTodo();
   }
 
@@ -1188,6 +1425,8 @@ document.addEventListener('DOMContentLoaded', () => {
         `;
       }
     }
+
+    renderizarChipsRasgosRaza();
   }
 
   // =========================================================================
@@ -7317,172 +7556,509 @@ document.addEventListener('DOMContentLoaded', () => {
   const CULTURA_ORIGEN_HISTORIA = {
     "Dúnedain": {
       h: "dúnadan", m: "dúnadan",
-      tierras: "los feudos antiguos de Gondor o los últimos reductos montaraces de Arnor",
-      costumbres: "honra el linaje de Númenor y la lengua ancestral frente al declive de los reinos del Oeste",
-      gancho: "vigilar las fronteras amenazadas por la Sombra creciente de Mordor y Angmar"
+      tierras: [
+        "los feudos antiguos de Gondor, entre las torres blancas de Minas Anor y las riberas de Osgiliath",
+        "las últimas tierras montaraces del Norte, bajo la memoria quebrada de Arthedain y Amon Sûl",
+        "los señoríos costeros de Belfalas y Dol Amroth, donde aún resuena la sangre noble de Númenor"
+      ],
+      linaje: "descendiente de los Fieles que escaparon de la Caída de Númenor junto a Elendil",
+      costumbres: "honra las lenguas elevadas de Occidente, la reverencia silenciosa a Eru y a los Valar Manwë y Varda, y un deber austero hacia los reinos amenazados por la Sombra",
+      capacidad_narrativa: "conserva la vitalidad dilatada y el porte regio de los Altos Hombres del Oeste",
+      prejuicio_sg: "mira con recelo implacable a Corsarios, Númenóreanos Negros y servidores del Enemigo, y suele mantener la guardia frente a pueblos fronterizos",
+      miedo_sg: "carga con la sombra de su propia mortalidad frente a la memoria casi inmutable de los Primeros Nacidos",
+      gancho: [
+        "velar por las fronteras olvidadas frente al avance silencioso de Mordor y Angmar",
+        "custodiar reliquias e información vital antes de que caigan en manos enemigas"
+      ]
     },
     "Campesinos": {
       h: "hombre del campo", m: "mujer del campo",
-      tierras: "una aldea humilde de Eriador, Bree o los valles fértiles de Gondor y Rhovanion",
-      costumbres: "creció entre cosechas, estaciones duras y la solidaridad recia de las gentes sencillas",
-      gancho: "buscar un destino más allá de los linderos tras la ruina o la amenaza sobre su comarca"
+      tierras: [
+        "una aldea sosegada de Eriador o las tierras de Bree",
+        "los valles fértiles de Anórien y Lossarnach, al abrigo de las Montañas Blancas",
+        "una granja apartada junto a los lindes de Rhovanion"
+      ],
+      linaje: "hijo de familias labradoras acostumbradas al sudor estacional y al mutuo amparo",
+      costumbres: "mide el mundo por cosechas, estaciones duras y la palabra dada ante el fuego del hogar, más amigo de la sencillez que de las pompas señoriales",
+      capacidad_narrativa: "posee una resistencia práctica curtida en jornadas interminables al raso",
+      prejuicio_sg: "desconfía por instinto de forasteros altivos, hechiceros errantes y partidas armadas sin estandarte conocido",
+      miedo_sg: "",
+      gancho: [
+        "buscar un porvenir más allá de su comarca tras el paso de la guerra, las malas cosechas o el saqueo",
+        "proteger a los suyos respondiendo a peligros que ya llaman a las puertas de la aldea"
+      ]
     },
     "Burgueses": {
       h: "burgués", m: "burguesa",
-      tierras: "las calles empedradas de una ciudad libre como Minas Tirith, Pelargir, Tharbad o Bree",
-      costumbres: "conoce el trato en plazas, gremios y tabernas, habituado a leer a los forasteros",
-      gancho: "perseguir fortuna, encargos arriesgados o un nombre propio lejos de los muros urbanos"
+      tierras: [
+        "los barrios gremiales de Pelargir o las avenidas escalonadas de Minas Anor",
+        "las encrucijadas mercantiles de Tharbad o las posadas bulliciosas de Bree",
+        "las riberas portuarias de Linhir y los mercados del Anduin"
+      ],
+      linaje: "criado entre oficios urbanos, cofradías, casas de comercio y murmuraciones de taberna",
+      costumbres: "sabe leer gestos ajenos, ponderar acuerdos con rapidez y moverse entre nobles, guardias y pícaros sin perder el aplomo",
+      capacidad_narrativa: "destaca por su desenvoltura social y agudeza para los asuntos de ciudad",
+      prejuicio_sg: "mira con escepticismo a las gentes montaraces de costumbres ásperas y teme los disturbios que arruinan el comercio",
+      miedo_sg: "",
+      gancho: [
+        "labrar fortuna, saldar una deuda gremial o seguir el rastro de un encargo lucrativo lejos de las murallas",
+        "demostrar que su temple vale tanto en camino abierto como bajo techo ciudadano"
+      ]
     },
     "Rohirrim": {
       h: "rohir", m: "rohir",
-      tierras: "las extensas llanuras herbosas de Calenardhon y las tierras de paso de los Éothéod",
-      costumbres: "aprendió a cabalgar casi antes que a caminar, midiendo la valía en lealtad y coraje",
-      gancho: "defender las marcas de su pueblo o ganar gloria al galope junto a señores de la caballería"
+      tierras: [
+        "los pastizales abiertos de Calenardhon y los asentamientos de los antiguos Éothéod",
+        "las riberas septentrionales del Anduin donde cabalgan los Señores de los Caballos",
+        "las marcas fronterizas de los valles verdes bajo la estela de Eorl el Joven"
+      ],
+      linaje: "miembro de los Eorlingas, devoto de Béma el Cazador —como llaman a Oromé— y heredero de los Hombres del Norte",
+      costumbres: "aprendió a montar antes casi que a empuñar arma, cantando viejas gestas de corceles blancos, salas de madera labrada y juramentos sagrados",
+      capacidad_narrativa: "entiende el temperamento de los caballos como pocos mortales y combate sobre la silla con soltura natural",
+      prejuicio_sg: "arrastra un hondo encono contra los clanes dunlendinos de las colinas y odia sin reservas a orcos y huargos",
+      miedo_sg: "siente hondo desasosiego cuando se ve obligado a internarse bajo tierra o lejos del cielo abierto",
+      gancho: [
+        "defender los vados y caballadas de su pueblo ante incursiones del Oeste y del Norte",
+        "ganar renombre cantable junto a compañeros leales en las tierras abiertas"
+      ]
     },
     "Beórnidas": {
       h: "beórnida", m: "beórnida",
-      tierras: "los claros entre el Bosque Negro y las Montañas Nubladas, junto al alto Anduin",
-      costumbres: "mantiene una vida austera en comunión con los bosques, las abejas y los animales salvajes",
-      gancho: "proteger los pasos del río de trasgos y huargos o responder a una antigua deuda de sangre"
+      tierras: [
+        "los calveros y praderas entre el Alto Anduin y los linderos del Bosque Negro",
+        "las cercanías de la Carroca y los pasos solitarios de las Montañas Nubladas",
+        "las alquerías de madera rodeadas de colmenares junto al gran río"
+      ],
+      linaje: "emparentado con las recias estirpes montañesas que rehúyen servidumbres y respetan el aliento salvaje del valle",
+      costumbres: "lleva una existencia sobria junto a bestias y bosques, receloso de las multitudes y devoto de Oromé en el silencio del bosque",
+      capacidad_narrativa: "posee una corpulencia formidable y una afinidad instintiva con osos, abejas y criaturas del bosque",
+      prejuicio_sg: "odia a muerte a trasgos, orcos y huargos que infestan los pasos de montaña, y desconfía de desconocidos en sus linderos",
+      miedo_sg: "",
+      gancho: [
+        "limpiar de trasgos y alimañas los vados del Anduin",
+        "responder a un agravio antiguo contra su clan o escoltar viajeros dignos de confianza"
+      ]
     },
     "H. de los bosques": {
       h: "hombre de los bosques", m: "mujer de los bosques",
-      tierras: "las lindes y claros profundos del Bosque Negro y los valles septentrionales del Anduin",
-      costumbres: "domina el rastreo bajo la espesura, las hogueras discretas y el respeto hacia la fronda",
-      gancho: "rastrear la oscuridad que corrompe el Bosque Negro o escoltar caravanas perdidas"
+      tierras: [
+        "los claros escondidos del Bosque Negro y las riberas boscosas del Alto Anduin",
+        "las empalizadas de madera entre los ríos del Bosque Verde el Grande",
+        "las aldeas montaras de Rhovanion que resisten al avance sombrío de Dol Guldur"
+      ],
+      linaje: "miembro de los montaraces del bosque, descendientes libres de los Hombres del Norte",
+      costumbres: "camina bajo las copas centenarias con respeto hacia los árboles y veneración a Oromé el Cazador, encendiendo fuegos sin humo y compartiendo mesa austera",
+      capacidad_narrativa: "lee el espesor del bosque con oído fino y paso leve, acostumbrado a vivir de la caza y la recolección",
+      prejuicio_sg: "abomina de las arañas gigantes, orcos y servidores de la Sombra que envenenan el bosque, y recela de extraños ruidosos",
+      miedo_sg: "",
+      gancho: [
+        "combatir la corrupción creciente que emana del sur del Bosque Negro",
+        "rastrear partidas desaparecidas o abrir sendas seguras entre las espesuras"
+      ]
     },
     "Dorwinrim": {
       h: "dorwinrim", m: "dorwinrim",
-      tierras: "las riberas templadas y viñedos de Dorwinion, a orillas del mar interior de Rhûn",
-      costumbres: "combina el gusto por el comercio fluvial y los buenos caldos con una cautela diplomática",
-      gancho: "explorar rutas comerciales hacia el Oeste o desbaratar intrigas de mercaderes orientales"
+      tierras: [
+        "las colinas soleadas y viñedos de Dorwinion, a orillas del mar interior de Rhûn",
+        "los embarcaderos fluviales del Celduin donde convergen barcazas de Esgaroth y del Este",
+        "las villas mercantiles de vides doradas al abrigo de la brisa lacustre"
+      ],
+      linaje: "fruto del encuentro entre los Hombres del Norte y viejos linajes meridionales amantes del comercio y la buena mesa",
+      costumbres: "alterna hospitalidad generosa y gusto por el buen vino con una aguda cautela diplomática frente a vecinos belicosos",
+      capacidad_narrativa: "mantiene un carácter firme e ingenioso, habituado a tratar con pueblos muy dispares",
+      prejuicio_sg: "recela de las incursiones de los Aurigas y clanes orientales de las estepas",
+      miedo_sg: "",
+      gancho: [
+        "abrir nuevas rutas mercantiles hacia el Oeste o proteger los envíos del clan",
+        "desenredar intrigas de mercaderes y espías venidos de allende el mar de Rhûn"
+      ]
     },
     "Lossoth": {
       h: "lossoth", m: "lossoth",
-      tierras: "las costas heladas y páramos de nieve de la bahía de Forochel",
-      costumbres: "sobrevive al frío extremo mediante trineos, pieles y una paciencia forjada en el hielo",
-      gancho: "adentrarse hacia el sur por necesidad del clan o tras hallar reliquias bajo la escarcha"
+      tierras: [
+        "las costas heladas y bahías ventosas de Forochel, en el extremo norte de la Tierra Media",
+        "los campamentos de pieles y trineos de hueso junto a los hielos eternos del Cabo",
+        "los páramos blancos donde aún persiste la memoria fría de la caída de Arnor"
+      ],
+      linaje: "descendiente de los Forodwaith, los Hombres de las Nieves adaptados al rigor ártico",
+      costumbres: "sobrevive gracias a la paciencia silenciosa, al reparto comunitario del sustento y al dominio del hielo y el trineo",
+      capacidad_narrativa: "soporta ventiscas y heladas capaces de quebrar a cualquier viajero del sur",
+      prejuicio_sg: "guarda temor y desconfianza hacia las gentes meridionales, los metales extraños y los hechizos vinculados a Angmar",
+      miedo_sg: "sufre incomodidad manifiesta bajo calores intensos o en ciudades cerradas y húmedas",
+      gancho: [
+        "descender hacia el sur empujado por la escasez del clan o por un presagio visto en las luces del cielo",
+        "hallar respuestas tras encontrar vestigios antiguos de reyes del Norte bajo la escarcha"
+      ]
     },
     "Dunlendinos": {
       h: "dunlendino", m: "dunlendina",
-      tierras: "los clanes serranos de las Tierras Brunas, a poniente de las Montañas Nubladas",
-      costumbres: "guarda orgullo de clan, viejas querellas territoriales y un temperamento indómito",
-      gancho: "hacer valer el nombre de su clan o hallar botín y aliados lejos de sus colinas"
+      tierras: [
+        "las colinas brumosas de las Tierras Brunas, al oeste de las Montañas Nubladas",
+        "los clanes pastores y fortalezas de piedra seca junto al río Isen",
+        "los valles cerrados que aún recuerdan la llegada de los antepasados de Rohan"
+      ],
+      linaje: "hijo de los Daen Coentis, los pueblos antiguos anteriores a la llegada de númenóreanos y rohirrim",
+      costumbres: "atesora su lengua propia, los lazos de sangre del clan y un orgullo fogoso que tan pronto estalla en charla acalorada como en querella de armas",
+      capacidad_narrativa: "posee un aguante montañés rudo y una tenacidad terca ante la privación",
+      prejuicio_sg: "alimenta un rencor histórico contra los jinetes de Rohan y desconfía por principio de los dúnedain",
+      miedo_sg: "guarda recelo supersticioso hacia la hechicería abierta y las ruinas embrujadas",
+      gancho: [
+        "hacer respetar el nombre de su clan frente a vecinos ambiciosos",
+        "buscar botín, prestigio o alianzas provechosas lejos de sus colinas natales"
+      ]
     },
     "Hombres del Este": {
       h: "oriental", m: "oriental",
-      tierras: "las estepas barridas por el viento más allá del mar de Rhûn",
-      costumbres: "pertenece a estirpes nómadas o guerreras templadas por rivalidades de tribu y honor marcial",
-      gancho: "labrarse reputación propia en tierras occidentales o cumplir un juramento lejano"
+      tierras: [
+        "las estepas barridas por el viento más allá del mar interior de Rhûn",
+        "los campamentos de carromatos de los Balchoth, Sagath o los pueblos aurigas",
+        "las fronteras áridas donde se miden los clanes nómadas a lomos de caballo"
+      ],
+      linaje: "forjado entre confederaciones guerreras de las llanuras orientales",
+      costumbres: "valora la templanza fría en combate, la pericia sobre carro o montura y un código marcial severo que desprecia la cobardía",
+      capacidad_narrativa: "combate a caballo o sobre carro con frialdad temeraria y sabe domar bestias cerriles",
+      prejuicio_sg: "guarda abierta hostilidad hacia los Dúnedain de Gondor y desprecia la vida muelle de Occidente",
+      miedo_sg: "siente inquietud supersticiosa ante las tormentas oscuras y la tiniebla sin luna",
+      gancho: [
+        "probar su valía personal en tierras occidentales lejos de las rivalidades tribales",
+        "cumplir un juramento de sangre o buscar gloria y plata tras las fronteras de Gondor"
+      ]
     },
     "Haradrim": {
       h: "haradrim", m: "haradrim",
-      tierras: "los desiertos, oasis y rutas costeras de Harad",
-      costumbres: "sabe orientarse bajo el sol implacable y desconfía de las promesas de extranjeros",
-      gancho: "cruzar el Anduin o las rutas marítimas tras viejas deudas, tesoros o exilio"
+      tierras: [
+        "los oasis amurallados y dunas doradas del Harad Cercano",
+        "las espesuras cálidas y llanuras del Lejano Harad",
+        "las rutas de caravanas que enlazan el sur con Umbar y el curso bajo del Anduin"
+      ],
+      linaje: "nacido bajo el sol implacable del Sur, entre estirpes orgullosas de guerreros, mercaderes y jinetes",
+      costumbres: "viste telas vívidas y ligeras, observa un código exigente de honor personal y sabe orientarse entre espejismos y tormentas de arena",
+      capacidad_narrativa: "tolera con naturalidad el calor abrasador y no se amilana ante el fulgor cegador del sol del mediodía",
+      prejuicio_sg: "mira con recelo heredado a gondorianos, elfos y enanos, a quienes considera extraños o enemigos antiguos",
+      miedo_sg: "resiste peor los inviernos crudos y las ventiscas del Norte",
+      gancho: [
+        "remontar los caminos del Anduin o las rutas costeras tras un exilio, una deuda o la búsqueda de riquezas",
+        "descifrar las oportunidades —y amenazas— que bullen en los reinos septentrionales"
+      ]
     },
     "Corsarios": {
       h: "corsario", m: "corsaria",
-      tierras: "los puertos amurallados y ensenadas de Umbar",
-      costumbres: "creció entre cubiertas salinas, velámenes rápidos y códigos duros de marinería y saqueo",
-      gancho: "seguir el olor de la plata en puertos lejanos o escapar de una traición en la flota"
+      tierras: [
+        "los muelles fortificados y astilleros de Umbar",
+        "las ensenadas rocosas de la costa meridional, refugio de galeras ligeras",
+        "los puertos bulliciosos de Harondor y las aguas del Belfalas"
+      ],
+      linaje: "curtido entre marinos rebeldes y antiguos exiliados de sangre mezclada entre Gondor y Harad",
+      costumbres: "lee las estrellas y las nubes como un libro abierto, acostumbrado a la disciplina ruda de cubierta y al lenguaje directo de los puertos",
+      capacidad_narrativa: "nunca pierde el equilibrio ni el ánimo sobre cubierta y presiente los cambios de viento y marea",
+      prejuicio_sg: "siente animadversión feroz hacia los Dúnedain de Gondor y mira por encima del hombro a los pueblos nórdicos",
+      miedo_sg: "teme en silencio la fragilidad de la carne ante la enfermedad y la vejez",
+      gancho: [
+        "seguir el rastro de la plata y los tesoros costeros lejos de las purgas internas de la flota",
+        "buscar fortuna por cuenta propia en tierra firme tras una derrota o traición naval"
+      ]
     },
     "Variags": {
       h: "variag", m: "variag",
-      tierras: "las mesetas áridas y guarniciones de Khand",
-      costumbres: "se formó en una sociedad férrea de mercenarios, jinetes y disciplina implacable",
-      gancho: "buscar contrato digno de su acero o romper la tutela de los señores del Sur y el Este"
+      tierras: [
+        "las mesetas secas y fortalezas fronterizas de Khand",
+        "los campamentos mercenarios entre Mordor y el Harad Cercano",
+        "las rutas áridas vigiladas por jinetes de camellos y caballos de estepa"
+      ],
+      linaje: "criado en una sociedad austera y belicosa de mercenarios y caballería ligera",
+      costumbres: "mide a cada individuo por su arrojo al primer choque y la eficacia de su acero, ajeno a escrúpulos sentimentales",
+      capacidad_narrativa: "lucha con igual soltura a lomos de caballo o camello sin vacilar ante enemigos superiores",
+      prejuicio_sg: "desconfía de todos por igual salvo quienes pagan puntual o demuestran fuerza superior",
+      miedo_sg: "",
+      gancho: [
+        "vender su destreza al mejor postor lejos del yugo de los señores orientales",
+        "romper viejas lealtades forzadas en busca de riqueza y mando propio"
+      ]
     },
     "Núm. Negros": {
       h: "númenóreano negro", m: "númenóreana negra",
-      tierras: "las ciudadelas sombrías de Umbar y los enclaves costeros del Lejano Sur",
-      costumbres: "conserva un orgullo arcaico, saber antiguo y ambición fría heredada de estirpes caídas",
-      gancho: "reclamar saberes perdidos o poder personal en tierras donde nadie conoce su pasado"
+      tierras: [
+        "las torres de piedra oscura de Umbar y los señoríos sombríos del Lejano Sur",
+        "los enclaves antiguos donde aún resuena el eco soberbio de la Última Númenor",
+        "las cortes reservadas donde se estudian artes prohibidas y linajes antiguos"
+      ],
+      linaje: "vástago de los Hombres del Rey que renegaron de los Valar en los últimos días de Númenor",
+      costumbres: "mantiene un porte arcaico e imponente, celoso de viejos manuscritos, ritos sombríos y una ambición fría que rara vez muestra sus cartas",
+      capacidad_narrativa: "conserva parte de la talla imponente, longevidad y presencia dominante de los antiguos númenóreanos",
+      prejuicio_sg: "profesa odio antiguo a los Dúnedain fieles y a los Elfos, y trata con altivez calculadora a pueblos menores",
+      miedo_sg: "teme en lo hondo la muerte inevitable que arrebató la inmortalidad a su estirpe",
+      gancho: [
+        "reclamar saberes olvidados o influencia en tierras donde nadie conoce aún su estirpe",
+        "forjar un destino propio al margen de los señores oscuros que exigen vasallaje ciego"
+      ]
     },
     "Elfos Noldor": {
       h: "elfo noldo", m: "elfa noldo",
-      tierras: "las estancias de sabiduría y forja de Rivendel o los Puertos Grises",
-      costumbres: "posee memoria larga, pasión por la artesanía elevada y una tristeza serena ante el paso de las edades",
-      gancho: "preservar obras antiguas o afrontar sin tregua la huella de los servidores del Enemigo"
+      tierras: [
+        "las estancias apacibles de Imladris, el valle escondido de Elrond en Eriador",
+        "los Puertos Grises de Mithlond y los últimos refugios occidentales de Lindon",
+        "la memoria viva de Eregion, allí donde antaño florecieron los gremios de artífices"
+      ],
+      linaje: "heredero de los Altos Elfos de la Casa de Finwë que regresaron de Valinor y levantaron reinos en Beleriand y Ost-in-Edhil",
+      costumbres: "reverencia a Varda Elbereth y a Aulë el Hacedor; combina sed de saber, pasión por la artesanía sutil y una serenidad melancólica ante el lento ocaso de la Tercera Edad",
+      capacidad_narrativa: "sus sentidos élficos perciben con nitidez leguas enteras bajo luna y estrellas, no conoce el sueño mortal sino un breve ensueño reparador, y sus manos despiertan con facilidad la virtud dormida en reliquias y artefactos",
+      prejuicio_sg: "guarda un odio inmemorial hacia orcos, trolls y dragones desde las guerras de Beleriand, y observa con cauta distancia a los hombres ajenos al linaje de los Dúnedain",
+      miedo_sg: "",
+      gancho: [
+        "preservar las obras antiguas de su pueblo antes de que partan los últimos navíos hacia el Oeste",
+        "salir al encuentro de la Sombra que vuelve a agitarse en las tierras medias"
+      ]
     },
     "Elfos Sindar": {
       h: "elfo sinda", m: "elfa sinda",
-      tierras: "los refugios ocultos de Lórien, Lindon o las estancias del Rey Thranduil",
-      costumbres: "ama la música, el crepúsculo bajo las estrellas y el equilibrio silencioso entre canción y acero",
-      gancho: "custodiar los senderos secretos élficos o responder a un presagio de inquietud en la Tierra Media"
+      tierras: [
+        "los astilleros blancos y costas plateadas de Mithlond y Lindon, junto a Círdan",
+        "los bosques dorados de Lothlórien bajo la luz de los mellyrn",
+        "las salas cavernosas del Reino del Bosque al norte de Rhovanion"
+      ],
+      linaje: "hijo de los Elfos Grises de Doriath y las Falas, que permanecieron en la Tierra Media bajo las estrellas por amor a sus aguas y bosques",
+      costumbres: "venera a Elbereth y a Ulmo, Señor de las Aguas; viste grises y platas sobrios de factura exquisita y halla consuelo en el canto, la navegación y la añoranza serena del Mar",
+      capacidad_narrativa: "mantiene visión penetrante bajo la luz estelar, oído agudísimo y un vínculo profundo con ríos, brisas marinas y navíos",
+      prejuicio_sg: "mantiene trato cortés incluso con los enanos pese a viejas querellas, aunque aborrece sin tregua a orcos, huargos y dragones",
+      miedo_sg: "",
+      gancho: [
+        "custodiar los senderos ocultos entre los reinos élficos ante presagios inquietantes",
+        "recorrer por última vez los caminos de la Tierra Media antes de ceder al llamado de las gaviotas"
+      ]
     },
     "Elfos Silvanos": {
       h: "elfo silvano", m: "elfa silvana",
-      tierras: "las copas elevadas del Bosque Negro y los sotos escondidos de Lothlórien",
-      costumbres: "vive ligado al pulso vivo de los árboles, ágil e intuitivo antes que erudito",
-      gancho: "expulsar la corrupción de sus bosques natales o explorar el mundo cambiante de los mortales"
+      tierras: [
+        "las copas elevadas y talan escondidos de Lothlórien",
+        "los sotos septentrionales del Bosque Verde —hoy llamado Bosque Negro—",
+        "las riberas boscosas donde aún resuenan antiguos cantares de los Tawarwaith"
+      ],
+      linaje: "descendiente de los Tawarwaith que nunca cruzaron hacia Beleriand y ligaron su espíritu a las grandes arboledas",
+      costumbres: "venera las estrellas de Varda y los cuernos de Oromé; ama la música ligera, la caza sigilosa entre el ramaje y las ropas de verde bosque y pardo que se funden con la fronda",
+      capacidad_narrativa: "se desliza entre la maleza sin quebrar una rama, ve con claridad en la penumbra estelar y posee agilidad e ingenio chispeante",
+      prejuicio_sg: "desconfía por instinto de los extraños que pisan sus bosques sin permiso y detesta a orcos, arañas y esbirros de Dol Guldur",
+      miedo_sg: "",
+      gancho: [
+        "expulsar la ponzoña oscura que amenaza los árboles de su hogar",
+        "dejar atrás por un tiempo la espesura movido por la curiosidad y los rumores del mundo mortal"
+      ]
     },
     "Medio elfos": {
       h: "medio elfo", m: "medio elfa",
-      tierras: "las encrucijadas entre casas élficas y reinos humanos, como Rivendel o Dol Amroth",
-      costumbres: "camina entre dos mundos sin pertenecer del todo a ninguno, observando con doble perspectiva",
-      gancho: "encontrar su lugar propio entre el destino breve de los hombres y la memoria de los elfos"
+      tierras: [
+        "el valle hospitalario de Rivendel, encrucijada de sabios élficos y viajeros del Norte",
+        "los torreones marinos de Dol Amroth donde perduran antiguos ecos de Lorinand",
+        "los refugios fronterizos entre los reinos humanos y las casas de los Primeros Nacidos"
+      ],
+      linaje: "portador de dos sangres y dos memorias, suspendido entre el destino fugaz de los Hombres y la larga vigilia de los Elfos",
+      costumbres: "venera a Varda, Oromé y Ulmo; observa las pasiones breves de los mortales con una calma meditativa y rara vez juzga con ligereza",
+      capacidad_narrativa: "heredó la vista clara bajo las estrellas y una resistencia natural frente a enfermedades y dolencias comunes",
+      prejuicio_sg: "detesta por encima de todo a los orcos y a cuantos destruyen tanto obras élficas como hogares humanos",
+      miedo_sg: "",
+      gancho: [
+        "hallar su propio sentido en la Tierra Media sin quedar atrapado entre la nostalgia élfica y la prisa humana",
+        "tender puentes entre pueblos distantes cuando más arrecia el peligro común"
+      ]
     },
     "Enanos": {
       h: "enano", m: "enana",
-      tierras: "las salas excavadas en roca viva de Ered Luin, Khazad-dûm o las Colinas de Hierro",
-      costumbres: "es tenaz, reservado en sus secretos y devoto de la piedra, el metal y la palabra empeñada",
-      gancho: "recobrar tesoros perdidos, agrandar el honor de su linaje o saldar un antiguo agravio"
+      tierras: [
+        "las galerías labradas de las Montañas Azules (Ered Luin) al oeste de la Comarca",
+        "las grandes mansiones subterráneas de Khazad-dûm o las forjas de las Colinas de Hierro",
+        "los campamentos mineros del Pueblo de Durin tras los grandes éxodos por las montañas"
+      ],
+      linaje: "hijo de los Siete Padres moldeados por Aulë, a quien veneran como Mahal, guardián celoso del secreto idioma khuzdul",
+      costumbres: "honra el trabajo incansable en piedra y metal, la lealtad férrea hacia su linaje y una reserva imperturbable ante cualquier extraño",
+      capacidad_narrativa: "resiste venenos, fatigas y penurias físicas mucho mejor que las razas altas y orienta su paso en la penumbra de las galerías",
+      prejuicio_sg: "conserva un odio jurado contra trasgos, orcos y dragones, y trata con cautela distante a los elfos por agravios de eras pasadas",
+      miedo_sg: "desconfía hondamente de las aguas profundas y de cualquier arte mágica ajena a la forja y las runas de piedra",
+      gancho: [
+        "recobrar reliquias perdidas de su casa y devolver brillo al nombre de sus mayores",
+        "saldar un antiguo agravio o abrir vetas y rutas seguras a través de pasos peligrosos"
+      ]
     },
     "Hobbits": {
       h: "hobbit", m: "hobbit",
-      tierras: "los tranquilos smials y colinas verdes de la Comarca o el país de Bree",
-      costumbres: "valora el buen yantar, la pipa reposada y el sentido común, aunque esconde sorprendente temple",
-      gancho: "verse arrastrado fuera de casa por la curiosidad, una promesa inesperada o una aventura mayor"
+      tierras: [
+        "los acogedores smials excavados en colinas de Hobbiton, Delagua o Los Gamos, en la Comarca",
+        "las tabernas sosegadas del país de Bree donde conviven gentes grandes y medianos",
+        "las riberas tranquilas del Brandivino entre setos, huertos y caminos de carro"
+      ],
+      linaje: "descendiente de los Pelosos, Albos y Fuertes que hace siglos cruzaron las Montañas Nubladas hacia la paz de Eriador",
+      costumbres: "adora la buena mesa, los regalos de cumpleaños, los árboles genealógicos y la hierba para pipa reposada, escondiendo bajo su aire pacífico un temple inesperado",
+      capacidad_narrativa: "posee un paso prodigiosamente silencioso, mano certera para lanzar piedras o dardos y una entereza moral difícil de quebrar",
+      prejuicio_sg: "mira con recelo cómico todo asunto de la Gente Grande, y más aún cualquier noticia sobre trasgos, lobos o magos entrometidos",
+      miedo_sg: "rehúye por instinto los peligros espectrales y los lances innecesarios lejos de una buena despensa",
+      gancho: [
+        "verse empujado más allá de las fronteras de la Comarca por una promesa, una deuda familiar o una curiosidad irreprimible",
+        "descubrir hasta dónde llega el coraje oculto de un mediano cuando el ancho mundo llama a su puerta"
+      ]
     },
     "Umli": {
       h: "umli", m: "umli",
-      tierras: "las tierras heladas septentrionales cercanas a las Montañas Grises y Forochel",
-      costumbres: "heredero mestizo de sangre enana y humana, recio frente a los elementos y desconfiado ante extraños",
-      gancho: "descender hacia las rutas del sur en busca de comercio, acero o respuestas sobre su linaje"
+      tierras: [
+        "las estribaciones heladas cercanas a las Montañas Grises y el límite de Forochel",
+        "los valles mineros del lejano norte donde apenas alcanzan las crónicas de Gondor",
+        "las rutas de trueque boreal entre cazadores de pieles y herreros norteños"
+      ],
+      linaje: "de sangre mezclada entre antiguos enanos errantes y hombres recios del Septentrión, devoto de Mahal",
+      costumbres: "mantiene una existencia austera y posesiva de sus herramientas, sobrio en el habla y habituado a trabajar hierro y piedra bajo ventiscas",
+      capacidad_narrativa: "soporta fríos extremos con pasmosa naturalidad y apenas precisa unas horas de descanso al día",
+      prejuicio_sg: "profesa aversión feroz hacia dragones blancos y huargos del Norte",
+      miedo_sg: "sufre pesadez manifiesta bajo climas cálidos",
+      gancho: [
+        "bajar hacia las tierras templadas en busca de buenos metales, comercio o noticias sobre su linaje",
+        "ganarse un lugar propio donde nadie cuestione su origen mestizo"
+      ]
     },
     "Woses": {
       h: "wose", m: "wose",
-      tierras: "los bosques cerrados y ancestrales de Drúadan y las espesuras olvidadas de Anórien",
-      costumbres: "guarda secretos silvestres muy anteriores a los reinos humanos y rehúye el bullicio urbano",
-      gancho: "vigilar a quienes invaden la arboleda sagrada o guiar discretamente a aliados dignos"
+      tierras: [
+        "el corazón cerrado del bosque de Drúadan en Anórien",
+        "las espesuras antiguas del Druwaith Iaur más allá de las Montañas Blancas",
+        "los senderos ocultos que solo conocen los Hombres Salvajes del Bosque"
+      ],
+      linaje: "miembro de los Drúedain, pueblo antiquísimo anterior a la llegada de los númenóreanos a la Tierra Media",
+      costumbres: "talla figuras de piedra vigilantes en los lindes del bosque, guarda silencio elocuente y conoce hierbas, venenos y pasos secretos mejor que cualquier mapa",
+      capacidad_narrativa: "se confunde con troncos y sombras vegetales y resiste venenos y toxinas con vigor ancestral",
+      prejuicio_sg: "detesta a los orcos ('gorgûn') por encima de todo y recela de los caballeros y leñadores que talan los árboles antiguos",
+      miedo_sg: "huye del estruendo cerrado de las ciudades de piedra",
+      gancho: [
+        "vigilar las incursiones enemigas que amenazan la paz de sus arboledas sagradas",
+        "guiar de forma discreta a viajeros dignos que respetan la ley antigua del bosque"
+      ]
     },
     "Medio orcos": {
       h: "medio orco", m: "medio orco",
-      tierras: "los arrabales fronterizos, pasos de montaña o bandas errantes de Isengard y Eriador",
-      costumbres: "marcado por el recelo ajeno, aprendió a sobrevivir a base de astucia, dureza y desconfianza",
-      gancho: "imponer respeto por la fuerza o el ingenio en un mundo que lo mira de reojo"
+      tierras: [
+        "los arrabales sombríos entre Isengard, las Tierras Brunas y los caminos de Eriador",
+        "los pasos de montaña fronterizos donde operan bandas mixtas y contrabandistas",
+        "las posadas turbias frecuentadas por espías y desertores"
+      ],
+      linaje: "producto áspero del cruce entre sangre humana y orca, rechazado por unos y temido por otros",
+      costumbres: "aprendió desde niño a responder al desprecio con cinismo, violencia medida y un instinto certero para detectar debilidades ajenas",
+      capacidad_narrativa: "tolera la luz del día mucho mejor que un orco común conservando ojos agudos en la penumbra",
+      prejuicio_sg: "desprecia la ingenuidad de campesinos y nobles y desconfía de sus propios congéneres",
+      miedo_sg: "",
+      gancho: [
+        "imponer respeto a golpes de acero o astucia en un mundo que solo ofrece recelo",
+        "sobrevivir por cuenta propia lejos de los látigos de señores que lo usan como carne de cañón"
+      ]
     },
     "Orcos": {
       h: "orco", m: "orco",
-      tierras: "las grutas húmedas de las Montañas Nubladas o las hondonadas sombrías de Mordor",
-      costumbres: "creció en la ley del más fuerte, entre pillaje nocturno, rencores y astucia cruel",
-      gancho: "asegurar botín y supervivencia en bandas errantes lejos de los látigos de señores mayores"
+      tierras: [
+        "las cavernas húmedas bajo las Montañas Nubladas y los túneles de Gundabad",
+        "los barrancos cenicientos de las Ephel Dúath y las guaridas de Mordor",
+        "las madrigueras excavadas cerca de Dol Guldur"
+      ],
+      linaje: "criatura surgida de la burla y corrupción antigua, endurecida en manadas pendencieras",
+      costumbres: "no conoce más ley que la fuerza bruta ni más consuelo que el saqueo nocturno, las riñas por chatarra y la astucia cruel para emboscar al descuidado",
+      capacidad_narrativa: "ve en la oscuridad casi tan bien como a plena luz, resiste dolencias corrientes y marcha sin tregua durante noches enteras",
+      prejuicio_sg: "odia a elfos, enanos y dúnedain con furor rabioso, aunque recela casi tanto de las tribus orcas vecinas",
+      miedo_sg: "aborrece y teme la luz solar directa, que quema sus ojos y merma su brío",
+      gancho: [
+        "escapar de caudillos más crueles y labrarse botín propio en bandas errantes",
+        "acechar caminos oscuros y ruinas olvidadas lejos de los bastiones vigilados"
+      ]
     },
     "Uruk-hai": {
       h: "uruk-hai", m: "uruk-hai",
-      tierras: "las forjas y campamentos militares del Este o los valles sombríos de Gorgoroth",
-      costumbres: "más disciplinado y resistente que los orcos comunes, desprecia a las estirpes menores",
-      gancho: "cumplir campañas de vanguardia o imponer su mando sobre partidas dispersas"
+      tierras: [
+        "los barracones negros y herrerías militares de Gorgoroth",
+        "los valles de ceniza en Mordor o las partidas de élite destacadas hacia el Norte",
+        "los campamentos donde se templa acero pesado para campañas largas"
+      ],
+      linaje: "perteneciente a la raza mayor de trasgos guerreros, más altos, recios y disciplinados que las chusmas menores",
+      costumbres: "desprecia la cobardía de los snagas comunes, somete su furia a la disciplina de escuadra y soporta marchas forzadas a pleno día",
+      capacidad_narrativa: "no cede ante la luz solar como los orcos menores y posee una resistencia corporal temible",
+      prejuicio_sg: "odia por igual a los pueblos libres del Oeste y desprecia a las estirpes orcas débiles",
+      miedo_sg: "",
+      gancho: [
+        "encabezar partidas de vanguardia y someter bandas dispersas bajo su mando",
+        "abrirse paso a sangre y hierro más allá de los confines de su fortaleza natal"
+      ]
     },
     "Medio trolls": {
       h: "medio troll", m: "medio troll",
-      tierras: "las lindes ásperas entre el Lejano Harad, Khand y las tierras fronterizas del Sur",
-      costumbres: "impone presencia intimidante y fuerza descomunal, acostumbrado a sobrevivir por pura brutalidad",
-      gancho: "cobrar tributo o emplear su mole colosal como guardaespaldas y rompedor de filas"
+      tierras: [
+        "las guarniciones ásperas entre el Lejano Harad y Khand",
+        "las lindes fronterizas del Sur donde impera la fuerza brutal",
+        "los campamentos mercenarios que buscan rompedores de filas colosales"
+      ],
+      linaje: "fruto temible de linajes gigantescos del Sur endurecido entre combates y servidumbres sangrientas",
+      costumbres: "impone silencio con su sola sombra y resuelve casi cualquier disputa mediante peso, disciplina dura y acero pesado",
+      capacidad_narrativa: "goza de piel coriácea, zancada enorme y una tolerancia solar ajena a los trolls puros",
+      prejuicio_sg: "mira con brutal indiferencia o rabia a cualquiera demasiado pequeño para hacerle frente",
+      miedo_sg: "",
+      gancho: [
+        "cobrar tributo a punta de hierro o servir como guardia temida en caravanas y fortalezas",
+        "buscar adversarios y botín dignos de su fuerza colosal"
+      ]
     },
     "Trolls": {
       h: "troll", m: "troll",
-      tierras: "las cavernas sombrías de las Tierras Ásperas y las gargantas de las Montañas Nubladas",
-      costumbres: "lento de seso pero aterrador en la oscuridad, teme la luz del día y vive para el saqueo",
-      gancho: "merodear caminos nocturnos o servir a la voluntad de caudillos oscuros"
+      tierras: [
+        "las gargantas umbrías de las Montañas Nubladas y los Yermos de los Trolls",
+        "las cavernas hondas de las Tierras Ásperas lejos del alba",
+        "los desfiladeros húmedos donde aguardan emboscadas nocturnas"
+      ],
+      linaje: "bestia colosal forjada antaño en la sombra a imitación burlona de los Ents",
+      costumbres: "lento de pensamiento pero pavoroso en cuerpo a cuerpo, vive atento a llenar el vientre, acumular chatarra brillante y refugiarse antes del amanecer",
+      capacidad_narrativa: "posee cuero pétreo natural y una fuerza capaz de hendir escudos y murallas",
+      prejuicio_sg: "detesta todo cuanto porta luz, fuego y acero élfico o dúnadan",
+      miedo_sg: "teme mortalmente el sol del mediodía, cuyo primer rayo amenaza con devolverlo a piedra inmóvil",
+      gancho: [
+        "merodear caminos montañosos al caer la noche tras el olor de ganado o viajeros incautos",
+        "servir de ariete viviente en incursiones nocturnas de señores oscuros"
+      ]
     },
     "Olog-hai": {
       h: "olog-hai", m: "olog-hai",
-      tierras: "las fortalezas negras de Mordor y los bastiones meridionales del Bosque Negro",
-      costumbres: "más astuto y disciplinado que los trolls comunes, soporta el combate organizado sin doblegarse fácil",
-      gancho: "encabezar incursiones pesadas o custodiar pasos estratégicos bajo órdenes implacables"
+      tierras: [
+        "las ciudadelas negras de Mordor y los desfiladeros de Udûn",
+        "los bastiones sombríos en el sur del Bosque Negro",
+        "las columnas pesadas de asalto desplegadas en tierras cubiertas de ceniza"
+      ],
+      linaje: "raza astuta y endurecida de trolls de guerra, más ágil y disciplinada que los brutos de caverna",
+      costumbres: "conserva un silencio feroz, obedece órdenes tácticas sin pánico y soporta la luz diurna mientras persista la voluntad que los guía",
+      capacidad_narrativa: "aúna la mole implacable de los trolls con astucia táctica y piel acorazada",
+      prejuicio_sg: "aborrece a los Pueblos Libres y aplasta sin piedad a los trasgos menores que estorban",
+      miedo_sg: "",
+      gancho: [
+        "encabezar asaltos pesados allí donde las fortificaciones enemigas resisten",
+        "custodiar pasos estratégicos o actuar bajo designios oscuros lejos de Mordor"
+      ]
     }
+  };
+
+  const DESCRIPCIONES_PRIMARIAS_HISTORIA = {
+    sin_armadura: "moverse con soltura sin el estorbo de las cotas",
+    cuero: "desenvolverse cómodamente embutido en cuero ligero",
+    cuero_endurecido: "maniobrar protegido con cuero endurecido",
+    cota_malla: "soportar el peso de la malla en marcha y combate",
+    coraza: "luchar enfundado en coraza pesada",
+    de_filo: "manejar con destreza hojas de acero",
+    contundentes: "descargar golpes certeros con armas contundentes",
+    a_2_manos: "blandir grandes armas a dos manos",
+    arrojadizas: "arrojar armas ligeras con tino mortal",
+    proyectiles: "templar arcos y ballestas con ojo certero",
+    armas_asta: "mantener a raya al enemigo con armas de asta",
+    trepar: "escalar muros y riscos escarpados",
+    montar: "gobernar la montura al galope",
+    nadar: "vadear ríos bravos y aguas profundas",
+    rastrear: "seguir huellas casi borradas sobre piedra o hierba",
+    emboscar: "asestar golpes por sorpresa desde las sombras",
+    acechar_esconderse: "deslizarse con sigilo sin ser visto ni oído",
+    abrir_cerraduras: "forzar cerrojos y cerraduras delicadas",
+    desactivar_trampas: "detectar y desarmar mecanismos ocultos",
+    leer_runas: "descifrar runas antiguas y manuscritos arcanos",
+    usar_objetos: "despertar el poder oculto en artefactos y talismanes",
+    sortilegios_dirigidos: "proyectar sortilegios con pulso certero",
+    percepcion: "advertir indicios sutiles que escapan a otros",
+    desarrollo_fisico: "endurecer su cuerpo frente a heridas y fatigas",
+    liderazgo_influencia: "persuadir, negociar e inspirar respeto entre ajenos",
+    bonificacion_defensiva: "esquivar y desviar ataques con reflejos prestos"
   };
 
   const DESCRIPCIONES_SECUNDARIAS_HISTORIA = {
@@ -7525,12 +8101,38 @@ document.addEventListener('DOMContentLoaded', () => {
     presencia: "Presencia"
   };
 
+  const CARAC_FORTALEZA_NARR = {
+    fuerza: "una pujanza física formidable",
+    agilidad: "una agilidad presta y unos reflejos afilados",
+    constitucion: "un aguante incansable",
+    inteligencia: "una lucidez penetrante y gran memoria",
+    intuicion: "un instinto certero y honda sensibilidad",
+    presencia: "una presencia magnética que impone respeto sin alzar la voz"
+  };
+
+  const CARAC_DEBILIDAD_NARR = {
+    fuerza: "una menor pujanza física",
+    agilidad: "cierta pesadez en los movimientos rápidos",
+    constitucion: "una complexión menos sufrida ante el desgaste prolongado",
+    inteligencia: "escaso apego a las sutilezas eruditas",
+    intuicion: "cierta dificultad para leer presagios o segundas intenciones",
+    presencia: "un trato discreto al que cuesta imponerse en una sala"
+  };
+
+  function yEs(siguienteTexto) {
+    const s = String(siguienteTexto || '').trim().replace(/^["«(¿¡]+/, '').toLowerCase();
+    // En español se usa "e" ante sonido /i/ inicial ("i-" o "hi-" no seguida de diptongo "ie"/"ia"/"io")
+    if (/^(i|í|hi(?![aeo]))/i.test(s)) return ' e ';
+    return ' y ';
+  }
+
   function unirListaEs(arr) {
     const clean = (arr || []).filter(Boolean);
     if (clean.length === 0) return "";
     if (clean.length === 1) return clean[0];
-    if (clean.length === 2) return `${clean[0]} y ${clean[1]}`;
-    return `${clean.slice(0, -1).join(', ')} y ${clean[clean.length - 1]}`;
+    if (clean.length === 2) return `${clean[0]}${yEs(clean[1])}${clean[1]}`;
+    const last = clean[clean.length - 1];
+    return `${clean.slice(0, -1).join(', ')}${yEs(last)}${last}`;
   }
 
   function obtenerSexoSeleccionado() {
@@ -7550,55 +8152,111 @@ document.addEventListener('DOMContentLoaded', () => {
     return enc ? enc.nombre : String(armaIdOrName);
   }
 
-  function describirEleccionHistorial(slot) {
+  function limpiarNombreIdiomaNarrativo(nombre) {
+    return String(nombre || '')
+      .replace(/\s*\([^)]*\)/g, '')
+      .trim();
+  }
+
+  function limpiarNombreObjetoNarrativo(nombre) {
+    let s = String(nombre || '').trim();
+    if (!s) return '';
+    if (/saco de dormir.*manta/i.test(s)) return 'una manta de lana';
+    s = s.replace(/\s*\([^)]*\)/g, '').trim();
+    const low = s.toLowerCase();
+    if (/^(un|una|unos|unas)\s+/i.test(low)) return low;
+    if (/^(caballo|poni|mulo|asno|barco|bote|arco|escudo|yelmo|brazales|laúd|cuchillo|puñal|bastón|frasco)/i.test(low)) return `un ${low}`;
+    if (/^(boleadoras|provisiones|raciones|ropas|herramientas|flechas|alforjas|botas|grebas|pieles)/i.test(low)) return low;
+    return `una ${low}`.replace(/^una (equipo|saco|farol|espejo|pedernal|odre|carcaj|sombrero|cinturón|zurrón)/i, 'un $1');
+  }
+
+  function limpiarNombreArmaNarrativo(nombre) {
+    const low = String(nombre || '').trim().toLowerCase();
+    if (!low) return '';
+    if (/^(boleadoras)/i.test(low)) return low;
+    if (/^(arco|mandoble|martillo|mayal|flagelo|tridente|bastón|puñal|cuchillo|virote|garrote|látigo)/i.test(low)) return `un ${low}`;
+    return `una ${low}`;
+  }
+
+  function describirEleccionHistorial(slot, modoNarrativo = true) {
     if (!slot || !slot.tipo) return null;
     if (slot.tipo === 'grados_no_profesionales') {
       const habNom = formatearNombreHab(slot.hab || 'habilidad');
+      if (!modoNarrativo) {
+        return slot.subopcion === 'secundaria'
+          ? `aprendió con tesón ${habNom} (+5 grados en habilidad secundaria)`
+          : `dedicó tiempo de juventud a perfeccionar ${habNom} (+2 grados fuera de profesión)`;
+      }
       return slot.subopcion === 'secundaria'
-        ? `aprendió con tesón ${habNom} (+5 grados en habilidad secundaria)`
-        : `dedicó tiempo de juventud a perfeccionar ${habNom} (+2 grados fuera de profesión)`;
+        ? `cultivó desde joven el oficio de ${habNom.toLowerCase()} al margen de sus deberes habituales`
+        : `dedicó años de mocedad a adiestrarse en ${habNom.toLowerCase()} fuera de su disciplina principal`;
     }
     if (slot.tipo === 'incremento_caracteristicas') {
       if (!slot.submodo || slot.submodo === 'una_carac_2') {
         const key = slot.carac_1 || slot.hab || 'fuerza';
-        return `su naturaleza se vio marcada por una cualidad sobresaliente en ${NOMBRES_CARACS_HISTORIA[key] || key} (+2)`;
+        if (!modoNarrativo) {
+          return `su naturaleza se vio marcada por una cualidad sobresaliente en ${NOMBRES_CARACS_HISTORIA[key] || key} (+2)`;
+        }
+        return `destacó ya desde temprano por ${CARAC_FORTALEZA_NARR[key] || ('su ' + (NOMBRES_CARACS_HISTORIA[key] || key))}`;
       }
-      const keys = [slot.carac_1 || 'fuerza', slot.carac_2 || 'agilidad', slot.carac_3 || 'constitucion']
-        .map(k => NOMBRES_CARACS_HISTORIA[k] || k);
-      return `cultivó un desarrollo equilibrado en ${unirListaEs(keys)} (+1 a cada una)`;
+      const keys = [slot.carac_1 || 'fuerza', slot.carac_2 || 'agilidad', slot.carac_3 || 'constitucion'];
+      if (!modoNarrativo) {
+        return `cultivó un desarrollo equilibrado en ${unirListaEs(keys.map(k => NOMBRES_CARACS_HISTORIA[k] || k))} (+1 a cada una)`;
+      }
+      return `forjó un temple equilibrado entre ${unirListaEs(keys.map(k => (NOMBRES_CARACS_HISTORIA[k] || k).toLowerCase()))}`;
     }
     if (slot.tipo === 'idiomas') {
-      return `tuvo ocasión de convivir con gentes diversas y asimilar varios idiomas (+5 grados de idioma)`;
+      return modoNarrativo
+        ? `convivió desde joven con viajeros de lenguas dispares y aprendió a hacerse entender en varias hablas`
+        : `tuvo ocasión de convivir con gentes diversas y asimilar varios idiomas (+5 grados de idioma)`;
     }
     if (slot.tipo === 'capacidades_especiales') {
       if (slot.rango === '51-55') {
         const sec = (REGLAS_MERP.habilidadesSecundarias || []).find(s => s.id === (slot.hab_secundaria_esp || slot.hab));
-        return `destacó de forma extraordinaria en ${sec ? sec.nombre : formatearNombreHab(slot.hab_secundaria_esp || slot.hab)} (+15)`;
+        const nomSec = (sec ? sec.nombre : formatearNombreHab(slot.hab_secundaria_esp || slot.hab)).toLowerCase();
+        return modoNarrativo
+          ? `mostró una destreza asombrosa y casi innata en ${nomSec}`
+          : `destacó de forma extraordinaria en ${sec ? sec.nombre : formatearNombreHab(slot.hab_secundaria_esp || slot.hab)} (+15)`;
       }
       if (slot.rango === '66-70') {
         const trMap = {
-          todas: 'todas las resistencias',
-          tr_esencia: 'sortilegios de Esencia',
-          tr_canalizacion: 'sortilegios de Canalización',
-          tr_venenos: 'venenos y toxinas',
-          tr_enfermedad: 'enfermedades y plagas'
+          todas: 'toda clase de peligros y sortilegios',
+          tr_esencia: 'las artes de la Esencia',
+          tr_canalizacion: 'los poderes de Canalización',
+          tr_venenos: 'venenos y ponzoñas',
+          tr_enfermedad: 'fiebres y pestes'
         };
-        return `forjó una temple inusual frente a ${trMap[slot.tr_elegida] || 'adversidades'} (+10 TR)`;
+        return modoNarrativo
+          ? `desarrolló una entereza sorprendente frente a ${trMap[slot.tr_elegida] || 'la adversidad'}`
+          : `forjó una temple inusual frente a ${trMap[slot.tr_elegida] || 'adversidades'} (+10 TR)`;
       }
       if (slot.rango === '01-50') {
-        return `recibió un don innato en ${formatearNombreHab(slot.hab_primaria_esp || 'una habilidad primaria')} (+5)`;
+        const nomPrim = formatearNombreHab(slot.hab_primaria_esp || 'una habilidad primaria').toLowerCase();
+        return modoNarrativo
+          ? `recibió un talento natural poco común en ${nomPrim}`
+          : `recibió un don innato en ${formatearNombreHab(slot.hab_primaria_esp || 'una habilidad primaria')} (+5)`;
       }
       const tit = slot.titulo_corto || TITULOS_CORTOS_CAPACIDADES[slot.rango] || slot.detalle || slot.capacidad || 'capacidad especial singular';
-      return `posee una aptitud poco común: ${tit.replace(/\.$/, '')}`;
+      if (!modoNarrativo) {
+        return `posee una aptitud poco común: ${tit.replace(/\.$/, '')}`;
+      }
+      const titLimpio = tit.replace(/\s*\([^)]*\)/g, '').replace(/\.$/, '').trim();
+      if (/muy observador/i.test(titLimpio)) return 'posee una mirada penetrante a la que rara vez escapa un detalle o una huella';
+      if (/empat[íi]a.*animal/i.test(titLimpio)) return 'mantiene un vínculo singular con un leal compañero animal que lo sigue desde joven';
+      if (/resistencia al dolor/i.test(titLimpio)) return 'soporta golpes y heridas graves con un estoicismo asombroso';
+      if (/o[íi]do.*agudo/i.test(titLimpio)) return 'goza de un oído tan fino que percibe pasos en el silencio más denso';
+      return `conserva una aptitud poco común: ${titLimpio.charAt(0).toLowerCase() + titLimpio.slice(1)}`;
     }
     if (slot.tipo === 'objetos_especiales') {
       const nom = slot.nombre_obj || slot.titulo_corto || TITULOS_CORTOS_OBJETOS[slot.rango] || 'reliquia familiar';
-      const desc = slot.desc ? ` (${slot.desc})` : '';
-      return `conserva un objeto especial ligado a su pasado: ${nom}${desc}`;
+      const desc = (!modoNarrativo && slot.desc) ? ` (${slot.desc})` : '';
+      return `guarda como tesoro ligado a su pasado ${/^un|^una|^el|^la/i.test(nom) ? nom : `un objeto singular: ${nom}`}${desc}`;
     }
     if (slot.tipo === 'opcion_monetaria') {
       const mo = slot.mo || 10;
-      return `partió con una herencia o bolsa holgada de ${mo} monedas de oro`;
+      return modoNarrativo
+        ? `partió con una bolsa bien provista fruto de ahorros o herencia familiar`
+        : `partió con una herencia o bolsa holgada de ${mo} monedas de oro`;
     }
     return null;
   }
@@ -7612,16 +8270,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const culturaBase = CULTURA_ORIGEN_HISTORIA[state.raza] || {
       h: (state.raza || 'viajero').toLowerCase(),
       m: (state.raza || 'viajera').toLowerCase(),
-      tierras: "tierras fronterizas de la Tierra Media",
-      costumbres: "fue forjado por los avatares de la Tercera Edad",
-      gancho: "emprender camino ante tiempos inciertos"
+      tierras: ["tierras fronterizas de la Tierra Media"],
+      linaje: "forjado por los avatares de la Tercera Edad",
+      costumbres: "sigue los usos antiguos de su tierra",
+      capacidad_narrativa: "",
+      prejuicio_sg: "",
+      miedo_sg: "",
+      gancho: ["emprender camino ante tiempos inciertos"]
     };
 
     const cultura = Object.assign({}, culturaBase);
     if (state.raza === 'Haradrim' && subgrupo) {
       cultura.tierras = subgrupo === 'Sur'
-        ? "las selvas y llanuras del Lejano Harad"
-        : "los desiertos, oasis y rutas costeras de Harad Cercano";
+        ? ["las selvas cálidas y llanuras del Lejano Harad"]
+        : ["los desiertos, oasis amurallados y rutas costeras de Harad Cercano"];
     }
 
     const gentilicio = esMujer ? cultura.m : cultura.h;
@@ -7629,7 +8291,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const nivel = dg.nivel || 1;
     const xp = dg.puntos_experiencia || 0;
 
-    // Características destacadas y debilidades (guiadas por el Bono Total = BT-1 + BT-3, no por el valor bruto)
+    // Características destacadas y debilidades (guiadas por el Bono Total = BT-1 + BT-3)
     const caracsRanked = CARACS_KEYS.map(c => {
       const obj = state.caracteristicas[c.key] || {};
       const val = obj.valor !== undefined ? obj.valor : (obj.tirada_base || 50);
@@ -7642,10 +8304,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const topCaracs = caracsRanked.filter((c, i) => i === 0 || (c.bono >= 10 && i < 2));
     const topKeys = new Set(topCaracs.map(c => c.key));
     const lowCaracs = caracsRanked.filter(c => !topKeys.has(c.key) && c.bono < 0).slice(-2);
-    // Apariencia (APA) solo posee valor (sin columna de bono total racial), por lo que sigue guiándose por su valor
+    // Apariencia (APA) solo posee valor (sin columna de bono total racial)
     const apaVal = (state.caracteristicas.apariencia && state.caracteristicas.apariencia.valor) || 50;
 
-    // Habilidades primarias acumuladas (adolescencia + desarrollo + historial)
+    // Habilidades primarias acumuladas
     const mapaHabs = {};
     (REGLAS_MERP.habilidadesRS1 || []).forEach(cat => {
       (cat.items || []).forEach(item => {
@@ -7682,29 +8344,29 @@ document.addEventListener('DOMContentLoaded', () => {
       })
       .filter(s => s.total > 0);
 
-    // Transferencias
     const transferencias = (state.transferencias_desarrollo || []).map(tr => ({
       origen: tr.origen || tr.desde || '',
       destino: tr.destino || tr.hacia || '',
       puntos: tr.puntos || tr.cantidad || 1
     }));
 
-    // Idiomas
     const idiomasOrdenados = normalizarListaIdiomas(state.idiomas)
       .sort((a, b) => b[1] - a[1]);
     const idiomasNativos = idiomasOrdenados.filter(([, g]) => g >= 4).map(([n, g]) => `${n} (gr. ${g})`);
     const idiomasAprendidos = idiomasOrdenados.filter(([, g]) => g < 4).map(([n, g]) => `${n} (gr. ${g})`);
+    const idiomasDominadosNombres = idiomasOrdenados.filter(([, g]) => g >= 4).map(([n]) => limpiarNombreIdiomaNarrativo(n));
+    const idiomasBasicosNombres = idiomasOrdenados.filter(([, g]) => g < 4).map(([n]) => limpiarNombreIdiomaNarrativo(n));
 
-    // Sortilegios
     const listasSort = (state.listas_sortilegios || []).slice();
     const intentosSort = (state.intentos_sortilegios || []).slice();
 
-    // Opciones de historial
     const historialDetalles = (state.elecciones_historial || [])
-      .map(describirEleccionHistorial)
+      .map(sl => describirEleccionHistorial(sl, false))
+      .filter(Boolean);
+    const historialDetallesNarr = (state.elecciones_historial || [])
+      .map(sl => describirEleccionHistorial(sl, true))
       .filter(Boolean);
 
-    // Restricción de profesión omitida por DJ
     const profProhibidas = ap1.profesiones_prohibidas || [];
     const profRaras = ap1.profesiones_raras || [];
     const omitioRestriccion = Boolean(
@@ -7712,7 +8374,6 @@ document.addEventListener('DOMContentLoaded', () => {
     );
     const esProfesionRara = !state.omitir_restricciones_dj && profRaras.includes(state.profesion);
 
-    // Rasgos raciales especiales dinámicos
     const notasRaciales = [];
     if (ap1.prejuicios && !/ningun/i.test(ap1.prejuicios)) notasRaciales.push({ tipo: 'prejuicio', texto: ap1.prejuicios });
     if (ap1.miedos_incapacidades && !/^ningun/i.test(ap1.miedos_incapacidades)) notasRaciales.push({ tipo: 'miedo', texto: ap1.miedos_incapacidades });
@@ -7721,7 +8382,7 @@ document.addEventListener('DOMContentLoaded', () => {
       notasRaciales.push({ tipo: 'cambiante', texto: 'Posee el linaje cambiante de los osos (puede adoptar forma de oso)' });
     }
     if (state.raza === 'Umli') {
-      const descClima = state.clima_umli === 'frio' ? 'habituado al frío extremo (< 0°C)' : (state.clima_umli === 'calido' ? 'afectado por climas cálidos (> 24°C)' : 'en clima templado');
+      const descClima = state.clima_umli === 'frio' ? 'habituado al frío extremo' : (state.clima_umli === 'calido' ? 'afectado por climas cálidos' : 'en clima templado');
       notasRaciales.push({ tipo: 'clima', texto: `Sensibilidad térmica umli: ${descClima}` });
     }
     if (['Orcos', 'Uruk-hai', 'Trolls', 'Olog-hai'].includes(state.raza)) {
@@ -7731,7 +8392,6 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
-    // Equipo, armas y dinero
     const armasNombres = [state.armas_inicio?.arma1, state.armas_inicio?.arma2]
       .map(resolverNombreArma)
       .filter(Boolean);
@@ -7752,6 +8412,16 @@ document.addEventListener('DOMContentLoaded', () => {
     if (mon.mc > 0) partesMon.push(`${mon.mc} mc`);
     if (mon.gemas > 0) partesMon.push(`${mon.gemas} gemas`);
     const monedasTexto = partesMon.length > 0 ? partesMon.join(', ') : 'apenas unas monedas gastadas';
+
+    const totalCobreEquiv = (mon.mm || 0) * 100000 + (mon.mo || 0) * 1000 + (mon.mp || 0) * 100 + (mon.mb || 0) * 10 + (mon.mc || 0) + (mon.me || 0);
+    let riquezaNarr = 'con apenas unas monedas contadas en la bolsa';
+    if (mon.gemas > 0 || totalCobreEquiv >= 15000) {
+      riquezaNarr = 'con una bolsa bien provista de oro y piezas de valor';
+    } else if (totalCobreEquiv >= 2500) {
+      riquezaNarr = 'con algunas monedas de plata y oro suficientes para sostener la ruta';
+    } else if (totalCobreEquiv >= 500) {
+      riquezaNarr = 'con unas cuantas piezas de plata y cobre en el cinto';
+    }
 
     const fisico = {
       estatura: (dg.estatura || '').trim(),
@@ -7791,6 +8461,7 @@ document.addEventListener('DOMContentLoaded', () => {
       xp,
       fisico,
       apaVal,
+      caracsRanked,
       topCaracs,
       lowCaracs,
       topHabs,
@@ -7799,15 +8470,19 @@ document.addEventListener('DOMContentLoaded', () => {
       secundarias,
       idiomasNativos,
       idiomasAprendidos,
+      idiomasDominadosNombres,
+      idiomasBasicosNombres,
       listasSort,
       intentosSort,
       historialDetalles,
+      historialDetallesNarr,
       armasNombres,
       armadura,
       protectores,
       equipoCompradoNombres,
       equipoTextoManual: (state.equipo_texto || '').trim(),
       monedasTexto,
+      riquezaNarr,
       notasRaciales,
       factoresBadges
     };
@@ -7818,7 +8493,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function esMultiOpcionTexto(txt) {
-    return /\s+o\s+/i.test(String(txt || ''));
+    return /\s+o\s+/i.test(String(txt || '')) || /\(\s*a veces\s+/i.test(String(txt || ''));
   }
 
   function validarCamposParaHistoria() {
@@ -7835,8 +8510,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!nombre) faltantes.push('Nombre');
     if (!estatura) faltantes.push('Estatura');
     else if (esRangoNumericoTexto(estatura)) faltantes.push(`Estatura concreta (sustituir el rango "${estatura}")`);
-    if (!peso) faltantes.push('Peso');
-    else if (esRangoNumericoTexto(peso)) faltantes.push(`Peso concreto (sustituir el rango "${peso}")`);
+    if (peso && esRangoNumericoTexto(peso)) faltantes.push(`Peso concreto (sustituir el rango "${peso}")`);
     if ((ap1.pelo_tipico || '').trim() && !pelo) faltantes.push('Pelo');
     else if (pelo && esMultiOpcionTexto(pelo)) faltantes.push(`Color de pelo concreto (elegir entre "${pelo}")`);
     if ((ap1.ojos_tipicos || '').trim() && !ojos) faltantes.push('Ojos');
@@ -7846,34 +8520,61 @@ document.addEventListener('DOMContentLoaded', () => {
     return { listaCompleta: faltantes.length === 0, faltantes };
   }
 
-  function describirAspecto(perfil) {
+  function formatearActitudNarrativa(rawAct, esMujer) {
+    const t = String(rawAct || '').trim().replace(/\.$/, '');
+    if (!t) return '';
+    // Si quedó en plural de Apéndice 1 o lleva "Porte noble, ...", singularizar y pulir
+    const tienePluralTipico = /\b(altivos|apasionados|inquisitivos|tranquilos|calmos|felices|profundos|alegres|conservadores|pacíficos|conformistas|prácticos|resistentes|directos|nobles|orgullosos|sobrios|desconfiados|tenaces|introvertidos|crueles|ariscos)\b/i.test(t);
+    const items = tienePluralTipico
+      ? parsearOpcionesActitud(t, esMujer ? 'M' : 'H').map((p, i) => (i === 0 ? p.toLowerCase() : p.toLowerCase()))
+      : [t.charAt(0).toLowerCase() + t.slice(1)];
+    if (items.length === 1) {
+      if (/^porte noble$/i.test(items[0])) return 'un porte noble y distinguido';
+      return items[0];
+    }
+    const sinPorte = items.filter(x => !/^porte noble$/i.test(x));
+    const listaStr = unirListaEs(sinPorte);
+    if (sinPorte.length < items.length) {
+      return `un porte noble, a la vez ${listaStr}`;
+    }
+    return listaStr;
+  }
+
+  function describirAspecto(perfil, modoTecnico = false) {
     const f = perfil.fisico;
     const piezas = [];
     const est = f.estatura && !esRangoNumericoTexto(f.estatura) ? f.estatura : '';
-    const pes = f.peso && !esRangoNumericoTexto(f.peso) ? f.peso : '';
+    let pes = f.peso && !esRangoNumericoTexto(f.peso) ? f.peso : '';
+    if (pes && /^\d+(?:[.,]\d+)?$/.test(pes)) {
+      pes = `${pes} kg`;
+    }
     const pel = f.pelo && !esMultiOpcionTexto(f.pelo) ? f.pelo : '';
     const ojs = f.ojos && !esMultiOpcionTexto(f.ojos) ? f.ojos : '';
 
     if (est && pes) piezas.push(`mide ${est} y ronda los ${pes}`);
-    else if (est) piezas.push(`mide ${est}`);
+    else if (est) piezas.push(`alcanza una estatura de ${est}`);
     else if (pes) piezas.push(`ronda los ${pes}`);
 
     if (pel && ojs) piezas.push(`luce cabello ${pel.toLowerCase()} y ojos ${ojs.toLowerCase()}`);
     else if (pel) piezas.push(`lleva el cabello ${pel.toLowerCase()}`);
     else if (ojs) piezas.push(`destaca por sus ojos ${ojs.toLowerCase()}`);
 
-    if (perfil.apaVal >= 85) piezas.push("posee un porte llamativo y noble (APA alta)");
-    else if (perfil.apaVal <= 35) piezas.push("tiene un semblante duro o marcado por las penurias");
+    if (perfil.apaVal >= 85) {
+      piezas.push(modoTecnico ? "posee un porte llamativo y noble (APA alta)" : "posee una prestancia noble que atrae las miradas");
+    } else if (perfil.apaVal <= 35) {
+      piezas.push("muestra un semblante duro y marcado por las penurias");
+    }
 
-    if (f.especial) piezas.push(`como rasgo inconfundible, ${f.especial.replace(/\.$/, '')}`);
+    if (f.especial) piezas.push(`como rasgo inconfundible, ${f.especial.replace(/\.$/, '').charAt(0).toLowerCase() + f.especial.replace(/\.$/, '').slice(1)}`);
     return piezas;
   }
 
-  function describirSecundariasNarrativo(perfil) {
+  function describirSecundariasNarrativo(perfil, incluirGrados = false) {
     if (perfil.secundarias.length === 0) return "";
     const frases = perfil.secundarias.slice(0, 4).map(s => {
       const base = DESCRIPCIONES_SECUNDARIAS_HISTORIA[s.id];
-      return base ? `${base} (${s.nombre}, ${s.total} gr.)` : `cultivó ${s.nombre} (${s.total} gr.)`;
+      if (incluirGrados) return base ? `${base} (${s.nombre}, ${s.total} gr.)` : `cultivó ${s.nombre} (${s.total} gr.)`;
+      return base ? base : `cultivó con provecho el arte de ${s.nombre.toLowerCase()}`;
     });
     return unirListaEs(frases);
   }
@@ -7883,97 +8584,147 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!lanzaMagia && perfil.intentosSort.length === 0) return "";
 
     if (perfil.listasSort.length > 0) {
-      const listasTxt = unirListaEs(perfil.listasSort.map(l => `"${l}"`));
+      const listasTxt = unirListaEs(perfil.listasSort.map(l => `${l}`));
       return primeraPersona
-        ? `Me guío por el dominio de la ${perfil.dominio} y he logrado dominar ${listasTxt}.`
-        : `Canaliza sus sortilegios a través de la ${perfil.dominio}, con dominio sobre ${listasTxt}.`;
+        ? `Me guío por los hilos de la ${perfil.dominio} y he llegado a dominar los secretos de ${listasTxt}.`
+        : `Canaliza sus sortilegios a través de la ${perfil.dominio}, habiendo dominado los secretos de ${listasTxt}.`;
     }
     if (perfil.intentosSort.length > 0) {
       return primeraPersona
-        ? `Aunque he intentado descifrar listas de ${perfil.dominio}, la magia aún se me resiste en los albores de mi camino.`
-        : `Ha estudiado los rudimentos de la ${perfil.dominio}, aunque sus primeros intentos mágicos aún aguardan madurez.`;
+        ? `Aunque he estudiado las primeras fórmulas de la ${perfil.dominio}, sus conjuros aún se me resisten en los albores de mi camino.`
+        : `Ha estudiado los rudimentos de la ${perfil.dominio}, aunque sus primeros intentos arcanos aún aguardan madurez.`;
     }
     if (['Mago', 'Animista', 'Bardo'].includes(perfil.profesion)) {
       return primeraPersona
-        ? `Mi formación en la ${perfil.dominio} aguarda aún su primera lista de sortilegios plenamente aprendida.`
-        : `Se orienta hacia el dominio de la ${perfil.dominio}, aún en los umbrales de su primera lista.`;
+        ? `Mi formación en la ${perfil.dominio} aguarda aún el despertar de su primera lista de sortilegios.`
+        : `Se instruye en el dominio de la ${perfil.dominio}, aún en el umbral de sus primeros conjuros.`;
     }
     return "";
+  }
+
+  function elegirDeLista(lista, varIdx) {
+    if (Array.isArray(lista)) return lista[varIdx % lista.length] || '';
+    return String(lista || '');
+  }
+
+  function describirEtapaCamino(nivel, primeraPersona) {
+    if (nivel <= 1) {
+      return primeraPersona
+        ? 'En estos albores de mi andadura lejos de los refugios conocidos'
+        : 'En los albores de su andadura más allá de los refugios conocidos';
+    }
+    if (nivel <= 3) {
+      return primeraPersona
+        ? 'Curtido ya tras mis primeras jornadas de camino y peligro'
+        : 'Curtido ya tras sus primeras jornadas de viaje y peligro';
+    }
+    return primeraPersona
+      ? 'Veterano ya de largas travesías y lances arduos'
+      : 'Veterano de largas travesías y lances arduos';
   }
 
   function construirHistoriaCronica(perfil, varIdx) {
     const nom = perfil.nombre || (perfil.esMujer ? "Una viajera sin nombre" : "Un viajero sin nombre");
     const artGent = perfil.esMujer ? `una ${perfil.gentilicio}` : `un ${perfil.gentilicio}`;
+    const tierraElegida = elegirDeLista(perfil.cultura.tierras, varIdx);
+    const ganchoElegido = elegirDeLista(perfil.cultura.gancho, varIdx);
+    const linajeTxt = perfil.cultura.linaje ? `, ${perfil.cultura.linaje}` : '';
+
     const aperturas = [
-      `Nacido en ${perfil.cultura.tierras}, ${nom} es ${artGent} que ${perfil.cultura.costumbres}.`.replace(/^Nacido/, perfil.esMujer ? 'Nacida' : 'Nacido'),
-      `En las crónicas errantes de la Tercera Edad figura ${nom}, ${artGent} oriundo de ${perfil.cultura.tierras}, donde ${perfil.cultura.costumbres}.`.replace(/oriundo/, perfil.esMujer ? 'oriunda' : 'oriundo'),
-      `Lejos de los grandes cantares de reyes, la senda de ${nom} comenzó en ${perfil.cultura.tierras}: ${artGent} que ${perfil.cultura.costumbres}.`
+      `${perfil.esMujer ? 'Nacida' : 'Nacido'} en ${tierraElegida}, ${nom} es ${artGent}${linajeTxt} que ${perfil.cultura.costumbres}.`,
+      `En las crónicas errantes de la Tercera Edad figura ${nom}, ${artGent} ${perfil.esMujer ? 'oriunda' : 'oriundo'} de ${tierraElegida}. Como ${perfil.cultura.linaje || 'hijo de su pueblo'}, ${perfil.cultura.costumbres}.`,
+      `Lejos del bullicio de los reinos mortales más jóvenes, la senda de ${nom} se forjó en ${tierraElegida}: ${artGent}${linajeTxt} que ${perfil.cultura.costumbres}.`
     ];
     let p1 = aperturas[varIdx % aperturas.length];
 
-    const asp = describirAspecto(perfil);
+    const asp = describirAspecto(perfil, false);
     if (asp.length > 0) {
-      p1 += ` De presencia inconfundible, ${unirListaEs(asp)}.`;
+      p1 += ` Quienes se cruzan con ${perfil.esMujer ? 'ella' : 'él'} reparan al punto en que ${unirListaEs(asp)}.`;
     }
     if (perfil.fisico.actitud) {
-      p1 += ` Quienes tratan con ${perfil.esMujer ? 'ella' : 'él'} advierten pronto una actitud ${perfil.fisico.actitud.replace(/\.$/, '').toLowerCase()}.`;
+      const actNarr = formatearActitudNarrativa(perfil.fisico.actitud, perfil.esMujer);
+      if (actNarr) {
+        p1 += /^un\s+/i.test(actNarr)
+          ? ` En el trato cercano muestra ${actNarr}.`
+          : ` En el trato cercano delata un carácter ${actNarr}.`;
+      }
     }
 
-    // Párrafo 2: Vocación, características (según Bono Total), habilidades, idiomas y magia
-    const fmtCaracTotal = c => `${c.bono >= 0 ? '+' : ''}${c.bono}`;
-    const carTopTxt = perfil.topCaracs.map(c => `${c.label} (${fmtCaracTotal(c)})`).join(' y ');
-    const carLowTxt = perfil.lowCaracs.length > 0
-      ? `, aunque acusa cierta flaqueza en ${unirListaEs(perfil.lowCaracs.map(c => `${c.label} (${fmtCaracTotal(c)})`))}`
+    // Párrafo 2: Vocación, dotes según Bono Total, destrezas, magia e idiomas (sin volcado numérico mecánico)
+    const fortalezasNarr = unirListaEs(perfil.topCaracs.map(c => CARAC_FORTALEZA_NARR[c.key] || c.label.toLowerCase()));
+    const debilidadesNarr = perfil.lowCaracs.length > 0
+      ? `, si bien acusa ${unirListaEs(perfil.lowCaracs.map(c => CARAC_DEBILIDAD_NARR[c.key] || c.label.toLowerCase()))}`
       : '';
 
-    let vocacionTxt = `${nom} abrazó el oficio de ${perfil.profesion}`;
+    let vocacionTxt = `${nom} abrazó la senda de ${perfil.profesion}`;
     if (perfil.omitioRestriccion) {
-      vocacionTxt += ` —una vocación insólita entre los de su sangre, fruto de una excepción singular en su destino—`;
+      vocacionTxt += ` —una vocación insólita entre los de su sangre—`;
     } else if (perfil.esProfesionRara) {
-      vocacionTxt += ` —senda poco habitual entre su pueblo—`;
+      vocacionTxt += ` —oficio poco frecuente entre su pueblo—`;
     }
-    vocacionTxt += `, apoyándose en una notable ${carTopTxt}${carLowTxt}.`;
+    vocacionTxt += `, apoyándose sobre todo en ${fortalezasNarr}${debilidadesNarr}.`;
 
-    const habsTxt = perfil.topHabs.length > 0
-      ? ` Tras su adolescencia y primer adiestramiento (${perfil.totalGrados} grados primarios acumulados), destaca especialmente en ${unirListaEs(perfil.topHabs.map(h => `${h.nombre} (${h.total} gr.)`))}.`
+    const habsFrases = perfil.topHabs.map(h => DESCRIPCIONES_PRIMARIAS_HISTORIA[h.id] || h.nombre.toLowerCase());
+    const habsTxt = habsFrases.length > 0
+      ? ` Su adiestramiento se dejó sentir especialmente en la pericia para ${unirListaEs(habsFrases)}.`
       : '';
     const transfTxt = perfil.transferencias.length > 0
-      ? ` En lugar de ceñirse a una rutina rígida, redirigió parte de su instrucción (${perfil.transferencias.length} ${perfil.transferencias.length === 1 ? 'transferencia' : 'transferencias'} entre categorías) hacia nuevas pericias.`
+      ? ` Lejos de ceñirse a una instrucción rígida, orientó parte de su aprendizaje hacia saberes poco frecuentes en su oficio.`
       : '';
-    const secTxt = describirSecundariasNarrativo(perfil);
-    const secFull = secTxt ? ` Fuera del combate y el oficio principal, ${secTxt}.` : '';
+    const secTxt = describirSecundariasNarrativo(perfil, false);
+    const secFull = secTxt ? ` Fuera del combate y los menesteres propios de su vocación, ${secTxt}.` : '';
     const magiaTxt = describirMagiaNarrativo(perfil, false);
 
-    const idiomasArr = [...perfil.idiomasNativos, ...perfil.idiomasAprendidos];
-    const idiomasTxt = idiomasArr.length > 0
-      ? ` Se expresa en ${unirListaEs(idiomasArr.slice(0, 5))}.`
-      : '';
+    let idiomasTxt = '';
+    if (perfil.idiomasDominadosNombres.length > 0 && perfil.idiomasBasicosNombres.length > 0) {
+      idiomasTxt = ` Domina con soltura ${unirListaEs(perfil.idiomasDominadosNombres.slice(0, 4))}, y comprende además el habla ${unirListaEs(perfil.idiomasBasicosNombres.slice(0, 2))}.`;
+    } else if (perfil.idiomasDominadosNombres.length > 0) {
+      idiomasTxt = ` Se expresa con fluidez en ${unirListaEs(perfil.idiomasDominadosNombres.slice(0, 5))}.`;
+    } else if (perfil.idiomasBasicosNombres.length > 0) {
+      idiomasTxt = ` Se hace entender en ${unirListaEs(perfil.idiomasBasicosNombres.slice(0, 4))}.`;
+    }
 
     const p2 = `${vocacionTxt}${habsTxt}${transfTxt}${secFull}${magiaTxt ? ' ' + magiaTxt : ''}${idiomasTxt}`.trim();
 
-    // Párrafo 3: Historial y rasgos culturales/miedos
+    // Párrafo 3: Historial, dones de sangre y temores/prejuicios culturales (redacción singular natural)
     const piezasHist = [];
-    if (perfil.historialDetalles.length > 0) {
-      piezasHist.push(`Su pasado dejó huellas decisivas: ${unirListaEs(perfil.historialDetalles)}.`);
+    if (perfil.historialDetallesNarr.length > 0) {
+      piezasHist.push(`Su pasado dejó huellas decisivas: ${unirListaEs(perfil.historialDetallesNarr)}.`);
     }
-    const miedos = perfil.notasRaciales.filter(n => n.tipo === 'miedo').map(n => n.texto.replace(/\.$/, ''));
-    const prej = perfil.notasRaciales.filter(n => n.tipo === 'prejuicio').map(n => n.texto.replace(/\.$/, ''));
-    const otrosRaciales = perfil.notasRaciales.filter(n => n.tipo !== 'miedo' && n.tipo !== 'prejuicio').map(n => n.texto.replace(/\.$/, ''));
-    if (otrosRaciales.length > 0) piezasHist.push(`Por linaje conserva rasgos propios: ${otrosRaciales.join('; ')}.`);
-    if (prej.length > 0) piezasHist.push(`Carga además con los viejos recelos de su pueblo: ${prej[0]}.`);
-    if (miedos.length > 0) piezasHist.push(`No todo es temple: guarda un temor hondo (${miedos[0]}).`);
+    if (perfil.cultura.capacidad_narrativa) {
+      piezasHist.push(capitalizarInicio(perfil.cultura.capacidad_narrativa) + '.');
+    }
+    if (state.raza === 'Beórnidas' && state.beornida_cambiante) {
+      piezasHist.push('Corre además por sus venas el don antiguo de mudar de forma en gran oso bajo la luna del valle.');
+    }
+    if (state.raza === 'Umli') {
+      const climaU = state.clima_umli === 'frio' ? 'soportando con brío los hielos del norte' : (state.clima_umli === 'calido' ? 'acusando el bochorno de los climas cálidos' : 'en tierras templadas');
+      piezasHist.push(`Su temperamento umli acusa la huella térmica de su linaje, ${climaU}.`);
+    }
+    if (['Orcos', 'Uruk-hai', 'Trolls', 'Olog-hai'].includes(state.raza)) {
+      piezasHist.push(state.luz_entorno === 'luz_directa' ? 'Resiente con amargura la crudeza de la luz solar directa.' : 'Se mueve con mayor soltura protegido por la penumbra y la noche.');
+    }
+    if (perfil.cultura.prejuicio_sg) {
+      piezasHist.push(capitalizarInicio(perfil.cultura.prejuicio_sg) + '.');
+    }
+    if (perfil.cultura.miedo_sg) {
+      piezasHist.push(capitalizarInicio(perfil.cultura.miedo_sg) + '.');
+    }
     const p3 = piezasHist.join(' ');
 
-    // Párrafo 4: Equipo y gancho final
-    const armasTxt = perfil.armasNombres.length > 0 ? unirListaEs(perfil.armasNombres) : "armamento ligero";
+    // Párrafo 4: Partida y propósito en la Tierra Media
+    const armasNarr = perfil.armasNombres.map(limpiarNombreArmaNarrativo).filter(Boolean);
+    const armasTxt = armasNarr.length > 0 ? unirListaEs(armasNarr) : "armamento ligero";
     const protTxt = perfil.protectores.length > 0 ? ` junto con ${unirListaEs(perfil.protectores)}` : '';
-    const armaduraTxt = perfil.armadura === 'sin armadura' ? 'sin armadura pesada' : `vestido con ${perfil.armadura.toLowerCase()}`;
-    const eqExtra = perfil.equipoCompradoNombres.length > 0 ? `, además de ${unirListaEs(perfil.equipoCompradoNombres)}` : '';
+    const armaduraTxt = perfil.armadura === 'sin armadura' ? 'ropas de viaje sin armadura pesada' : `vestido con ${perfil.armadura.toLowerCase()}`;
+    const eqNarr = perfil.equipoCompradoNombres.map(limpiarNombreObjetoNarrativo).filter(Boolean);
+    const eqExtra = eqNarr.length > 0 ? `; además lleva ${unirListaEs(eqNarr)}` : '';
+    const etapaTxt = describirEtapaCamino(perfil.nivel, false);
 
     const ganchos = [
-      `Hoy, en Nivel ${perfil.nivel} (${perfil.xp} PE), parte al camino equipado con ${armasTxt}, ${armaduraTxt}${protTxt}${eqExtra} y ${perfil.monedasTexto} en su bolsa, impulsado por ${perfil.cultura.gancho}.`,
-      `Con Nivel ${perfil.nivel} y ${perfil.xp} puntos de experiencia, ${nom} empuña ${armasTxt}, protege su cuerpo ${armaduraTxt}${protTxt}${eqExtra} y guarda ${perfil.monedasTexto}, decidido a ${perfil.cultura.gancho}.`,
-      `Preparado ya para la aventura (Nivel ${perfil.nivel}, ${perfil.xp} PE), lleva consigo ${armasTxt}, ${armaduraTxt}${protTxt}${eqExtra} y ${perfil.monedasTexto}; su meta inmediata es ${perfil.cultura.gancho}.`
+      `${etapaTxt}, emprende el camino armado con ${armasTxt}, ${armaduraTxt}${protTxt}${eqExtra}, ${perfil.riquezaNarr}, movido por el propósito de ${ganchoElegido}.`,
+      `Ya dispuesto para la travesía, ${nom} ciñe ${armasTxt} sobre ${armaduraTxt}${protTxt}${eqExtra} y parte ${perfil.riquezaNarr}; su mirada está puesta en ${ganchoElegido}.`,
+      `Cuando deja atrás los linderos conocidos, ${etapaTxt.toLowerCase()}, porta ${armasTxt} y ${armaduraTxt}${protTxt}${eqExtra}, ${perfil.riquezaNarr}, resuelto a ${ganchoElegido}.`
     ];
     const p4 = ganchos[varIdx % ganchos.length];
 
@@ -7983,76 +8734,93 @@ document.addEventListener('DOMContentLoaded', () => {
   function construirHistoriaPrimeraPersona(perfil, varIdx) {
     const nom = perfil.nombre || "Sin nombre";
     const artGent = perfil.esMujer ? `una ${perfil.gentilicio}` : `un ${perfil.gentilicio}`;
+    const tierraElegida = elegirDeLista(perfil.cultura.tierras, varIdx);
+    const ganchoElegido = elegirDeLista(perfil.cultura.gancho, varIdx);
+    const linajeDesc = perfil.cultura.linaje ? ` Como ${perfil.cultura.linaje}, aprendí pronto nuestra herencia:` : '';
+
     const inicios = [
-      `Me llaman ${nom}. Soy ${artGent} de ${perfil.cultura.tierras}, donde se aprende pronto que ${perfil.cultura.costumbres}.`,
-      `Si preguntas por mí en las posadas del camino, di que soy ${nom}, ${artGent} salido de ${perfil.cultura.tierras}. Allí ${perfil.cultura.costumbres}.`,
-      `Vengo de ${perfil.cultura.tierras}. Me llaman ${nom}, y como ${artGent} sé bien lo que significa nuestra herencia: ${perfil.cultura.costumbres}.`
+      `Me llaman ${nom}. Soy ${artGent} de ${tierraElegida}.${linajeDesc} En nuestra tierra uno aprende que ${perfil.cultura.costumbres}.`,
+      `Si alguien pregunta por mí en las posadas del camino, di que soy ${nom}, ${artGent} salido de ${tierraElegida}.${linajeDesc} Allí ${perfil.cultura.costumbres}.`,
+      `Vengo de ${tierraElegida}. Me llaman ${nom}, y sé bien lo que pesa el nombre de mi pueblo:${linajeDesc} entre los míos se dice que ${perfil.cultura.costumbres}.`
     ];
     let p1 = inicios[varIdx % inicios.length];
-    const asp = describirAspecto(perfil);
+    const asp = describirAspecto(perfil, false);
     if (asp.length > 0) {
-      p1 += ` Quien me ve por primera vez nota que ${unirListaEs(asp)}.`;
+      p1 += ` Quien me ve por primera vez advierte que ${unirListaEs(asp)}.`;
     }
     if (perfil.fisico.actitud) {
-      p1 += ` Suelo mostrarme ${perfil.fisico.actitud.replace(/\.$/, '').toLowerCase()}.`;
+      const actNarr = formatearActitudNarrativa(perfil.fisico.actitud, perfil.esMujer);
+      if (actNarr) {
+        p1 += /^un\s+/i.test(actNarr)
+          ? ` En mi trato suelo mostrar ${actNarr}.`
+          : ` Mi trato suele dejar traslucir un ánimo ${actNarr}.`;
+      }
     }
 
-    const carTopTxt = perfil.topCaracs.map(c => c.label).join(' y ');
-    let p2 = `Escogí la senda de ${perfil.profesion}`;
-    if (perfil.omitioRestriccion) p2 += ` —contra todo lo que mi gente esperaba de mí—`;
-    p2 += `, valiéndome ante todo de mi ${carTopTxt}`;
+    const fortalezasNarr = unirListaEs(perfil.topCaracs.map(c => CARAC_FORTALEZA_NARR[c.key] || c.label.toLowerCase()));
+    let p2 = `Abracé la senda de ${perfil.profesion}`;
+    if (perfil.omitioRestriccion) p2 += ` —contra todo cuanto mi sangre esperaba de mí—`;
+    p2 += `, apoyándome sobre todo en ${fortalezasNarr}`;
     if (perfil.lowCaracs.length > 0) {
-      p2 += `, aunque admito que ${unirListaEs(perfil.lowCaracs.map(c => c.label))} nunca ha sido mi punto fuerte`;
+      p2 += `, aunque reconozco que acuso ${unirListaEs(perfil.lowCaracs.map(c => CARAC_DEBILIDAD_NARR[c.key] || c.label.toLowerCase()))}`;
     }
     p2 += `.`;
 
-    if (perfil.topHabs.length > 0) {
-      p2 += ` En el adiestramiento me volqué en ${unirListaEs(perfil.topHabs.map(h => `${h.nombre} (${h.total} gr.)`))}.`;
+    const habsFrases = perfil.topHabs.map(h => DESCRIPCIONES_PRIMARIAS_HISTORIA[h.id] || h.nombre.toLowerCase());
+    if (habsFrases.length > 0) {
+      p2 += ` Con los años me volqué en ${unirListaEs(habsFrases)}.`;
     }
     if (perfil.transferencias.length > 0) {
-      p2 += ` No dudé en adaptar mi aprendizaje con ${perfil.transferencias.length} ${perfil.transferencias.length === 1 ? 'cambio' : 'cambios'} de disciplina para sobrevivir mejor.`;
+      p2 += ` No dudé en apartarme de la enseñanza ortodoxa para aprender también oficios ajenos a mi primera vocación.`;
     }
-    const secTxt = describirSecundariasNarrativo(perfil);
-    if (secTxt) p2 += ` También aprendí oficios útiles: ${secTxt}.`;
+    const secTxt = describirSecundariasNarrativo(perfil, false);
+    if (secTxt) p2 += ` Fuera de ello, ${secTxt}.`;
     const magiaTxt = describirMagiaNarrativo(perfil, true);
     if (magiaTxt) p2 += ` ${magiaTxt}`;
-    const idiomasArr = [...perfil.idiomasNativos, ...perfil.idiomasAprendidos];
-    if (idiomasArr.length > 0) p2 += ` Hablo ${unirListaEs(idiomasArr.slice(0, 5))}.`;
+    const todosIdiomas = [...perfil.idiomasDominadosNombres, ...perfil.idiomasBasicosNombres];
+    if (todosIdiomas.length > 0) p2 += ` Puedo hacerme entender en ${unirListaEs(todosIdiomas.slice(0, 5))}.`;
 
     const p3Partes = [];
-    if (perfil.historialDetalles.length > 0) {
-      p3Partes.push(`Mi historia trae consigo marcas claras: ${unirListaEs(perfil.historialDetalles)}.`);
+    if (perfil.historialDetallesNarr.length > 0) {
+      p3Partes.push(`Mi propia vida dejó marcas claras: ${unirListaEs(perfil.historialDetallesNarr)}.`);
     }
-    const miedos = perfil.notasRaciales.filter(n => n.tipo === 'miedo').map(n => n.texto.replace(/\.$/, ''));
-    const prej = perfil.notasRaciales.filter(n => n.tipo === 'prejuicio').map(n => n.texto.replace(/\.$/, ''));
-    if (prej.length > 0) p3Partes.push(`No oculto los recelos heredados de mi sangre (${prej[0]}).`);
-    if (miedos.length > 0) p3Partes.push(`Y aunque no lo confiese en voz alta, temo ${miedos[0]}.`);
+    if (perfil.cultura.prejuicio_sg) {
+      p3Partes.push(`No oculto la herencia de recelos de mi gente: ${perfil.cultura.prejuicio_sg.charAt(0).toLowerCase() + perfil.cultura.prejuicio_sg.slice(1)}.`);
+    }
+    if (perfil.cultura.miedo_sg) {
+      p3Partes.push(`Y aunque pocas veces lo confiese en voz alta, ${perfil.cultura.miedo_sg.charAt(0).toLowerCase() + perfil.cultura.miedo_sg.slice(1)}.`);
+    }
     const p3 = p3Partes.join(' ');
 
-    const armasTxt = perfil.armasNombres.length > 0 ? unirListaEs(perfil.armasNombres) : "mis manos y poco más";
-    const armaduraTxt = perfil.armadura === 'sin armadura' ? 'ropas de viaje sin armadura' : perfil.armadura.toLowerCase();
+    const armasNarr = perfil.armasNombres.map(limpiarNombreArmaNarrativo).filter(Boolean);
+    const armasTxt = armasNarr.length > 0 ? unirListaEs(armasNarr) : "mis manos y poco más";
+    const armaduraTxt = perfil.armadura === 'sin armadura' ? 'ropas ligeras de viaje' : perfil.armadura.toLowerCase();
     const protTxt = perfil.protectores.length > 0 ? ` más ${unirListaEs(perfil.protectores)}` : '';
-    const eqExtra = perfil.equipoCompradoNombres.length > 0 ? `, junto con ${unirListaEs(perfil.equipoCompradoNombres)}` : '';
-    const p4 = `En este punto de mi camino (Nivel ${perfil.nivel}, ${perfil.xp} PE) cargo con ${armasTxt}, ${armaduraTxt}${protTxt}${eqExtra}, y ${perfil.monedasTexto} en la bolsa. Salgo al mundo para ${perfil.cultura.gancho}.`;
+    const eqNarr = perfil.equipoCompradoNombres.map(limpiarNombreObjetoNarrativo).filter(Boolean);
+    const eqExtra = eqNarr.length > 0 ? `, junto con ${unirListaEs(eqNarr)}` : '';
+    const etapaTxt = describirEtapaCamino(perfil.nivel, true);
+    const p4 = `${etapaTxt}, parto con ${armasTxt}, ${armaduraTxt}${protTxt}${eqExtra}, y ${perfil.riquezaNarr}. Salgo al ancho mundo dispuesto a ${ganchoElegido}.`;
 
     return [p1, p2, p3, p4].filter(Boolean).join('\n\n');
   }
 
   function construirHistoriaFichaDJ(perfil, varIdx) {
     const nom = perfil.nombre || "(Sin nombre)";
-    const asp = describirAspecto(perfil);
+    const asp = describirAspecto(perfil, true);
     const idiomasArr = [...perfil.idiomasNativos, ...perfil.idiomasAprendidos];
     const armasTxt = perfil.armasNombres.length > 0 ? unirListaEs(perfil.armasNombres) : "Ninguna seleccionada";
     const protTxt = perfil.protectores.length > 0 ? ` + ${unirListaEs(perfil.protectores)}` : '';
+    const tierraElegida = elegirDeLista(perfil.cultura.tierras, varIdx);
+    const ganchoElegido = elegirDeLista(perfil.cultura.gancho, varIdx);
     const ganchosDJ = [
-      perfil.cultura.gancho,
-      perfil.omitioRestriccion ? `Justificar en campaña cómo ${nom} rompió los tabúes de ${perfil.raza} para ser ${perfil.profesion}` : perfil.cultura.gancho,
-      perfil.historialDetalles.length > 0 ? `Usar los lazos de historial (${perfil.historialDetalles[0]}) como detonante de misión` : perfil.cultura.gancho
+      ganchoElegido,
+      perfil.omitioRestriccion ? `Justificar en campaña cómo ${nom} rompió los tabúes de ${perfil.raza} para ser ${perfil.profesion}` : ganchoElegido,
+      perfil.historialDetalles.length > 0 ? `Usar los lazos de historial (${perfil.historialDetalles[0]}) como detonante de misión` : ganchoElegido
     ];
 
     const fmtBonoDJ = c => `${c.bono >= 0 ? '+' : ''}${c.bono}`;
     const bloques = [
-      `• ORIGEN Y CULTURA: ${nom} (${perfil.esMujer ? 'Mujer' : 'Varón'}, ${perfil.raza}${perfil.subgrupo ? ' - ' + perfil.subgrupo : ''}) | Nivel ${perfil.nivel} (${perfil.xp} PE). Procede de ${perfil.cultura.tierras}. Rasgo cultural: ${perfil.cultura.costumbres}.`,
+      `• ORIGEN Y CULTURA: ${nom} (${perfil.esMujer ? 'Mujer' : 'Varón'}, ${perfil.raza}${perfil.subgrupo ? ' - ' + perfil.subgrupo : ''}) | Nivel ${perfil.nivel} (${perfil.xp} PE). Procede de ${tierraElegida}. Rasgo cultural: ${perfil.cultura.costumbres}.`,
       `• SEMBLANTE Y CARÁCTER: ${asp.length > 0 ? asp.join('; ') : 'Apariencia estándar de su pueblo'}${perfil.fisico.actitud ? `. Actitud: ${perfil.fisico.actitud}` : ''}. Puntos fuertes: ${perfil.topCaracs.map(c => `${c.abr} ${fmtBonoDJ(c)}`).join(', ')}${perfil.lowCaracs.length > 0 ? ` | Debilidades: ${perfil.lowCaracs.map(c => `${c.abr} ${fmtBonoDJ(c)}`).join(', ')}` : ''}.`,
       `• FORJA Y DESTREZAS: Profesión ${perfil.profesion}${perfil.omitioRestriccion ? ' [Excepción DJ sobre restricción racial]' : ''}. Total ${perfil.totalGrados} gr. primarios; destacan ${unirListaEs(perfil.topHabs.map(h => `${h.nombre} (${h.total})`)) || 'habilidades base'}${perfil.transferencias.length > 0 ? ` (${perfil.transferencias.length} transferencias)` : ''}. Secundarias: ${perfil.secundarias.length > 0 ? perfil.secundarias.map(s => `${s.nombre} (${s.total})`).join(', ') : 'ninguna'}. Idiomas: ${idiomasArr.join(', ') || 'básicos'}.${perfil.listasSort.length > 0 ? ` Magia (${perfil.dominio}): ${perfil.listasSort.join(', ')}.` : ''}`,
       `• HISTORIAL Y TRASTOS DE RAZA: ${perfil.historialDetalles.length > 0 ? perfil.historialDetalles.join('; ') : 'Sin opciones especiales elegidas'}.${perfil.notasRaciales.length > 0 ? ' Notas Ap.1: ' + perfil.notasRaciales.map(n => n.texto).join(' | ') : ''}`,
