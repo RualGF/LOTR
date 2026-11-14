@@ -633,6 +633,232 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
+  const ELFO_PRESENCIA_CONFIG = {
+    "Elfos Noldor": {
+      topMax: 1,
+      etiquetaCorto: "1.º más alto",
+      etiquetaBadge: "🧝 Regla Noldor: 1.º más alto",
+      rs1Nota: "*Debe ser el valor más alto (1º)",
+      descripcion: "Cada elfo Noldor debe asignar su valor más alto (1.º) a la Presencia (Sección 2.21, Pág. 14)."
+    },
+    "Elfos Sindar": {
+      topMax: 2,
+      etiquetaCorto: "uno de los 2 más altos",
+      etiquetaBadge: "🧝 Regla Sindar: Top 2 más altos",
+      rs1Nota: "*Uno de los 2 más altos",
+      descripcion: "Cada elfo Sindar debe asignar uno de sus dos valores más altos (Top 2) a la Presencia (Sección 2.21, Pág. 14)."
+    },
+    "Elfos Silvanos": {
+      topMax: 3,
+      etiquetaCorto: "uno de los 3 más altos",
+      etiquetaBadge: "🧝 Regla Silvana: Top 3 más altos",
+      rs1Nota: "*Uno de los 3 más altos",
+      descripcion: "Cada elfo Silvano debe asignar uno de sus tres valores más altos (Top 3) a la Presencia (Sección 2.21, Pág. 14)."
+    }
+  };
+
+  function obtenerRestriccionPresenciaRaza(razaNombre) {
+    const rName = razaNombre || state.raza || "Campesinos";
+    const norm = normalizarNombreRaza(rName);
+    const ap1 = obtenerApendice1Raza(rName);
+    const cfg = ELFO_PRESENCIA_CONFIG[norm] || ELFO_PRESENCIA_CONFIG[rName];
+    const topMax = ap1.restriccion_presencia_top || (cfg ? cfg.topMax : 0);
+    if (!topMax) return null;
+    const baseCfg = cfg || (
+      topMax === 1 ? ELFO_PRESENCIA_CONFIG["Elfos Noldor"]
+      : (topMax === 2 ? ELFO_PRESENCIA_CONFIG["Elfos Sindar"] : ELFO_PRESENCIA_CONFIG["Elfos Silvanos"])
+    );
+    return {
+      topMax,
+      etiquetaCorto: baseCfg.etiquetaCorto,
+      etiquetaBadge: baseCfg.etiquetaBadge,
+      rs1Nota: baseCfg.rs1Nota,
+      descripcion: ap1.restriccion_presencia_texto || baseCfg.descripcion
+    };
+  }
+
+  function validarRestriccionPresenciaElfos() {
+    const restr = obtenerRestriccionPresenciaRaza(state.raza);
+    if (!restr) {
+      return { aplica: false, cumple: true, cumpleRegla: true, omitidaPorDJ: false };
+    }
+
+    const entradas = CARACS_KEYS.map(c => {
+      const s = state.caracteristicas[c.key] || {};
+      const base = s.tirada_base !== undefined ? s.tirada_base : (s.valor !== undefined ? s.valor : 50);
+      return {
+        key: c.key,
+        abr: c.abr,
+        label: c.label,
+        val: Number(base) || 0,
+        cp90: Boolean(s.cp_sustituido_90),
+        pre90: s.tirada_pre_90 !== undefined && s.tirada_pre_90 !== null ? Number(s.tirada_pre_90) : undefined
+      };
+    });
+
+    const preEntry = entradas.find(e => e.key === 'presencia') || { val: 50 };
+    const valPre = preEntry.val;
+    let superiores = entradas.filter(e => e.key !== 'presencia' && e.val > valPre);
+    let puestoActual = superiores.length + 1;
+    let cumpleRegla = superiores.length < restr.topMax;
+    let notaRegla90 = false;
+
+    // Si se aplicó la Regla del 90 (Paso 5) en una CP distinta de Presencia después de asignar las tiradas (Paso 4),
+    // verificar si la asignación de tiradas original sí cumplía la restricción élfica.
+    if (!cumpleRegla) {
+      const hayCp90Externa = entradas.some(e => e.key !== 'presencia' && e.cp90);
+      if (hayCp90Externa) {
+        const entradasPre90 = entradas.map(e => (e.key !== 'presencia' && e.cp90 && e.pre90 !== undefined)
+          ? Object.assign({}, e, { val: e.pre90 })
+          : e);
+        const supPre90 = entradasPre90.filter(e => e.key !== 'presencia' && e.val > valPre);
+        if (entriesHavePre90(entradas) && supPre90.length < restr.topMax) {
+          cumpleRegla = true;
+          notaRegla90 = true;
+          superiores = supPre90;
+          puestoActual = supPre90.length + 1;
+        } else if (!entriesHavePre90(entradas)) {
+          const supSinCP = entradas.filter(e => e.key !== 'presencia' && !e.cp90 && e.val > valPre);
+          const preIdx = state.asignacion_dados ? state.asignacion_dados.presencia : null;
+          const dados = Array.isArray(state.tiradas_disponibles) ? state.tiradas_disponibles : [];
+          if (supSinCP.length < restr.topMax && preIdx !== null && preIdx !== undefined && dados.length > 0) {
+            const dadosSup = dados.filter(v => Number(v) > valPre).length;
+            if (dadosSup < restr.topMax) {
+              cumpleRegla = true;
+              notaRegla90 = true;
+              superiores = supSinCP;
+              puestoActual = Math.max(supSinCP.length + 1, dadosSup + 1);
+            }
+          }
+        }
+      }
+    }
+
+    const omitidaPorDJ = Boolean(state.omitir_restricciones_dj);
+    return {
+      aplica: true,
+      topMax: restr.topMax,
+      restriccion: restr,
+      cumple: omitidaPorDJ || cumpleRegla,
+      cumpleRegla,
+      omitidaPorDJ,
+      notaRegla90,
+      valPre,
+      puestoActual,
+      superiores
+    };
+  }
+
+  function entriesHavePre90(entradas) {
+    return entradas.some(e => e.key !== 'presencia' && e.cp90 && e.pre90 !== undefined);
+  }
+
+  function corregirPresenciaElfos() {
+    if (Array.isArray(state.tiradas_disponibles) && state.tiradas_disponibles.length >= 6) {
+      autoAsignarTodosMayorAMenor();
+      return;
+    }
+    const baseVal = k => {
+      const s = state.caracteristicas[k] || {};
+      return s.tirada_base !== undefined ? Number(s.tirada_base) : Number(s.valor || 50);
+    };
+    let topKey = 'presencia';
+    let topVal = baseVal('presencia');
+    CARACS_KEYS.forEach(c => {
+      const v = baseVal(c.key);
+      if (v > topVal) {
+        topVal = v;
+        topKey = c.key;
+      }
+    });
+    if (topKey !== 'presencia') {
+      const prevPre = baseVal('presencia');
+      state.caracteristicas.presencia.tirada_base = topVal;
+      state.caracteristicas.presencia.valor = topVal + (state.caracteristicas.presencia.inc_historial || 0);
+      state.caracteristicas[topKey].tirada_base = prevPre;
+      state.caracteristicas[topKey].valor = prevPre + (state.caracteristicas[topKey].inc_historial || 0);
+      delete state.caracteristicas.presencia.cp_sustituido_90;
+      delete state.caracteristicas.presencia.tirada_pre_90;
+      delete state.caracteristicas[topKey].cp_sustituido_90;
+      delete state.caracteristicas[topKey].tirada_pre_90;
+    }
+    renderizarInputsCaracteristicas();
+    recalcularTodo();
+  }
+
+  function actualizarBannerElfosPresencia() {
+    const banner = document.getElementById('elfos-presencia-banner');
+    const res = validarRestriccionPresenciaElfos();
+    const rowPre = document.getElementById('row-carac-presencia');
+    const badgePre = document.getElementById('badge-elfos-pre-status');
+
+    if (!res.aplica) {
+      if (banner) {
+        banner.style.display = 'none';
+        banner.innerHTML = '';
+      }
+      if (rowPre && rowPre.style) {
+        rowPre.style.background = '';
+      }
+      if (badgePre) {
+        badgePre.style.display = 'none';
+      }
+      return res;
+    }
+
+    if (banner) {
+      banner.style.display = 'block';
+      let bg = '#ecfdf5';
+      let border = '#10b981';
+      let color = '#065f46';
+      let estadoHtml = `✅ <strong>Cumplida:</strong> Presencia (${res.valPre}) está en posición <strong>${res.puestoActual}.ª</strong> (requisito: ${res.restriccion.etiquetaCorto}).`;
+      if (res.notaRegla90) {
+        estadoHtml += ' <em>(Cumplida en la asignación de tiradas antes de aplicar la Regla del 90 en la CP).</em>';
+      }
+
+      if (res.omitidaPorDJ && !res.cumpleRegla) {
+        bg = '#eff6ff';
+        border = '#3b82f6';
+        color = '#1e3a8a';
+        estadoHtml = `ℹ️ <strong>Omitida por criterio del DJ (Pág. 86):</strong> actualmente Presencia (${res.valPre}) ocupa el puesto ${res.puestoActual}.º.`;
+      } else if (!res.cumple) {
+        bg = '#fef2f2';
+        border = '#dc2626';
+        color = '#991b1b';
+        const supList = res.superiores.map(e => `${e.abr} (${e.val})`).join(', ');
+        estadoHtml = `⚠️ <strong>Restricción incumplida:</strong> Presencia tiene <strong>${res.valPre}</strong> (puesto ${res.puestoActual}.º), por debajo de ${supList}. Debe recibir <strong>${res.restriccion.etiquetaCorto}</strong>. <button type="button" id="btn-elfos-auto-fix" class="btn btn-sm btn-accent" style="margin-left:8px; padding:2px 8px; font-size:11.5px;">⚡ Autoajustar según regla élfica</button>`;
+      }
+
+      banner.style.background = bg;
+      banner.style.border = `1.5px solid ${border}`;
+      banner.style.color = color;
+      banner.innerHTML = `
+        <div><strong>🧝 Restricción racial de características (${state.raza}, Sección 2.21, Pág. 14):</strong> ${res.restriccion.descripcion}</div>
+        <div style="margin-top:4px;">${estadoHtml}</div>
+      `;
+
+      const btnFix = document.getElementById('btn-elfos-auto-fix');
+      if (btnFix) {
+        btnFix.addEventListener('click', corregirPresenciaElfos);
+      }
+    }
+
+    if (rowPre && rowPre.style) {
+      rowPre.style.background = (!res.cumple && !res.omitidaPorDJ) ? 'rgba(254, 226, 226, 0.55)' : '';
+    }
+    if (badgePre) {
+      badgePre.style.display = 'inline-block';
+      badgePre.textContent = res.cumple
+        ? `${res.restriccion.etiquetaBadge} ✓`
+        : `${res.restriccion.etiquetaBadge} ⚠️`;
+      badgePre.style.background = res.cumple ? '#dcfce7' : '#fee2e2';
+      badgePre.style.color = res.cumple ? '#166534' : '#991b1b';
+      badgePre.style.border = `1px solid ${res.cumple ? '#86efac' : '#fca5a5'}`;
+    }
+
+    return res;
+  }
+
   function obtenerPenalizacionLuzOrco(ap1) {
     const data = ap1 || obtenerApendice1Raza(state.raza);
     if (data.efectos_luz_clima !== "orco_luz") return 0;
@@ -955,6 +1181,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div><strong>Capacidades especiales:</strong> ${ap1.capacidades_especiales || 'Ninguna.'}</div>
             <div><strong>Miedos e incapacidades:</strong> ${ap1.miedos_incapacidades || 'Ninguno.'}</div>
             <div style="color: ${restrColor};"><strong>Restricciones de profesión:</strong> ${ap1.restriccion_texto || 'Ninguna.'}</div>
+            ${ap1.restriccion_presencia_texto ? `<div style="color: #7c2d12;"><strong>Restricción de características (Secc. 2.21):</strong> ${ap1.restriccion_presencia_texto}</div>` : ''}
             <div><strong>Actitud y Prejuicios:</strong> ${ap1.actitud || '—'} · <em>Prejuicios:</em> ${ap1.prejuicios || '—'}</div>
             <div><strong>Cultura y Religión:</strong> ${ap1.cultura || '—'}</div>
           </div>
@@ -1060,6 +1287,7 @@ document.addEventListener('DOMContentLoaded', () => {
     state.caracteristicas[caracKey].tirada_base = val;
     state.caracteristicas[caracKey].valor = val + (state.caracteristicas[caracKey].inc_historial || 0);
     state.caracteristicas[caracKey].cp_sustituido_90 = false;
+    delete state.caracteristicas[caracKey].tirada_pre_90;
 
     renderizarPoolDadosMini();
     renderizarInputsCaracteristicas();
@@ -1070,6 +1298,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!state.asignacion_dados) return;
     state.asignacion_dados[caracKey] = null;
     state.caracteristicas[caracKey].cp_sustituido_90 = false;
+    delete state.caracteristicas[caracKey].tirada_pre_90;
     renderizarPoolDadosMini();
     renderizarInputsCaracteristicas();
     recalcularTodo();
@@ -1109,23 +1338,35 @@ document.addEventListener('DOMContentLoaded', () => {
       .map((val, idx) => ({ index: idx, valor: val }))
       .sort((a, b) => b.valor - a.valor);
 
-    // 1. Asignar el más alto a la Característica Principal
-    if (ordenados.length > 0) {
-      const top = ordenados.shift();
-      state.asignacion_dados[cpKey] = top.index;
-      state.caracteristicas[cpKey].tirada_base = top.valor;
-      state.caracteristicas[cpKey].valor = top.valor + (state.caracteristicas[cpKey].inc_historial || 0);
-      state.caracteristicas[cpKey].cp_sustituido_90 = false;
+    const restrElfo = (!state.omitir_restricciones_dj) ? obtenerRestriccionPresenciaRaza(state.raza) : null;
+    const restantes = CARACS_KEYS.map(c => c.key).filter(k => k !== cpKey && k !== 'presencia');
+    let ordenDestino;
+    if (!restrElfo) {
+      ordenDestino = [cpKey, ...CARACS_KEYS.map(c => c.key).filter(k => k !== cpKey)];
+    } else if (cpKey === 'presencia') {
+      ordenDestino = ['presencia', ...restantes];
+    } else if (restrElfo.topMax === 1) {
+      // Noldor: Presencia debe recibir siempre el valor más alto (1.º); CP el 2.º
+      ordenDestino = ['presencia', cpKey, ...restantes];
+    } else if (restrElfo.topMax === 2) {
+      // Sindar: CP el 1.º; Presencia el 2.º (uno de los 2 más altos)
+      ordenDestino = [cpKey, 'presencia', ...restantes];
+    } else {
+      // Silvanos: CP el 1.º; Presencia al menos el 3.º (uno de los 3 más altos)
+      const [segundo, ...resto] = restantes;
+      ordenDestino = segundo
+        ? [cpKey, segundo, 'presencia', ...resto]
+        : [cpKey, 'presencia'];
     }
 
-    // 2. Repartir los restantes en orden estándar
-    CARACS_KEYS.forEach(c => {
-      if (c.key !== cpKey && ordenados.length > 0) {
+    ordenDestino.forEach(caracKey => {
+      if (ordenados.length > 0) {
         const item = ordenados.shift();
-        state.asignacion_dados[c.key] = item.index;
-        state.caracteristicas[c.key].tirada_base = item.valor;
-        state.caracteristicas[c.key].valor = item.valor + (state.caracteristicas[c.key].inc_historial || 0);
-        state.caracteristicas[c.key].cp_sustituido_90 = false;
+        state.asignacion_dados[caracKey] = item.index;
+        state.caracteristicas[caracKey].tirada_base = item.valor;
+        state.caracteristicas[caracKey].valor = item.valor + (state.caracteristicas[caracKey].inc_historial || 0);
+        state.caracteristicas[caracKey].cp_sustituido_90 = false;
+        delete state.caracteristicas[caracKey].tirada_pre_90;
       }
     });
 
@@ -1288,6 +1529,8 @@ document.addEventListener('DOMContentLoaded', () => {
           aplicarProfesion("Guerrero");
         } else {
           renderizarProfesiones();
+          renderizarInputsCaracteristicas();
+          recalcularTodo();
         }
       });
     }
@@ -1577,10 +1820,14 @@ document.addEventListener('DOMContentLoaded', () => {
   function aplicarRegla90CP() {
     const prof = REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[state.profesion];
     const cpKey = prof ? prof.carac_principal : "constitucion";
+    const tiradaOriginal = state.caracteristicas[cpKey].tirada_base !== undefined
+      ? state.caracteristicas[cpKey].tirada_base
+      : state.caracteristicas[cpKey].valor;
     // Si tenía un dado asignado del pool, liberarlo para que vuelva a estar disponible
     if (state.asignacion_dados && state.asignacion_dados[cpKey] !== null && state.asignacion_dados[cpKey] !== undefined) {
       state.asignacion_dados[cpKey] = null;
     }
+    state.caracteristicas[cpKey].tirada_pre_90 = tiradaOriginal;
     state.caracteristicas[cpKey].tirada_base = 90;
     state.caracteristicas[cpKey].valor = 90 + (state.caracteristicas[cpKey].inc_historial || 0);
     state.caracteristicas[cpKey].cp_sustituido_90 = true;
@@ -1636,14 +1883,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
     renderizarPoolDadosMini();
 
+    const restrElfoPre = obtenerRestriccionPresenciaRaza(state.raza);
+
     CARACS_KEYS.forEach(c => {
       const stat = state.caracteristicas[c.key];
       const esCP = c.key === cpKey;
+      const esElfoPre = c.key === 'presencia' && Boolean(restrElfoPre);
       const dadoAsignado = getDadoAsignado(c.key);
       const dadosDisponibles = getDadosDisponibles(c.key);
       const mayorDisponible = getMayorDadoDisponible(c.key);
 
       const tr = document.createElement('tr');
+      tr.id = `row-carac-${c.key}`;
       if (esCP) tr.classList.add('highlight-row');
 
       // Opciones para el selector:
@@ -1689,6 +1940,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <div class="carac-name-cell">
             <strong>${c.label}</strong>
             ${esCP ? '<span class="badge-tag" style="font-size:10px; background:var(--c-gold); color:#111;">★ Principal</span>' : ''}
+            ${esElfoPre ? `<span id="badge-elfos-pre-status" class="badge-tag" style="font-size:10px; padding:1px 6px;">${restrElfoPre.etiquetaBadge}</span>` : ''}
             ${esModificado ? '<span class="badge-tag pos" style="font-size:10px; padding:1px 5px;" title="Modificado por Opciones de Historial (CGT-2)">⚡ +Historial</span>' : ''}
           </div>
         </td>
@@ -1743,6 +1995,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         state.caracteristicas[caracKey].tirada_base = val;
         state.caracteristicas[caracKey].valor = val + (state.caracteristicas[caracKey].inc_historial || 0);
+        if (val !== 90) {
+          state.caracteristicas[caracKey].cp_sustituido_90 = false;
+          delete state.caracteristicas[caracKey].tirada_pre_90;
+        }
         const dado = getDadoAsignado(caracKey);
         if (dado && dado.valor !== val && !state.caracteristicas[caracKey].cp_sustituido_90) {
           state.asignacion_dados[caracKey] = null;
@@ -5850,6 +6106,8 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    actualizarBannerElfosPresencia();
+
     // Actualizar tarjeta dedicada de Puntos de Poder en Paso 4
     const s4DomBadge = document.getElementById('step4-pp-dominio-badge');
     const s4RectoraName = document.getElementById('step4-pp-rectora-name');
@@ -6378,11 +6636,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const caracsTbody = document.getElementById('rs1-caracs-tbody');
     if (caracsTbody) {
       caracsTbody.innerHTML = '';
+      const restrElfoRS1 = (!state.omitir_restricciones_dj) ? obtenerRestriccionPresenciaRaza(state.raza) : null;
       CARACS_KEYS.forEach(c => {
         const s = state.caracteristicas[c.key];
         const tr = document.createElement('tr');
+        const notaElfoRS1 = (c.key === 'presencia' && restrElfoRS1)
+          ? ` <span style="font-size:0.8em;font-weight:400;color:#444;">(${restrElfoRS1.rs1Nota})</span>`
+          : '';
         tr.innerHTML = `
-          <td class="col-name">${c.label}</td>
+          <td class="col-name">${c.label}${notaElfoRS1}</td>
           <td class="col-abr">${c.abr}</td>
           <td class="col-val">${s.valor}</td>
           <td class="col-bono">${fmtS(s.bono_normal)}</td>
