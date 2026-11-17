@@ -143,6 +143,8 @@ document.addEventListener('DOMContentLoaded', () => {
     luz_entorno: "oscuridad",
     historia_personaje: "",
     historia_estilo: "cronica",
+    historia_origen: "",
+    historia_estirpe: "",
     historia_variante: 0,
     historia_incluir_rs1: false,
     historia_versiones: []
@@ -442,6 +444,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elSubAp1) {
       elSubAp1.addEventListener('change', () => {
         renderizarChipsRasgosRaza();
+        if (typeof actualizarSelectoresCulturaHistoria === 'function') actualizarSelectoresCulturaHistoria();
       });
     }
 
@@ -504,6 +507,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     renderizarSpecsRaza();
+    if (reiniciarOpciones) {
+      state.historia_origen = "";
+      state.historia_estirpe = "";
+    }
+    if (typeof actualizarSelectoresCulturaHistoria === 'function') actualizarSelectoresCulturaHistoria();
     renderizarResumenAdolescencia();
     renderizarWizardSecundarias();
     actualizarFormulaSortilegios();
@@ -2439,16 +2447,36 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function obtenerBonoNumericoObjetoCGT2(slot) {
     if (!slot || slot.tipo !== 'objetos_especiales') return 0;
-    const sub = slot.subtipo_obj || (slot.rango === '61-89' ? 'sortilegios_diarios' : 'bono_habilidad');
-    if (sub !== 'bono_habilidad') return 0;
+    const sub = slot.subtipo_obj || (slot.rango === '61-89' ? 'sortilegios_diarios' : (slot.arma_id_obj ? 'arma_magica' : 'bono_habilidad'));
+    if (sub !== 'bono_habilidad' && sub !== 'arma_magica') return 0;
     if (slot.rango === '90-00') return 15;
     if (slot.rango === '01-60') return 10;
     return 0;
   }
 
+  function resolverArmaObjetoCGT2(slot) {
+    if (!slot) return null;
+    const catalogo = obtenerCatalogoArmasST4();
+    let arma = slot.arma_id_obj ? catalogo.find(a => a.id === slot.arma_id_obj) : null;
+    if (!arma && slot.nombre_obj) {
+      const low = String(slot.nombre_obj).toLowerCase();
+      // Buscar coincidencia más larga primero ("espada corta" antes que "espada")
+      arma = catalogo.slice().sort((a, b) => b.nombre.length - a.nombre.length)
+        .find(a => low.includes(a.nombre.toLowerCase())) || null;
+    }
+    if (!arma) arma = catalogo.find(a => a.id === 'espada_ancha') || catalogo[0] || null;
+    return arma ? { arma, bono: obtenerBonoNumericoObjetoCGT2(slot) } : null;
+  }
+
   function sugerirNombreObjetoPorRango(rango, subtipo = null, targetId = 'de_filo', detalleExtra = '') {
     const bono = rango === '90-00' ? 15 : 10;
     const sub = subtipo || (rango === '61-89' ? 'sortilegios_diarios' : 'bono_habilidad');
+    if (sub === 'arma_magica') {
+      const catalogo = obtenerCatalogoArmasST4();
+      const arma = catalogo.find(a => a.id === detalleExtra || a.id === targetId) || catalogo.find(a => a.id === 'espada_ancha');
+      const nomArma = arma ? arma.nombre : 'Espada ancha';
+      return `${nomArma} mágica (+${bono} BO)`;
+    }
     if (sub === 'sortilegio_extra') {
       const cant = rango === '90-00' ? '2 sortilegios adicionales/día' : '1 sortilegio adicional/día';
       return detalleExtra
@@ -2467,12 +2495,12 @@ document.addEventListener('DOMContentLoaded', () => {
       return `Reliquia singular (+${bono})`;
     }
     const sugerenciasTarget = {
-      de_filo: `Espada ancha mágica (+${bono} BO)`,
-      contundentes: `Maza rúnica (+${bono} BO)`,
-      a_dos_manos: `Espadón rúnico (+${bono} BO)`,
-      arrojadizas: `Daga equilibrada mágica (+${bono} BO)`,
-      proyectiles: `Arco compuesto élfico (+${bono} BO)`,
-      armas_de_asta: `Lanza rúnica (+${bono} BO)`,
+      de_filo: `Anillo de esgrima (+${bono} De filo)`,
+      contundentes: `Brazalete de golpe (+${bono} Contundentes)`,
+      a_dos_manos: `Cinturón de vigor marcial (+${bono} A 2 manos)`,
+      arrojadizas: `Guantelete de puntería (+${bono} Arrojadizas)`,
+      proyectiles: `Brazal de arquero (+${bono} Proyectiles)`,
+      armas_de_asta: `Tahalí de lancero (+${bono} Armas de asta)`,
       bonificacion_defensiva: `Anillo de protección (+${bono} BD)`,
       acechar_esconderse: `Capa de las sombras (+${bono} Acechar/esconderse)`,
       percepcion: `Broche de vigía (+${bono} Percepción)`,
@@ -2902,7 +2930,8 @@ document.addEventListener('DOMContentLoaded', () => {
       const bonoNum = slot.rango === '90-00' ? 15 : 10;
       const opcionesSubtipo = esRangoBono
         ? [
-            { val: 'bono_habilidad', label: `Bonificación +${bonoNum} a una habilidad / BO / BD / TR` },
+            { val: 'arma_magica', label: `Arma mágica específica (+${bonoNum} BO solo al empuñar/arrojar esa arma)` },
+            { val: 'bono_habilidad', label: `Objeto de habilidad / BD / TR (+${bonoNum} en columna OBJETO de RS-1)` },
             { val: 'sortilegio_extra', label: slot.rango === '90-00' ? '+2 sortilegios adicionales/día (sin gastar PP)' : '+1 sortilegio adicional/día (sin gastar PP)' }
           ]
         : [
@@ -2911,10 +2940,15 @@ document.addEventListener('DOMContentLoaded', () => {
           ];
 
       if (!slot.subtipo_obj || !opcionesSubtipo.some(o => o.val === slot.subtipo_obj)) {
-        slot.subtipo_obj = opcionesSubtipo[0].val;
+        slot.subtipo_obj = esRangoBono
+          ? (slot.target_obj && !slot.arma_id_obj ? 'bono_habilidad' : 'arma_magica')
+          : opcionesSubtipo[0].val;
+      }
+      if (slot.subtipo_obj === 'arma_magica' && !slot.arma_id_obj) {
+        slot.arma_id_obj = 'espada_ancha';
       }
       if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) {
-        slot.target_obj = 'de_filo';
+        slot.target_obj = 'bonificacion_defensiva';
       }
       if (!slot.obj_sortilegio) {
         if (slot.subtipo_obj === 'sortilegios_diarios') slot.obj_sortilegio = '1.º nivel (4 veces/día)';
@@ -2930,7 +2964,8 @@ document.addEventListener('DOMContentLoaded', () => {
         'Objeto mágico especial'
       ];
       if (!slot.nombre_obj || NOMBRES_GENERICOS.includes(slot.nombre_obj)) {
-        slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.obj_sortilegio);
+        const extraAuto = slot.subtipo_obj === 'arma_magica' ? slot.arma_id_obj : slot.obj_sortilegio;
+        slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, extraAuto);
         slot.nombre_personalizado = false;
       }
 
@@ -2955,7 +2990,20 @@ document.addEventListener('DOMContentLoaded', () => {
       ];
 
       let configExtraHtml = '';
-      if (slot.subtipo_obj === 'bono_habilidad') {
+      if (slot.subtipo_obj === 'arma_magica') {
+        const catArmas = obtenerCatalogoArmasST4();
+        configExtraHtml = `
+          <div class="form-row" style="margin-top: 8px;">
+            <label>Arma específica (+${bonoNum} BO en mano / arrojada si aplica; aparecerá en Armas y BO):</label>
+            <select class="sel-obj-arma" data-slot="${idx}">
+              ${catArmas.map(a => {
+          const esArr = (a.habilidades || []).includes('arrojadizas');
+          return `<option value="${a.id}" ${slot.arma_id_obj === a.id ? 'selected' : ''}>${a.nombre} — ${a.tipo}${esArr ? ` (Alc. arrojadiza: ${a.alcance})` : ''}</option>`;
+        }).join('')}
+            </select>
+          </div>
+        `;
+      } else if (slot.subtipo_obj === 'bono_habilidad') {
         configExtraHtml = `
           <div class="form-row" style="margin-top: 8px;">
             <label>Habilidad o bonificación que mejora (+${bonoNum} en la columna OBJETO de RS-1):</label>
@@ -3040,6 +3088,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const sel = body.querySelector('.sel-obj-esp');
       const selSub = body.querySelector('.sel-obj-subtipo');
+      const selArmaObj = body.querySelector('.sel-obj-arma');
       const selTarget = body.querySelector('.sel-obj-target');
       const selPreset = body.querySelector('.sel-obj-sort-preset');
       const inpSort = body.querySelector('.inp-obj-sortilegio');
@@ -3048,9 +3097,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
       function refrescarNombreSiAuto() {
         if (!slot.nombre_personalizado) {
-          const extraDesc = slot.subtipo_obj === 'sortilegios_diarios'
-            ? [slot.obj_sortilegio, slot.obj_detalle_spell].filter(Boolean).join(' — ')
-            : (slot.obj_sortilegio || '');
+          let extraDesc = slot.obj_sortilegio || '';
+          if (slot.subtipo_obj === 'sortilegios_diarios') {
+            extraDesc = [slot.obj_sortilegio, slot.obj_detalle_spell].filter(Boolean).join(' — ');
+          } else if (slot.subtipo_obj === 'arma_magica') {
+            extraDesc = slot.arma_id_obj || 'espada_ancha';
+          }
           slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, extraDesc);
           if (inpObj) inpObj.value = slot.nombre_obj;
         }
@@ -3060,11 +3112,12 @@ document.addEventListener('DOMContentLoaded', () => {
         sel.addEventListener('change', () => {
           slot.tirada = null;
           slot.rango = sel.value;
-          slot.subtipo_obj = slot.rango === '61-89' ? 'sortilegios_diarios' : 'bono_habilidad';
-          if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) slot.target_obj = 'de_filo';
+          slot.subtipo_obj = slot.rango === '61-89' ? 'sortilegios_diarios' : 'arma_magica';
+          if (slot.subtipo_obj === 'arma_magica' && !slot.arma_id_obj) slot.arma_id_obj = 'espada_ancha';
+          if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) slot.target_obj = 'bonificacion_defensiva';
           if (slot.subtipo_obj === 'sortilegios_diarios') slot.obj_sortilegio = '1.º nivel (4 veces/día)';
           slot.nombre_personalizado = false;
-          slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.obj_sortilegio);
+          slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.subtipo_obj === 'arma_magica' ? slot.arma_id_obj : slot.obj_sortilegio);
           renderizarSubopcionHistorial(idx);
           recalcularHistorialEfectos();
           recalcularTodo();
@@ -3074,13 +3127,24 @@ document.addEventListener('DOMContentLoaded', () => {
       if (selSub) {
         selSub.addEventListener('change', () => {
           slot.subtipo_obj = selSub.value;
-          if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) slot.target_obj = 'de_filo';
+          if (slot.subtipo_obj === 'arma_magica' && !slot.arma_id_obj) slot.arma_id_obj = 'espada_ancha';
+          if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) slot.target_obj = 'bonificacion_defensiva';
           if (slot.subtipo_obj === 'sortilegios_diarios') slot.obj_sortilegio = '1.º nivel (4 veces/día)';
           else if (slot.subtipo_obj === 'utilidad_dj') slot.obj_sortilegio = 'Cantimplora inagotable (1 vez/día)';
           else if (slot.subtipo_obj === 'sortilegio_extra') slot.obj_sortilegio = '';
           slot.nombre_personalizado = false;
-          slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.obj_sortilegio);
+          slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.subtipo_obj === 'arma_magica' ? slot.arma_id_obj : slot.obj_sortilegio);
           renderizarSubopcionHistorial(idx);
+          recalcularHistorialEfectos();
+          recalcularTodo();
+        });
+      }
+
+      if (selArmaObj) {
+        selArmaObj.addEventListener('change', () => {
+          slot.arma_id_obj = selArmaObj.value;
+          slot.nombre_personalizado = false;
+          refrescarNombreSiAuto();
           recalcularHistorialEfectos();
           recalcularTodo();
         });
@@ -3134,11 +3198,12 @@ document.addEventListener('DOMContentLoaded', () => {
           slot.tirada = d;
           const item = tablaObj.find(o => d >= o.tirada_min && d <= o.tirada_max) || tablaObj[0];
           slot.rango = item.rango;
-          slot.subtipo_obj = slot.rango === '61-89' ? 'sortilegios_diarios' : 'bono_habilidad';
-          if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) slot.target_obj = 'de_filo';
+          slot.subtipo_obj = slot.rango === '61-89' ? 'sortilegios_diarios' : 'arma_magica';
+          if (slot.subtipo_obj === 'arma_magica' && !slot.arma_id_obj) slot.arma_id_obj = 'espada_ancha';
+          if (slot.subtipo_obj === 'bono_habilidad' && !slot.target_obj) slot.target_obj = 'bonificacion_defensiva';
           if (slot.subtipo_obj === 'sortilegios_diarios') slot.obj_sortilegio = '1.º nivel (4 veces/día)';
           slot.nombre_personalizado = false;
-          slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.obj_sortilegio);
+          slot.nombre_obj = sugerirNombreObjetoPorRango(slot.rango, slot.subtipo_obj, slot.target_obj, slot.subtipo_obj === 'arma_magica' ? slot.arma_id_obj : slot.obj_sortilegio);
           renderizarSubopcionHistorial(idx);
           recalcularHistorialEfectos();
           recalcularTodo();
@@ -3318,17 +3383,20 @@ document.addEventListener('DOMContentLoaded', () => {
           state.historial_bonos_habilidades['mm_todas'] = (state.historial_bonos_habilidades['mm_todas'] || 0) + 10;
         }
       } else if (slot.tipo === 'objetos_especiales') {
-        const bonoObj = obtenerBonoNumericoObjetoCGT2(slot);
-        const tgt = slot.target_obj;
-        if (bonoObj > 0 && tgt && tgt !== '__otro__') {
-          const esPrimariaRS1 = (REGLAS_MERP.habilidadesRS1 || []).some(cat =>
-            (cat.items || []).some(it => it.id === tgt)
-          );
-          if (esPrimariaRS1) {
-            state.bonos_objeto[tgt] = Math.min(30, (state.bonos_objeto[tgt] || 0) + bonoObj);
-          } else {
-            const sObj = obtenerOInicializarSec(tgt);
-            if (sObj) sObj.bono_obj = Math.min(30, (sObj.bono_obj || 0) + bonoObj);
+        const sub = slot.subtipo_obj || (slot.rango === '61-89' ? 'sortilegios_diarios' : (slot.arma_id_obj ? 'arma_magica' : 'bono_habilidad'));
+        if (sub === 'bono_habilidad') {
+          const bonoObj = obtenerBonoNumericoObjetoCGT2(slot);
+          const tgt = slot.target_obj;
+          if (bonoObj > 0 && tgt && tgt !== '__otro__') {
+            const esPrimariaRS1 = (REGLAS_MERP.habilidadesRS1 || []).some(cat =>
+              (cat.items || []).some(it => it.id === tgt)
+            );
+            if (esPrimariaRS1) {
+              state.bonos_objeto[tgt] = Math.min(30, (state.bonos_objeto[tgt] || 0) + bonoObj);
+            } else {
+              const sObj = obtenerOInicializarSec(tgt);
+              if (sObj) sObj.bono_obj = Math.min(30, (sObj.bono_obj || 0) + bonoObj);
+            }
           }
         }
       }
@@ -5881,38 +5949,32 @@ document.addEventListener('DOMContentLoaded', () => {
     // 2.b. Renderizar Resumen de Ataque (BO según uso y modificadores CST-1 contra armaduras)
     const resumenArmasCont = document.getElementById("eq-armas-combate-resumen");
     if (resumenArmasCont) {
-      const armasSeleccionadas = [];
-      if (arma1Obj) armasSeleccionadas.push({ origen: "Arma inicial #1 (Gratis)", arma: arma1Obj });
-      if (arma2Obj) armasSeleccionadas.push({ origen: "Arma inicial #2 (Gratis)", arma: arma2Obj });
-      (state.equipo_comprado || []).forEach(it => {
-        const objCat = catalogoArmas.find(a => a.id === it.id);
-        if (objCat && (it.cat === "armas" || !it.cat)) {
-          armasSeleccionadas.push({ origen: `Comprada en ST-4 (x${it.cantidad || 1})`, arma: objCat });
-        }
-      });
+      const armasSeleccionadas = obtenerArmasPersonajeParaRS1(true);
 
       if (armasSeleccionadas.length === 0) {
         resumenArmasCont.innerHTML = `<div style="font-size: 12px; color: #785834; font-style: italic;">Selecciona tus armas iniciales arriba (o compra armas en la tienda ST-4) para ver sus Bonificaciones Ofensivas (BO) según modo de uso y sus modificadores contra cada tipo de armadura (Tabla CST-1, Pág. 168).</div>`;
       } else {
-        const filasHtml = armasSeleccionadas.map(({ origen, arma }) => {
+        const filasHtml = armasSeleccionadas.map(({ origen, arma, bonoMagico = 0, nombrePersonalizado = '' }) => {
           const habPrim = (arma.habilidades && arma.habilidades[0]) || "de_filo";
           const esArrojadiza = (arma.habilidades || []).includes("arrojadizas");
           const modGen = arma.mod_bo_general || 0;
           const modMalla = arma.mod_bo_malla_coraza || 0;
           const modOtras = arma.mod_bo_otras_armaduras || 0;
+          const nomMostrar = nombrePersonalizado || arma.nombre;
 
           const renderModoUso = (habId, etiquetaModo) => {
             const d = calcularBOHabilidadArma(habId);
-            const boBaseArma = d.totalBO + modGen;
+            const boBaseArma = d.totalBO + modGen + bonoMagico;
             const boVsOtras = boBaseArma + modOtras;
             const boVsMalla = boBaseArma + modMalla;
             const sinGradoWarn = d.gTot === 0 ? `<span style="color:#b91c1c; font-size:11px;">(0 gr. → penaliz. -25)</span>` : `<span style="color:#15803d; font-size:11px;">(${d.gTot} gr.)</span>`;
+            const magPill = bonoMagico > 0 ? ` <span style="background:#fef3c7; color:#92400e; border:1px solid #f59e0b; border-radius:4px; padding:0 4px; font-size:10.5px; font-weight:600;">+${bonoMagico} arma mágica</span>` : '';
 
-            let desgloseArmadura = `<strong>${fmtBO(boBaseArma)} BO</strong>`;
+            let desgloseArmadura = `<strong>${fmtBO(boBaseArma)} BO</strong>${magPill}`;
             if (modMalla !== 0 || modOtras !== 0) {
               desgloseArmadura = `
                 <span class="weapon-bo-pills">
-                  <span>Base: <strong>${fmtBO(boBaseArma)} BO</strong></span>
+                  <span>Base: <strong>${fmtBO(boBaseArma)} BO</strong>${magPill}</span>
                   <span class="weapon-armor-pill weapon-armor-pill-light">
                     vs Sin arm./Cuero: <strong>${fmtBO(boVsOtras)}</strong> (${fmtBO(modOtras)})
                   </span>
@@ -5943,8 +6005,8 @@ document.addEventListener('DOMContentLoaded', () => {
           return `
             <tr style="border-bottom: 1px dashed #dccbb5;">
               <td style="padding: 6px;">
-                <strong>${arma.nombre}</strong> <small style="color:#6b5744;">(${arma.peso} kg)</small>
-                <div style="font-size: 11px; color: #785834;">${origen} • ${arma.tipo}</div>
+                <strong>${escapeHtmlSimple(nomMostrar)}</strong> <small style="color:#6b5744;">(${arma.peso} kg)</small>
+                <div style="font-size: 11px; color: #785834;">${escapeHtmlSimple(origen)} • ${arma.tipo}</div>
               </td>
               <td style="padding: 6px;">${modosHtml}</td>
               <td style="padding: 6px; text-align: center; white-space: nowrap;">
@@ -6968,18 +7030,37 @@ document.addEventListener('DOMContentLoaded', () => {
     };
   }
 
-  function obtenerArmasPersonajeParaRS1() {
+  function obtenerArmasPersonajeParaRS1(etiquetasDetalladas = false) {
     const catalogoArmas = obtenerCatalogoArmasST4();
     const encontrar = id => catalogoArmas.find(a => a.id === id) || null;
     const lista = [];
     const a1 = state.armas_inicio && state.armas_inicio.arma1 ? encontrar(state.armas_inicio.arma1) : null;
     const a2 = state.armas_inicio && state.armas_inicio.arma2 ? encontrar(state.armas_inicio.arma2) : null;
-    if (a1) lista.push({ origen: "Inicial #1", arma: a1 });
-    if (a2) lista.push({ origen: "Inicial #2", arma: a2 });
+    if (a1) lista.push({ origen: etiquetasDetalladas ? "Arma inicial #1 (Gratis)" : "Inicial #1", arma: a1, bonoMagico: 0, nombrePersonalizado: "" });
+    if (a2) lista.push({ origen: etiquetasDetalladas ? "Arma inicial #2 (Gratis)" : "Inicial #2", arma: a2, bonoMagico: 0, nombrePersonalizado: "" });
     (state.equipo_comprado || []).forEach(it => {
       const obj = encontrar(it.id);
       if (obj && (it.cat === "armas" || !it.cat)) {
-        lista.push({ origen: `ST-4 (x${it.cantidad || 1})`, arma: obj });
+        lista.push({
+          origen: etiquetasDetalladas ? `Comprada en ST-4 (x${it.cantidad || 1})` : `ST-4 (x${it.cantidad || 1})`,
+          arma: obj,
+          bonoMagico: 0,
+          nombrePersonalizado: ""
+        });
+      }
+    });
+    (state.elecciones_historial || []).forEach(slot => {
+      if (!slot || slot.tipo !== 'objetos_especiales') return;
+      const sub = slot.subtipo_obj || (slot.rango === '61-89' ? 'sortilegios_diarios' : (slot.arma_id_obj ? 'arma_magica' : 'bono_habilidad'));
+      if (sub !== 'arma_magica') return;
+      const res = resolverArmaObjetoCGT2(slot);
+      if (res && res.arma) {
+        lista.push({
+          origen: etiquetasDetalladas ? "Objeto especial (Historial CGT-2)" : "Historial (CGT-2)",
+          arma: res.arma,
+          bonoMagico: res.bono || 0,
+          nombrePersonalizado: (slot.nombre_obj || "").trim()
+        });
       }
     });
     return lista;
@@ -7569,14 +7650,14 @@ document.addEventListener('DOMContentLoaded', () => {
       };
 
       const maxArmasRows = esPapel ? 6 : armasPJ.length;
-      armasPJ.slice(0, esPapel ? maxArmasRows : armasPJ.length).forEach(({ origen, arma }) => {
+      armasPJ.slice(0, esPapel ? maxArmasRows : armasPJ.length).forEach(({ origen, arma, bonoMagico = 0, nombrePersonalizado = '' }) => {
         const habPrim = (arma.habilidades && arma.habilidades[0]) || 'de_filo';
         const esArrojadiza = (arma.habilidades || []).includes('arrojadizas');
         const modGen = arma.mod_bo_general || 0;
         const dPrim = calcularBOHabilidadArma(habPrim);
-        const boPrim = dPrim.totalBO + modGen;
+        const boPrim = dPrim.totalBO + modGen + bonoMagico;
         const dArr = esArrojadiza ? calcularBOHabilidadArma('arrojadizas') : null;
-        const boArr = dArr ? (dArr.totalBO + modGen) : null;
+        const boArr = dArr ? (dArr.totalBO + modGen + bonoMagico) : null;
         const critTxt = arma.critico_secundario && arma.critico_secundario !== '-'
           ? `${arma.critico_principal} / ${arma.critico_secundario}`
           : (arma.critico_principal || '-');
@@ -7586,14 +7667,20 @@ document.addEventListener('DOMContentLoaded', () => {
           ? (esPapel ? `${fmtS(boArr)} <span class="rs1-edit-bracket-sm">[ &nbsp; ]</span>` : fmtS(boArr))
           : '—';
 
+        const nomArmaMostrar = nombrePersonalizado || arma.nombre;
+        const modBaseTxt = arma.mod_especial_texto || 'Sin modif. especiales';
+        const modMostrar = bonoMagico > 0
+          ? `+${bonoMagico} BO mágico (solo esta arma)${modBaseTxt !== 'Sin modif. especiales' ? ` · ${modBaseTxt}` : ''}`
+          : modBaseTxt;
+
         const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td data-lbl="Arma"><strong>${escapeHtmlSimple(arma.nombre)}</strong> <small style="color:#555;">(${arma.peso} kg, ${escapeHtmlSimple(origen)})</small></td>
+          <td data-lbl="Arma"><strong>${escapeHtmlSimple(nomArmaMostrar)}</strong> <small style="color:#555;">(${arma.peso} kg, ${escapeHtmlSimple(origen)})</small></td>
           <td data-lbl="Habilidad">${HAB_ARMAS_CORTO[habPrim] || habPrim}${arma.alcance && arma.alcance !== '-' ? ` · Alc. ${arma.alcance}` : ''}</td>
           <td data-lbl="BO CaC/Disp." class="td-center">${boPrimHtml}</td>
           <td data-lbl="BO Arroj." class="td-center">${boArrHtml}</td>
           <td data-lbl="Pifia / Crít." class="td-center">1-${arma.pifia || 1} / ${critTxt}</td>
-          <td data-lbl="Modif." style="font-size:8.5px;">${escapeHtmlSimple(arma.mod_especial_texto || 'Sin modif. especiales')}</td>
+          <td data-lbl="Modif." style="font-size:8.5px;">${escapeHtmlSimple(modMostrar)}</td>
         `;
         weaponsTbody.appendChild(tr);
       });
@@ -7842,26 +7929,34 @@ document.addEventListener('DOMContentLoaded', () => {
     "Dúnedain": {
       h: "dúnadan", m: "dúnadan",
       tierras: [
-        "los feudos antiguos de Gondor, entre las torres blancas de Minas Anor y las riberas de Osgiliath",
-        "las últimas tierras montaraces del Norte, bajo la memoria quebrada de Arthedain y Amon Sûl",
-        "los señoríos costeros de Belfalas y Dol Amroth, donde aún resuena la sangre noble de Númenor"
+        { id: "gondor", label: "Gondor (Minas Anor / Osgiliath)", texto: "los feudos antiguos de Gondor, entre las torres blancas de Minas Anor y las riberas de Osgiliath" },
+        { id: "arnor", label: "Norte (tierras montaraces de Arnor)", texto: "las últimas tierras montaraces del Norte, bajo la memoria quebrada de Arthedain y Amon Sûl" },
+        { id: "belfalas", label: "Belfalas y Dol Amroth", texto: "los señoríos costeros de Belfalas y Dol Amroth, donde aún resuena la sangre noble de Númenor" }
       ],
       linaje: "descendiente de los Fieles que escaparon de la Caída de Númenor junto a Elendil",
+      linajes: [
+        { id: "montaraz_norte", label: "Casa del Norte (herederos de Arnor)", desc: "descendiente de los Fieles del Norte que velaron por las ruinas de Arnor tras el linaje de Isildur" },
+        { id: "noble_gondor", label: "Estirpe de Gondor (hijos de Anárion)", desc: "vástago de las casas fieles de Gondor que mantienen viva la guardia en el Sur" },
+        { id: "belfalas", label: "Señores marinos de Belfalas", desc: "heredero de los Fieles asentados en las costas de Belfalas, entre antiguos cantares élficos y torres blancas" }
+      ],
       costumbres: "honra las lenguas elevadas de Occidente, la reverencia silenciosa a Eru y a los Valar Manwë y Varda, y un deber austero hacia los reinos amenazados por la Sombra",
       capacidad_narrativa: "conserva la vitalidad dilatada y el porte regio de los Altos Hombres del Oeste",
       prejuicio_sg: "mira con recelo implacable a Corsarios, Númenóreanos Negros y servidores del Enemigo, y suele mantener la guardia frente a pueblos fronterizos",
       miedo_sg: "carga con la sombra de su propia mortalidad frente a la memoria casi inmutable de los Primeros Nacidos",
       gancho: [
-        "velar por las fronteras olvidadas frente al avance silencioso de Mordor y Angmar",
+        "velar por las fronteras olvidadas frente al avance silencioso de Mordor",
+        "vigilar los pasos del septentrión ante los ecos inquietantes de Angmar",
         "custodiar reliquias e información vital antes de que caigan en manos enemigas"
       ]
     },
     "Campesinos": {
       h: "hombre del campo", m: "mujer del campo",
       tierras: [
-        "una aldea sosegada de Eriador o las tierras de Bree",
-        "los valles fértiles de Anórien y Lossarnach, al abrigo de las Montañas Blancas",
-        "una granja apartada junto a los lindes de Rhovanion"
+        { id: "eriador", label: "Aldea rural de Eriador", texto: "una aldea sosegada de Eriador entre campos de centeno y setos antiguos" },
+        { id: "bree", label: "Granja de Bree", texto: "una granja laboriosa en los alrededores de Bree" },
+        { id: "anorien", label: "Valles de Anórien", texto: "los valles fértiles de Anórien, al abrigo de las Montañas Blancas" },
+        { id: "lossarnach", label: "Huertos de Lossarnach", texto: "las tierras floridas y frutales de Lossarnach" },
+        { id: "rhovanion", label: "Granja de Rhovanion", texto: "una granja apartada junto a los lindes de Rhovanion" }
       ],
       linaje: "hijo de familias labradoras acostumbradas al sudor estacional y al mutuo amparo",
       costumbres: "mide el mundo por cosechas, estaciones duras y la palabra dada ante el fuego del hogar, más amigo de la sencillez que de las pompas señoriales",
@@ -7869,16 +7964,19 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "desconfía por instinto de forasteros altivos, hechiceros errantes y partidas armadas sin estandarte conocido",
       miedo_sg: "",
       gancho: [
-        "buscar un porvenir más allá de su comarca tras el paso de la guerra, las malas cosechas o el saqueo",
+        "buscar un porvenir más allá de su comarca tras años de malas cosechas",
+        "rehacer su vida lejos del humo de los saqueos que alcanzaron su valle",
         "proteger a los suyos respondiendo a peligros que ya llaman a las puertas de la aldea"
       ]
     },
     "Burgueses": {
       h: "burgués", m: "burguesa",
       tierras: [
-        "los barrios gremiales de Pelargir o las avenidas escalonadas de Minas Anor",
-        "las encrucijadas mercantiles de Tharbad o las posadas bulliciosas de Bree",
-        "las riberas portuarias de Linhir y los mercados del Anduin"
+        { id: "pelargir", label: "Pelargir (barrios gremiales)", texto: "los barrios gremiales y muelles de piedra de Pelargir" },
+        { id: "minas_anor", label: "Minas Anor (niveles artesanos)", texto: "las avenidas escalonadas y talleres de Minas Anor" },
+        { id: "bree_posada", label: "Bree (encrucijada mercantil)", texto: "las posadas bulliciosas y mercados de Bree" },
+        { id: "tharbad", label: "Tharbad (puente y comercio)", texto: "la encrucijada mercantil de Tharbad, junto al viejo puente" },
+        { id: "linhir", label: "Linhir (mercados del sur)", texto: "las riberas portuarias de Linhir y sus mercados del Anduin" }
       ],
       linaje: "criado entre oficios urbanos, cofradías, casas de comercio y murmuraciones de taberna",
       costumbres: "sabe leer gestos ajenos, ponderar acuerdos con rapidez y moverse entre nobles, guardias y pícaros sin perder el aplomo",
@@ -7886,16 +7984,17 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "mira con escepticismo a las gentes montaraces de costumbres ásperas y teme los disturbios que arruinan el comercio",
       miedo_sg: "",
       gancho: [
-        "labrar fortuna, saldar una deuda gremial o seguir el rastro de un encargo lucrativo lejos de las murallas",
+        "saldar una vieja deuda gremial buscando fortuna fuera de las murallas",
+        "seguir el rastro de un encargo lucrativo lejos de las rutas acostumbradas",
         "demostrar que su temple vale tanto en camino abierto como bajo techo ciudadano"
       ]
     },
     "Rohirrim": {
       h: "rohir", m: "rohir",
       tierras: [
-        "los pastizales abiertos de Calenardhon y los asentamientos de los antiguos Éothéod",
-        "las riberas septentrionales del Anduin donde cabalgan los Señores de los Caballos",
-        "las marcas fronterizas de los valles verdes bajo la estela de Eorl el Joven"
+        { id: "calenardhon", label: "Calenardhon (pastizales abiertos)", texto: "los pastizales abiertos de Calenardhon, tierra de grandes caballadas" },
+        { id: "eotheod", label: "Tierras de los Éothéod (Alto Anduin)", texto: "las riberas septentrionales del Anduin donde cabalgaron los antiguos Éothéod" },
+        { id: "folde_oeste", label: "Marca de los valles verdes", texto: "las marcas fronterizas de los valles verdes bajo la estela de Eorl el Joven" }
       ],
       linaje: "miembro de los Eorlingas, devoto de Béma el Cazador —como llaman a Oromé— y heredero de los Hombres del Norte",
       costumbres: "aprendió a montar antes casi que a empuñar arma, cantando viejas gestas de corceles blancos, salas de madera labrada y juramentos sagrados",
@@ -7903,16 +8002,16 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "arrastra un hondo encono contra los clanes dunlendinos de las colinas y odia sin reservas a orcos y huargos",
       miedo_sg: "siente hondo desasosiego cuando se ve obligado a internarse bajo tierra o lejos del cielo abierto",
       gancho: [
-        "defender los vados y caballadas de su pueblo ante incursiones del Oeste y del Norte",
+        "defender los vados y caballadas de su pueblo ante incursiones enemigas",
         "ganar renombre cantable junto a compañeros leales en las tierras abiertas"
       ]
     },
     "Beórnidas": {
       h: "beórnida", m: "beórnida",
       tierras: [
-        "los calveros y praderas entre el Alto Anduin y los linderos del Bosque Negro",
-        "las cercanías de la Carroca y los pasos solitarios de las Montañas Nubladas",
-        "las alquerías de madera rodeadas de colmenares junto al gran río"
+        { id: "alto_anduin", label: "Alto Anduin y lindes del Bosque", texto: "los calveros y praderas entre el Alto Anduin y los linderos del Bosque Negro" },
+        { id: "carroca", label: "Cercanías de la Carroca", texto: "las cercanías de la Carroca y los pasos solitarios de las Montañas Nubladas" },
+        { id: "colmenares", label: "Alquerías de los colmenares", texto: "las alquerías de madera rodeadas de colmenares junto al gran río" }
       ],
       linaje: "emparentado con las recias estirpes montañesas que rehúyen servidumbres y respetan el aliento salvaje del valle",
       costumbres: "lleva una existencia sobria junto a bestias y bosques, receloso de las multitudes y devoto de Oromé en el silencio del bosque",
@@ -7921,15 +8020,16 @@ document.addEventListener('DOMContentLoaded', () => {
       miedo_sg: "",
       gancho: [
         "limpiar de trasgos y alimañas los vados del Anduin",
-        "responder a un agravio antiguo contra su clan o escoltar viajeros dignos de confianza"
+        "responder a un agravio antiguo cometido contra su clan",
+        "escoltar viajeros dignos de confianza a través de los pasos montañosos"
       ]
     },
     "H. de los bosques": {
       h: "hombre de los bosques", m: "mujer de los bosques",
       tierras: [
-        "los claros escondidos del Bosque Negro y las riberas boscosas del Alto Anduin",
-        "las empalizadas de madera entre los ríos del Bosque Verde el Grande",
-        "las aldeas montaras de Rhovanion que resisten al avance sombrío de Dol Guldur"
+        { id: "bosque_negro", label: "Claros del Bosque Negro", texto: "los claros escondidos del Bosque Negro y las riberas boscosas del Alto Anduin" },
+        { id: "bosque_verde", label: "Empalizadas del Bosque Verde", texto: "las empalizadas de madera alzadas entre los ríos del Bosque Verde el Grande" },
+        { id: "rhovanion_bosque", label: "Aldeas montaraces de Rhovanion", texto: "las aldeas montaraces de Rhovanion que resisten al avance sombrío de Dol Guldur" }
       ],
       linaje: "miembro de los montaraces del bosque, descendientes libres de los Hombres del Norte",
       costumbres: "camina bajo las copas centenarias con respeto hacia los árboles y veneración a Oromé el Cazador, encendiendo fuegos sin humo y compartiendo mesa austera",
@@ -7938,15 +8038,16 @@ document.addEventListener('DOMContentLoaded', () => {
       miedo_sg: "",
       gancho: [
         "combatir la corrupción creciente que emana del sur del Bosque Negro",
-        "rastrear partidas desaparecidas o abrir sendas seguras entre las espesuras"
+        "rastrear partidas desaparecidas entre la espesura del valle",
+        "abrir sendas seguras para las aldeas amenazadas del bosque"
       ]
     },
     "Dorwinrim": {
       h: "dorwinrim", m: "dorwinrim",
       tierras: [
-        "las colinas soleadas y viñedos de Dorwinion, a orillas del mar interior de Rhûn",
-        "los embarcaderos fluviales del Celduin donde convergen barcazas de Esgaroth y del Este",
-        "las villas mercantiles de vides doradas al abrigo de la brisa lacustre"
+        { id: "dorwinion", label: "Colinas y viñedos de Dorwinion", texto: "las colinas soleadas y viñedos de Dorwinion, a orillas del mar interior de Rhûn" },
+        { id: "celduin", label: "Embarcaderos del Celduin", texto: "los embarcaderos fluviales del Celduin donde convergen barcazas de Esgaroth y del Este" },
+        { id: "villas_rhun", label: "Villas lacustres de Rhûn", texto: "las villas mercantiles de vides doradas al abrigo de la brisa lacustre" }
       ],
       linaje: "fruto del encuentro entre los Hombres del Norte y viejos linajes meridionales amantes del comercio y la buena mesa",
       costumbres: "alterna hospitalidad generosa y gusto por el buen vino con una aguda cautela diplomática frente a vecinos belicosos",
@@ -7954,16 +8055,17 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "recela de las incursiones de los Aurigas y clanes orientales de las estepas",
       miedo_sg: "",
       gancho: [
-        "abrir nuevas rutas mercantiles hacia el Oeste o proteger los envíos del clan",
+        "abrir nuevas rutas mercantiles hacia el Oeste",
+        "proteger los envíos y caravanas de vino de su clan",
         "desenredar intrigas de mercaderes y espías venidos de allende el mar de Rhûn"
       ]
     },
     "Lossoth": {
       h: "lossoth", m: "lossoth",
       tierras: [
-        "las costas heladas y bahías ventosas de Forochel, en el extremo norte de la Tierra Media",
-        "los campamentos de pieles y trineos de hueso junto a los hielos eternos del Cabo",
-        "los páramos blancos donde aún persiste la memoria fría de la caída de Arnor"
+        { id: "forochel_costa", label: "Costas heladas de Forochel", texto: "las costas heladas y bahías ventosas de Forochel, en el extremo norte de la Tierra Media" },
+        { id: "cabo_hielos", label: "Campamentos del Cabo de Forochel", texto: "los campamentos de pieles y trineos de hueso junto a los hielos eternos del Cabo" },
+        { id: "paramos_norte", label: "Páramos blancos septentrionales", texto: "los páramos blancos donde aún persiste la memoria fría de la caída de Arnor" }
       ],
       linaje: "descendiente de los Forodwaith, los Hombres de las Nieves adaptados al rigor ártico",
       costumbres: "sobrevive gracias a la paciencia silenciosa, al reparto comunitario del sustento y al dominio del hielo y el trineo",
@@ -7971,16 +8073,17 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "guarda temor y desconfianza hacia las gentes meridionales, los metales extraños y los hechizos vinculados a Angmar",
       miedo_sg: "sufre incomodidad manifiesta bajo calores intensos o en ciudades cerradas y húmedas",
       gancho: [
-        "descender hacia el sur empujado por la escasez del clan o por un presagio visto en las luces del cielo",
-        "hallar respuestas tras encontrar vestigios antiguos de reyes del Norte bajo la escarcha"
+        "descender hacia el sur empujado por la escasez de un invierno implacable",
+        "seguir hacia el sur el presagio visto en las luces nocturnas del cielo",
+        "hallar respuestas tras descubrir vestigios antiguos de reyes del Norte bajo la escarcha"
       ]
     },
     "Dunlendinos": {
       h: "dunlendino", m: "dunlendina",
       tierras: [
-        "las colinas brumosas de las Tierras Brunas, al oeste de las Montañas Nubladas",
-        "los clanes pastores y fortalezas de piedra seca junto al río Isen",
-        "los valles cerrados que aún recuerdan la llegada de los antepasados de Rohan"
+        { id: "tierras_brunas", label: "Colinas de las Tierras Brunas", texto: "las colinas brumosas de las Tierras Brunas, al oeste de las Montañas Nubladas" },
+        { id: "ribera_isen", label: "Fortalezas de piedra junto al Isen", texto: "los clanes pastores y fortalezas de piedra seca junto al río Isen" },
+        { id: "valles_altos", label: "Valles cerrados del oeste", texto: "los valles cerrados que aún recuerdan la llegada de los antepasados de Rohan" }
       ],
       linaje: "hijo de los Daen Coentis, los pueblos antiguos anteriores a la llegada de númenóreanos y rohirrim",
       costumbres: "atesora su lengua propia, los lazos de sangre del clan y un orgullo fogoso que tan pronto estalla en charla acalorada como en querella de armas",
@@ -7989,32 +8092,38 @@ document.addEventListener('DOMContentLoaded', () => {
       miedo_sg: "guarda recelo supersticioso hacia la hechicería abierta y las ruinas embrujadas",
       gancho: [
         "hacer respetar el nombre de su clan frente a vecinos ambiciosos",
-        "buscar botín, prestigio o alianzas provechosas lejos de sus colinas natales"
+        "forjar renombre y alianzas provechosas lejos de sus colinas natales"
       ]
     },
     "Hombres del Este": {
       h: "oriental", m: "oriental",
       tierras: [
-        "las estepas barridas por el viento más allá del mar interior de Rhûn",
-        "los campamentos de carromatos de los Balchoth, Sagath o los pueblos aurigas",
-        "las fronteras áridas donde se miden los clanes nómadas a lomos de caballo"
+        { id: "estepas_rhun", label: "Estepas al este de Rhûn", texto: "las estepas barridas por el viento más allá del mar interior de Rhûn" },
+        { id: "lindes_rhovanion", label: "Campamentos junto a Rhovanion", texto: "los campamentos de carromatos orientales alzados en la frontera de Rhovanion" },
+        { id: "llanuras_aridas", label: "Llanuras de los jinetes nómadas", texto: "las fronteras áridas donde se miden los clanes nómadas a lomos de caballo" }
       ],
       linaje: "forjado entre confederaciones guerreras de las llanuras orientales",
+      linajes: [
+        { id: "auriga", label: "Aurigas (Pueblos de los Carros)", desc: "guerrero forjado entre los Aurigas, temidos conductores de carros de las estepas orientales", desc_f: "hija de los Aurigas, clanes famosos por sus carros de guerra en las estepas orientales" },
+        { id: "balchoth", label: "Balchoth", desc: "miembro del clan Balchoth de las llanuras tendidas al este del Bosque Negro" },
+        { id: "sagath", label: "Sagath", desc: "vástago de los jinetes Sagath de las estepas meridionales de Rhûn" }
+      ],
       costumbres: "valora la templanza fría en combate, la pericia sobre carro o montura y un código marcial severo que desprecia la cobardía",
       capacidad_narrativa: "combate a caballo o sobre carro con frialdad temeraria y sabe domar bestias cerriles",
       prejuicio_sg: "guarda abierta hostilidad hacia los Dúnedain de Gondor y desprecia la vida muelle de Occidente",
       miedo_sg: "siente inquietud supersticiosa ante las tormentas oscuras y la tiniebla sin luna",
       gancho: [
         "probar su valía personal en tierras occidentales lejos de las rivalidades tribales",
-        "cumplir un juramento de sangre o buscar gloria y plata tras las fronteras de Gondor"
+        "cumplir un juramento de sangre lejos de su estepa natal",
+        "buscar gloria y botín más allá de las fronteras de Gondor"
       ]
     },
     "Haradrim": {
       h: "haradrim", m: "haradrim",
       tierras: [
-        "los oasis amurallados y dunas doradas del Harad Cercano",
-        "las espesuras cálidas y llanuras del Lejano Harad",
-        "las rutas de caravanas que enlazan el sur con Umbar y el curso bajo del Anduin"
+        { id: "harad_cercano", label: "Harad Cercano (oasis y dunas)", texto: "los oasis amurallados y dunas doradas del Harad Cercano" },
+        { id: "lejano_harad", label: "Lejano Harad (selvas y llanuras)", texto: "las selvas cálidas y llanuras del Lejano Harad" },
+        { id: "rutas_umbar", label: "Rutas caravanas hacia Umbar", texto: "las rutas de caravanas que enlazan el sur con Umbar y el curso bajo del Anduin" }
       ],
       linaje: "nacido bajo el sol implacable del Sur, entre estirpes orgullosas de guerreros, mercaderes y jinetes",
       costumbres: "viste telas vívidas y ligeras, observa un código exigente de honor personal y sabe orientarse entre espejismos y tormentas de arena",
@@ -8022,16 +8131,17 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "mira con recelo heredado a gondorianos, elfos y enanos, a quienes considera extraños o enemigos antiguos",
       miedo_sg: "resiste peor los inviernos crudos y las ventiscas del Norte",
       gancho: [
-        "remontar los caminos del Anduin o las rutas costeras tras un exilio, una deuda o la búsqueda de riquezas",
-        "descifrar las oportunidades —y amenazas— que bullen en los reinos septentrionales"
+        "remontar los caminos del Anduin tras un exilio forzoso de su tierra",
+        "recorrer las rutas costeras en pos de riquezas y nombre propio",
+        "descifrar las oportunidades y amenazas que bullen en los reinos septentrionales"
       ]
     },
     "Corsarios": {
       h: "corsario", m: "corsaria",
       tierras: [
-        "los muelles fortificados y astilleros de Umbar",
-        "las ensenadas rocosas de la costa meridional, refugio de galeras ligeras",
-        "los puertos bulliciosos de Harondor y las aguas del Belfalas"
+        { id: "umbar_muelles", label: "Umbar (muelles y astilleros)", texto: "los muelles fortificados y astilleros de Umbar" },
+        { id: "calas_sur", label: "Ensenadas de las galeras del Sur", texto: "las ensenadas rocosas de la costa meridional, refugio de galeras ligeras" },
+        { id: "harondor", label: "Puertos de Harondor y Belfalas", texto: "los puertos bulliciosos de Harondor y las aguas abiertas de la bahía de Belfalas" }
       ],
       linaje: "curtido entre marinos rebeldes y antiguos exiliados de sangre mezclada entre Gondor y Harad",
       costumbres: "lee las estrellas y las nubes como un libro abierto, acostumbrado a la disciplina ruda de cubierta y al lenguaje directo de los puertos",
@@ -8039,21 +8149,21 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "siente animadversión feroz hacia los Dúnedain de Gondor y mira por encima del hombro a los pueblos nórdicos",
       miedo_sg: "teme en silencio la fragilidad de la carne ante la enfermedad y la vejez",
       gancho: [
-        "seguir el rastro de la plata y los tesoros costeros lejos de las purgas internas de la flota",
-        "buscar fortuna por cuenta propia en tierra firme tras una derrota o traición naval"
+        "seguir el rastro de los tesoros costeros lejos de las purgas internas de la flota",
+        "buscar fortuna por cuenta propia en tierra firme tras una traición naval"
       ]
     },
     "Variags": {
       h: "variag", m: "variag",
       tierras: [
-        "las mesetas secas y fortalezas fronterizas de Khand",
-        "los campamentos mercenarios entre Mordor y el Harad Cercano",
-        "las rutas áridas vigiladas por jinetes de camellos y caballos de estepa"
+        { id: "khand_mesetas", label: "Mesetas y fortalezas de Khand", texto: "las mesetas secas y fortalezas fronterizas de Khand" },
+        { id: "campamentos_khand", label: "Frontera entre Mordor y Harad", texto: "los campamentos mercenarios entre Mordor y el Harad Cercano" },
+        { id: "rutas_estepa", label: "Rutas áridas de Khand", texto: "las rutas áridas vigiladas por jinetes de camellos y caballos de estepa" }
       ],
       linaje: "criado en una sociedad austera y belicosa de mercenarios y caballería ligera",
       costumbres: "mide a cada individuo por su arrojo al primer choque y la eficacia de su acero, ajeno a escrúpulos sentimentales",
       capacidad_narrativa: "lucha con igual soltura a lomos de caballo o camello sin vacilar ante enemigos superiores",
-      prejuicio_sg: "desconfía de todos por igual salvo quienes pagan puntual o demuestran fuerza superior",
+      prejuicio_sg: "desconfía de todos por igual salvo de quienes cumplen su paga o demuestran fuerza superior",
       miedo_sg: "",
       gancho: [
         "vender su destreza al mejor postor lejos del yugo de los señores orientales",
@@ -8063,9 +8173,9 @@ document.addEventListener('DOMContentLoaded', () => {
     "Núm. Negros": {
       h: "númenóreano negro", m: "númenóreana negra",
       tierras: [
-        "las torres de piedra oscura de Umbar y los señoríos sombríos del Lejano Sur",
-        "los enclaves antiguos donde aún resuena el eco soberbio de la Última Númenor",
-        "las cortes reservadas donde se estudian artes prohibidas y linajes antiguos"
+        { id: "torres_umbar", label: "Torres oscuras de Umbar", texto: "las torres de piedra oscura de Umbar y los señoríos sombríos del Lejano Sur" },
+        { id: "enclaves_rey", label: "Enclaves antiguos del Sur", texto: "los enclaves antiguos donde aún resuena el eco soberbio de la Última Númenor" },
+        { id: "cortes_sur", label: "Cortes reservadas meridionales", texto: "las cortes reservadas donde se estudian artes prohibidas y linajes antiguos" }
       ],
       linaje: "vástago de los Hombres del Rey que renegaron de los Valar en los últimos días de Númenor",
       costumbres: "mantiene un porte arcaico e imponente, celoso de viejos manuscritos, ritos sombríos y una ambición fría que rara vez muestra sus cartas",
@@ -8073,16 +8183,16 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "profesa odio antiguo a los Dúnedain fieles y a los Elfos, y trata con altivez calculadora a pueblos menores",
       miedo_sg: "teme en lo hondo la muerte inevitable que arrebató la inmortalidad a su estirpe",
       gancho: [
-        "reclamar saberes olvidados o influencia en tierras donde nadie conoce aún su estirpe",
+        "reclamar saberes olvidados en tierras donde nadie conoce aún su verdadera estirpe",
         "forjar un destino propio al margen de los señores oscuros que exigen vasallaje ciego"
       ]
     },
     "Elfos Noldor": {
       h: "elfo noldo", m: "elfa noldo",
       tierras: [
-        "las estancias apacibles de Imladris, el valle escondido de Elrond en Eriador",
-        "los Puertos Grises de Mithlond y los últimos refugios occidentales de Lindon",
-        "la memoria viva de Eregion, allí donde antaño florecieron los gremios de artífices"
+        { id: "imladris", label: "Imladris (Rivendel)", texto: "las estancias apacibles de Imladris, el valle escondido de Elrond en Eriador" },
+        { id: "mithlond_noldo", label: "Mithlond (Puertos Grises)", texto: "los Puertos Grises de Mithlond y los últimos refugios occidentales de Lindon" },
+        { id: "eregion_memoria", label: "Lindon (memoria de Eregion)", texto: "las antiguas moradas élficas al oeste de las Montañas Azules, herederas del arte de Eregion" }
       ],
       linaje: "heredero de los Altos Elfos de la Casa de Finwë que regresaron de Valinor y levantaron reinos en Beleriand y Ost-in-Edhil",
       costumbres: "reverencia a Varda Elbereth y a Aulë el Hacedor; combina sed de saber, pasión por la artesanía sutil y una serenidad melancólica ante el lento ocaso de la Tercera Edad",
@@ -8097,11 +8207,16 @@ document.addEventListener('DOMContentLoaded', () => {
     "Elfos Sindar": {
       h: "elfo sinda", m: "elfa sinda",
       tierras: [
-        "los astilleros blancos y costas plateadas de Mithlond y Lindon, junto a Círdan",
-        "los bosques dorados de Lothlórien bajo la luz de los mellyrn",
-        "las salas cavernosas del Reino del Bosque al norte de Rhovanion"
+        { id: "mithlond_sinda", label: "Mithlond y Lindon (Círdan)", texto: "los astilleros blancos y costas plateadas de Mithlond y Lindon, junto a Círdan" },
+        { id: "lorien_sinda", label: "Lothlórien (mellyrn dorados)", texto: "los bosques dorados de Lothlórien bajo la luz de los mellyrn" },
+        { id: "reino_bosque", label: "Reino del Bosque (norte de Rhovanion)", texto: "las salas cavernosas del Reino del Bosque al norte de Rhovanion" }
       ],
       linaje: "hijo de los Elfos Grises de Doriath y las Falas, que permanecieron en la Tierra Media bajo las estrellas por amor a sus aguas y bosques",
+      linajes: [
+        { id: "falathrim", label: "Falathrim (Elfos de los Puertos)", desc: "hijo de los Falathrim, los marinos grises de las Falas que construyen los navíos blancos de Lindon" },
+        { id: "doriathrim", label: "Estirpe de Doriath", desc: "heredero de los Elfos Grises de la antigua Doriath que guardan la lengua y el canto de Thingol y Melian" },
+        { id: "sindar_oriente", label: "Sindar de los grandes bosques", desc: "elfo sinda establecido entre los pueblos silvanos del este para guiar y custodiar sus arboledas", desc_f: "elfa sinda establecida entre los pueblos silvanos del este para guiar y custodiar sus arboledas" }
+      ],
       costumbres: "venera a Elbereth y a Ulmo, Señor de las Aguas; viste grises y platas sobrios de factura exquisita y halla consuelo en el canto, la navegación y la añoranza serena del Mar",
       capacidad_narrativa: "mantiene visión penetrante bajo la luz estelar, oído agudísimo y un vínculo profundo con ríos, brisas marinas y navíos",
       prejuicio_sg: "mantiene trato cortés incluso con los enanos pese a viejas querellas, aunque aborrece sin tregua a orcos, huargos y dragones",
@@ -8114,9 +8229,9 @@ document.addEventListener('DOMContentLoaded', () => {
     "Elfos Silvanos": {
       h: "elfo silvano", m: "elfa silvana",
       tierras: [
-        "las copas elevadas y talan escondidos de Lothlórien",
-        "los sotos septentrionales del Bosque Verde —hoy llamado Bosque Negro—",
-        "las riberas boscosas donde aún resuenan antiguos cantares de los Tawarwaith"
+        { id: "lorien_silvano", label: "Lothlórien (copas y talan)", texto: "las copas elevadas y talan escondidos de Lothlórien" },
+        { id: "bosque_negro_norte", label: "Norte del Bosque Negro", texto: "los sotos septentrionales del Bosque Verde —hoy llamado Bosque Negro—" },
+        { id: "riberas_tawarwaith", label: "Arboledas de los Tawarwaith", texto: "las riberas boscosas donde aún resuenan antiguos cantares de los Tawarwaith" }
       ],
       linaje: "descendiente de los Tawarwaith que nunca cruzaron hacia Beleriand y ligaron su espíritu a las grandes arboledas",
       costumbres: "venera las estrellas de Varda y los cuernos de Oromé; ama la música ligera, la caza sigilosa entre el ramaje y las ropas de verde bosque y pardo que se funden con la fronda",
@@ -8131,9 +8246,9 @@ document.addEventListener('DOMContentLoaded', () => {
     "Medio elfos": {
       h: "medio elfo", m: "medio elfa",
       tierras: [
-        "el valle hospitalario de Rivendel, encrucijada de sabios élficos y viajeros del Norte",
-        "los torreones marinos de Dol Amroth donde perduran antiguos ecos de Lorinand",
-        "los refugios fronterizos entre los reinos humanos y las casas de los Primeros Nacidos"
+        { id: "rivendel_me", label: "Rivendel (valle de Elrond)", texto: "el valle hospitalario de Rivendel, encrucijada de sabios élficos y viajeros del Norte" },
+        { id: "dol_amroth_me", label: "Dol Amroth (torreones marinos)", texto: "los torreones marinos de Dol Amroth donde perduran antiguos ecos de Lorinand" },
+        { id: "refugios_me", label: "Refugios fronterizos del Norte", texto: "los refugios fronterizos entre los reinos humanos y las casas de los Primeros Nacidos" }
       ],
       linaje: "portador de dos sangres y dos memorias, suspendido entre el destino fugaz de los Hombres y la larga vigilia de los Elfos",
       costumbres: "venera a Varda, Oromé y Ulmo; observa las pasiones breves de los mortales con una calma meditativa y rara vez juzga con ligereza",
@@ -8148,43 +8263,60 @@ document.addEventListener('DOMContentLoaded', () => {
     "Enanos": {
       h: "enano", m: "enana",
       tierras: [
-        "las galerías labradas de las Montañas Azules (Ered Luin) al oeste de la Comarca",
-        "las grandes mansiones subterráneas de Khazad-dûm o las forjas de las Colinas de Hierro",
-        "los campamentos mineros del Pueblo de Durin tras los grandes éxodos por las montañas"
+        { id: "ered_luin", label: "Montañas Azules (Ered Luin)", texto: "las galerías labradas de las Montañas Azules (Ered Luin) al oeste de la Comarca" },
+        { id: "colinas_hierro", label: "Colinas de Hierro", texto: "las forjas profundas de las Colinas de Hierro, al este de la Montaña Solitaria" },
+        { id: "montanas_grises", label: "Montañas Grises (Ered Mithrin)", texto: "los salones antiguos excavados en las Montañas Grises antes del acoso de los dragones" },
+        { id: "exilio_durin", label: "Tierras Brunas / exilio de Durin", texto: "los campamentos mineros del Pueblo de Durin tras los largos años de exilio" }
       ],
       linaje: "hijo de los Siete Padres moldeados por Aulë, a quien veneran como Mahal, guardián celoso del secreto idioma khuzdul",
+      linajes: [
+        { id: "barbiluengo", label: "Barbiluengos (Pueblo de Durin)", desc: "heredero del Pueblo de Durin el Inmortal —los Barbiluengos— moldeados por Aulë, a quien veneran como Mahal" },
+        { id: "barba_fuego", label: "Barbas de Fuego", desc: "vástago de la casa de los Barbas de Fuego de las Montañas Azules, devoto de Mahal y celoso guardián del khuzdul" },
+        { id: "hombros_anchos", label: "Hombros Anchos", desc: "descendiente de los Hombros Anchos de Ered Luin, curtido en la piedra viva y fiel a las leyes de Mahal" }
+      ],
       costumbres: "honra el trabajo incansable en piedra y metal, la lealtad férrea hacia su linaje y una reserva imperturbable ante cualquier extraño",
       capacidad_narrativa: "resiste venenos, fatigas y penurias físicas mucho mejor que las razas altas y orienta su paso en la penumbra de las galerías",
       prejuicio_sg: "conserva un odio jurado contra trasgos, orcos y dragones, y trata con cautela distante a los elfos por agravios de eras pasadas",
       miedo_sg: "desconfía hondamente de las aguas profundas y de cualquier arte mágica ajena a la forja y las runas de piedra",
       gancho: [
         "recobrar reliquias perdidas de su casa y devolver brillo al nombre de sus mayores",
-        "saldar un antiguo agravio o abrir vetas y rutas seguras a través de pasos peligrosos"
+        "saldar un antiguo agravio contra las huestes oscuras de las montañas",
+        "abrir nuevas vetas y rutas comerciales seguras a través de los pasos montañosos"
       ]
     },
     "Hobbits": {
       h: "hobbit", m: "hobbit",
       tierras: [
-        "los acogedores smials excavados en colinas de Hobbiton, Delagua o Los Gamos, en la Comarca",
-        "las tabernas sosegadas del país de Bree donde conviven gentes grandes y medianos",
-        "las riberas tranquilas del Brandivino entre setos, huertos y caminos de carro"
+        { id: "hobbiton", label: "Hobbiton (la Comarca)", texto: "un acogedor smial excavado en la Colina de Hobbiton, en el corazón de la Comarca" },
+        { id: "delagua", label: "Delagua (la Comarca)", texto: "una tranquila madriguera junto al estanque y el molino de Delagua, en la Comarca" },
+        { id: "los_gamos", label: "Los Gamos (junto al Brandivino)", texto: "una gran hacienda familiar entre los setos de Los Gamos, junto al Bosque Viejo" },
+        { id: "cuaderna_sur", label: "Valle Largo (Cuaderna del Sur)", texto: "una sosegada morada entre plantaciones de hierba para pipa en la Cuaderna del Sur" },
+        { id: "bree_hobbit", label: "País de Bree", texto: "una cómoda casa a media altura en las laderas de Bree, donde conviven medianos y Gente Grande" },
+        { id: "brandivino", label: "Riberas del Brandivino", texto: "las riberas apacibles del Brandivino entre huertos, muelles de barcazas y caminos de carro" }
       ],
-      linaje: "descendiente de los Pelosos, Albos y Fuertes que hace siglos cruzaron las Montañas Nubladas hacia la paz de Eriador",
+      linaje: "descendiente de los medianos que hace siglos cruzaron las Montañas Nubladas hacia la paz de Eriador",
+      linajes: [
+        { id: "peloso", label: "Peloso", desc: "hobbit de la rama de los Pelosos —los más numerosos, de piel parda, pies ligeros y gran apego por los smials excavados en colinas—" },
+        { id: "albo", label: "Albo", desc: "hobbit de la rama de los Albos —algo más esbeltos, de tez clara, curiosos hacia los bosques y más dados a las letras y los relatos antiguos—" },
+        { id: "fuerte", label: "Fuerte", desc: "hobbit de la rama de los Fuertes —más recios y anchos de hombros, amigos de las riberas fluviales, las barcas y la tierra llana—" }
+      ],
       costumbres: "adora la buena mesa, los regalos de cumpleaños, los árboles genealógicos y la hierba para pipa reposada, escondiendo bajo su aire pacífico un temple inesperado",
       capacidad_narrativa: "posee un paso prodigiosamente silencioso, mano certera para lanzar piedras o dardos y una entereza moral difícil de quebrar",
       prejuicio_sg: "mira con recelo cómico todo asunto de la Gente Grande, y más aún cualquier noticia sobre trasgos, lobos o magos entrometidos",
       miedo_sg: "rehúye por instinto los peligros espectrales y los lances innecesarios lejos de una buena despensa",
       gancho: [
-        "verse empujado más allá de las fronteras de la Comarca por una promesa, una deuda familiar o una curiosidad irreprimible",
+        "honrar una vieja promesa que lo empujó más allá de las fronteras de la Comarca",
+        "saldar una antigua deuda familiar lejos de la tranquilidad del hogar",
+        "seguir una curiosidad irreprimible por ver qué hay más allá de las lindes de la Comarca",
         "descubrir hasta dónde llega el coraje oculto de un mediano cuando el ancho mundo llama a su puerta"
       ]
     },
     "Umli": {
       h: "umli", m: "umli",
       tierras: [
-        "las estribaciones heladas cercanas a las Montañas Grises y el límite de Forochel",
-        "los valles mineros del lejano norte donde apenas alcanzan las crónicas de Gondor",
-        "las rutas de trueque boreal entre cazadores de pieles y herreros norteños"
+        { id: "montanas_grises_umli", label: "Montañas Grises y límite de Forochel", texto: "las estribaciones heladas cercanas a las Montañas Grises y el límite de Forochel" },
+        { id: "valles_boreales", label: "Valles mineros del lejano Norte", texto: "los valles mineros del lejano norte donde apenas alcanzan las crónicas de Gondor" },
+        { id: "rutas_boreales", label: "Rutas boreales de trueque", texto: "las rutas de trueque boreal entre cazadores de pieles y herreros norteños" }
       ],
       linaje: "de sangre mezclada entre antiguos enanos errantes y hombres recios del Septentrión, devoto de Mahal",
       costumbres: "mantiene una existencia austera y posesiva de sus herramientas, sobrio en el habla y habituado a trabajar hierro y piedra bajo ventiscas",
@@ -8192,16 +8324,17 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "profesa aversión feroz hacia dragones blancos y huargos del Norte",
       miedo_sg: "sufre pesadez manifiesta bajo climas cálidos",
       gancho: [
-        "bajar hacia las tierras templadas en busca de buenos metales, comercio o noticias sobre su linaje",
+        "bajar hacia las tierras templadas en busca de buenos metales y herrería",
+        "indagar noticias ciertas sobre las antiguas ramas de su linaje mestizo",
         "ganarse un lugar propio donde nadie cuestione su origen mestizo"
       ]
     },
     "Woses": {
       h: "wose", m: "wose",
       tierras: [
-        "el corazón cerrado del bosque de Drúadan en Anórien",
-        "las espesuras antiguas del Druwaith Iaur más allá de las Montañas Blancas",
-        "los senderos ocultos que solo conocen los Hombres Salvajes del Bosque"
+        { id: "druadan", label: "Bosque de Drúadan (Anórien)", texto: "el corazón cerrado del bosque de Drúadan en Anórien" },
+        { id: "druwaith_iaur", label: "Bosques de Druwaith Iaur", texto: "las espesuras antiguas del Druwaith Iaur más allá de las Montañas Blancas" },
+        { id: "senderos_wose", label: "Senderos ocultos del bosque antiguo", texto: "los senderos ocultos que solo conocen los Hombres Salvajes del Bosque" }
       ],
       linaje: "miembro de los Drúedain, pueblo antiquísimo anterior a la llegada de los númenóreanos a la Tierra Media",
       costumbres: "talla figuras de piedra vigilantes en los lindes del bosque, guarda silencio elocuente y conoce hierbas, venenos y pasos secretos mejor que cualquier mapa",
@@ -8216,9 +8349,9 @@ document.addEventListener('DOMContentLoaded', () => {
     "Medio orcos": {
       h: "medio orco", m: "medio orco",
       tierras: [
-        "los arrabales sombríos entre Isengard, las Tierras Brunas y los caminos de Eriador",
-        "los pasos de montaña fronterizos donde operan bandas mixtas y contrabandistas",
-        "las posadas turbias frecuentadas por espías y desertores"
+        { id: "isengard_arrabales", label: "Arrabales entre Isengard y Tierras Brunas", texto: "los arrabales sombríos entre Isengard, las Tierras Brunas y los caminos de Eriador" },
+        { id: "pasos_fronterizos", label: "Pasos montañosos de contrabandistas", texto: "los pasos de montaña fronterizos donde operan bandas mixtas y contrabandistas" },
+        { id: "posadas_turbias", label: "Posadas fronterizas de mala fama", texto: "las posadas turbias frecuentadas por espías y desertores" }
       ],
       linaje: "producto áspero del cruce entre sangre humana y orca, rechazado por unos y temido por otros",
       costumbres: "aprendió desde niño a responder al desprecio con cinismo, violencia medida y un instinto certero para detectar debilidades ajenas",
@@ -8226,16 +8359,16 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "desprecia la ingenuidad de campesinos y nobles y desconfía de sus propios congéneres",
       miedo_sg: "",
       gancho: [
-        "imponer respeto a golpes de acero o astucia en un mundo que solo ofrece recelo",
+        "imponer respeto a golpes de acero y astucia en un mundo que solo ofrece recelo",
         "sobrevivir por cuenta propia lejos de los látigos de señores que lo usan como carne de cañón"
       ]
     },
     "Orcos": {
       h: "orco", m: "orco",
       tierras: [
-        "las cavernas húmedas bajo las Montañas Nubladas y los túneles de Gundabad",
-        "los barrancos cenicientos de las Ephel Dúath y las guaridas de Mordor",
-        "las madrigueras excavadas cerca de Dol Guldur"
+        { id: "gundabad", label: "Túneles de Gundabad y Montañas Nubladas", texto: "las cavernas húmedas bajo las Montañas Nubladas y los túneles de Gundabad" },
+        { id: "ephel_duath", label: "Barrancos de Ephel Dúath (Mordor)", texto: "los barrancos cenicientos de las Ephel Dúath y las guaridas de Mordor" },
+        { id: "madrigueras_dol_guldur", label: "Madrigueras cerca de Dol Guldur", texto: "las madrigueras excavadas en las colinas cercanas a Dol Guldur" }
       ],
       linaje: "criatura surgida de la burla y corrupción antigua, endurecida en manadas pendencieras",
       costumbres: "no conoce más ley que la fuerza bruta ni más consuelo que el saqueo nocturno, las riñas por chatarra y la astucia cruel para emboscar al descuidado",
@@ -8250,9 +8383,9 @@ document.addEventListener('DOMContentLoaded', () => {
     "Uruk-hai": {
       h: "uruk-hai", m: "uruk-hai",
       tierras: [
-        "los barracones negros y herrerías militares de Gorgoroth",
-        "los valles de ceniza en Mordor o las partidas de élite destacadas hacia el Norte",
-        "los campamentos donde se templa acero pesado para campañas largas"
+        { id: "gorgoroth", label: "Barracones negros de Gorgoroth", texto: "los barracones negros y herrerías militares de Gorgoroth" },
+        { id: "valles_ceniza", label: "Valles de ceniza en Mordor", texto: "los valles de ceniza y campamentos militares del interior de Mordor" },
+        { id: "partidas_norte", label: "Partidas destacadas hacia el Norte", texto: "las partidas de élite destacadas en vanguardia hacia los pasos del Norte" }
       ],
       linaje: "perteneciente a la raza mayor de trasgos guerreros, más altos, recios y disciplinados que las chusmas menores",
       costumbres: "desprecia la cobardía de los snagas comunes, somete su furia a la disciplina de escuadra y soporta marchas forzadas a pleno día",
@@ -8267,26 +8400,26 @@ document.addEventListener('DOMContentLoaded', () => {
     "Medio trolls": {
       h: "medio troll", m: "medio troll",
       tierras: [
-        "las guarniciones ásperas entre el Lejano Harad y Khand",
-        "las lindes fronterizas del Sur donde impera la fuerza brutal",
-        "los campamentos mercenarios que buscan rompedores de filas colosales"
+        { id: "harad_khand", label: "Guarniciones entre Lejano Harad y Khand", texto: "las guarniciones ásperas entre el Lejano Harad y Khand" },
+        { id: "lindes_sur", label: "Lindes fronterizas del Sur", texto: "las lindes fronterizas del Sur donde impera la fuerza brutal" },
+        { id: "campamentos_mercenarios", label: "Campamentos mercenarios del Sur", texto: "los campamentos mercenarios que buscan rompedores de filas colosales" }
       ],
       linaje: "fruto temible de linajes gigantescos del Sur endurecido entre combates y servidumbres sangrientas",
       costumbres: "impone silencio con su sola sombra y resuelve casi cualquier disputa mediante peso, disciplina dura y acero pesado",
       capacidad_narrativa: "goza de piel coriácea, zancada enorme y una tolerancia solar ajena a los trolls puros",
-      prejuicio_sg: "mira con brutal indiferencia o rabia a cualquiera demasiado pequeño para hacerle frente",
+      prejuicio_sg: "mira con brutal indiferencia a cualquiera demasiado pequeño para hacerle frente",
       miedo_sg: "",
       gancho: [
-        "cobrar tributo a punta de hierro o servir como guardia temida en caravanas y fortalezas",
+        "cobrar tributo a punta de hierro como guardia temida en caravanas y fortalezas",
         "buscar adversarios y botín dignos de su fuerza colosal"
       ]
     },
     "Trolls": {
       h: "troll", m: "troll",
       tierras: [
-        "las gargantas umbrías de las Montañas Nubladas y los Yermos de los Trolls",
-        "las cavernas hondas de las Tierras Ásperas lejos del alba",
-        "los desfiladeros húmedos donde aguardan emboscadas nocturnas"
+        { id: "yermos_trolls", label: "Yermos de los Trolls (Montañas Nubladas)", texto: "las gargantas umbrías de las Montañas Nubladas y los Yermos de los Trolls" },
+        { id: "tierras_asperas", label: "Cavernas de las Tierras Ásperas", texto: "las cavernas hondas de las Tierras Ásperas lejos del alba" },
+        { id: "desfiladeros_humedos", label: "Desfiladeros umbríos", texto: "los desfiladeros húmedos donde aguardan emboscadas nocturnas" }
       ],
       linaje: "bestia colosal forjada antaño en la sombra a imitación burlona de los Ents",
       costumbres: "lento de pensamiento pero pavoroso en cuerpo a cuerpo, vive atento a llenar el vientre, acumular chatarra brillante y refugiarse antes del amanecer",
@@ -8294,16 +8427,16 @@ document.addEventListener('DOMContentLoaded', () => {
       prejuicio_sg: "detesta todo cuanto porta luz, fuego y acero élfico o dúnadan",
       miedo_sg: "teme mortalmente el sol del mediodía, cuyo primer rayo amenaza con devolverlo a piedra inmóvil",
       gancho: [
-        "merodear caminos montañosos al caer la noche tras el olor de ganado o viajeros incautos",
+        "merodear caminos montañosos al caer la noche tras el rastro de ganado y viajeros incautos",
         "servir de ariete viviente en incursiones nocturnas de señores oscuros"
       ]
     },
     "Olog-hai": {
       h: "olog-hai", m: "olog-hai",
       tierras: [
-        "las ciudadelas negras de Mordor y los desfiladeros de Udûn",
-        "los bastiones sombríos en el sur del Bosque Negro",
-        "las columnas pesadas de asalto desplegadas en tierras cubiertas de ceniza"
+        { id: "udun_mordor", label: "Ciudadelas de Udûn (Mordor)", texto: "las ciudadelas negras de Mordor y los desfiladeros de Udûn" },
+        { id: "bastiones_bosque", label: "Bastiones del sur del Bosque Negro", texto: "los bastiones sombríos en el sur del Bosque Negro" },
+        { id: "tierras_ceniza", label: "Columnas de asalto de Mordor", texto: "las columnas pesadas de asalto desplegadas en tierras cubiertas de ceniza" }
       ],
       linaje: "raza astuta y endurecida de trolls de guerra, más ágil y disciplinada que los brutos de caverna",
       costumbres: "conserva un silencio feroz, obedece órdenes tácticas sin pánico y soporta la luz diurna mientras persista la voluntad que los guía",
@@ -8312,7 +8445,7 @@ document.addEventListener('DOMContentLoaded', () => {
       miedo_sg: "",
       gancho: [
         "encabezar asaltos pesados allí donde las fortificaciones enemigas resisten",
-        "custodiar pasos estratégicos o actuar bajo designios oscuros lejos de Mordor"
+        "custodiar pasos estratégicos bajo designios oscuros lejos de Mordor"
       ]
     }
   };
@@ -8462,7 +8595,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (/^(aceite|agua|sal|tinta|vino|cerveza|aguardiente)/i.test(low)) {
       return `un frasco de ${low}`;
     }
-    if (/^(caballo|poni|mulo|asno|barco|bote|carromato|carro|arco|escudo|yelmo|laúd|cuchillo|puñal|bastón|frasco|equipo|saco|farol|candil|espejo|pedernal|odre|carcaj|sombrero|cinturón|zurrón|martillo|pico|catalejo|garfio|anillo|broche|amuleto|medallón|talismán|brazalete|cuerno|silbato|pergamino|libro|diario|tintero|estuche|ganzúa)/i.test(low)) {
+    if (/^(caballo|poni|poney|corcel|mulo|asno|barco|bote|carromato|carro|arco|escudo|yelmo|laúd|cuchillo|puñal|bastón|frasco|equipo|saco|farol|candil|espejo|pedernal|odre|carcaj|sombrero|cinturón|zurrón|martillo|pico|catalejo|garfio|anillo|broche|amuleto|medallón|talismán|brazalete|cuerno|silbato|pergamino|libro|diario|tintero|estuche|ganzúa)/i.test(low)) {
       if (low === 'ganzúa') return 'un juego de ganzúas';
       return `un ${low}`;
     }
@@ -8572,6 +8705,18 @@ document.addEventListener('DOMContentLoaded', () => {
       const nomConArt = /^(un|una|unos|unas|el|la|los|las)\s+/i.test(nomNarr)
         ? nomNarr.charAt(0).toLowerCase() + nomNarr.slice(1)
         : limpiarNombreObjetoNarrativo(nomNarr);
+      if (sub === 'arma_magica') {
+        const res = resolverArmaObjetoCGT2(slot);
+        const esArr = res && res.arma && (res.arma.habilidades || []).includes('arrojadizas');
+        const habPrim = (res && res.arma && res.arma.habilidades && res.arma.habilidades[0]) || 'de_filo';
+        if (esArr) {
+          return `guarda como tesoro ligado a su pasado ${nomConArt}, arma equilibrada tanto para el combate directo como para lanzarse`;
+        }
+        if (habPrim === 'proyectiles') {
+          return `guarda como tesoro ligado a su pasado ${nomConArt}, arma de tiro de factura magistral y alcance certero`;
+        }
+        return `guarda como tesoro ligado a su pasado ${nomConArt}, arma forjada con temple extraordinario que solo responde en su mano`;
+      }
       if (sub === 'sortilegio_extra') {
         const veces = slot.rango === '90-00' ? 'dos sortilegios diarios adicionales' : 'un sortilegio diario adicional';
         const detSpell = (slot.obj_sortilegio || '').trim();
@@ -8594,7 +8739,23 @@ document.addEventListener('DOMContentLoaded', () => {
           const nomTR = formatearNombreHab(tgt).replace(/^TR\s+/i, '');
           return `guarda como tesoro ligado a su pasado ${nomConArt}, talismán que fortalece su temple frente a ${nomTR.toLowerCase()}`;
         }
-        return `guarda como tesoro ligado a su pasado ${nomConArt}, pieza de factura excepcional que realza su pericia en ${formatearNombreHab(tgt).toLowerCase()}`;
+        const frasesTarget = {
+          de_filo: 'destreza con armas de filo',
+          contundentes: 'destreza con armas contundentes',
+          a_dos_manos: 'destreza con armas a dos manos',
+          arrojadizas: 'puntería con armas arrojadizas',
+          proyectiles: 'puntería con arcos y proyectiles',
+          armas_de_asta: 'destreza con armas de asta',
+          sin_armadura: 'soltura al moverse sin armadura',
+          cuero: 'soltura al moverse con cuero ligero',
+          cuero_endurecido: 'soltura al moverse con cuero endurecido',
+          cota_malla: 'soltura al maniobrar con cota de malla',
+          coraza: 'soltura al maniobrar con coraza'
+        };
+        const sufijoDestreza = frasesTarget[tgt]
+          ? `realza su ${frasesTarget[tgt]}`
+          : `realza su pericia en ${formatearNombreHab(tgt).toLowerCase()}`;
+        return `guarda como tesoro ligado a su pasado ${nomConArt}, pieza de factura excepcional que ${sufijoDestreza}`;
       }
       return `guarda como tesoro ligado a su pasado ${nomConArt}`;
     }
@@ -8629,8 +8790,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const cultura = Object.assign({}, culturaBase);
     if (state.raza === 'Haradrim' && subgrupo) {
       cultura.tierras = subgrupo === 'Sur'
-        ? ["las selvas cálidas y llanuras del Lejano Harad"]
-        : ["los desiertos, oasis amurallados y rutas costeras de Harad Cercano"];
+        ? [{ id: "lejano_harad", label: "Lejano Harad (selvas y llanuras)", texto: "las selvas cálidas y llanuras del Lejano Harad" }]
+        : [{ id: "harad_cercano", label: "Harad Cercano (oasis y costa)", texto: "los desiertos, oasis amurallados y rutas costeras de Harad Cercano" }];
     }
 
     const gentilicio = esMujer ? cultura.m : cultura.h;
@@ -9001,8 +9162,83 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function elegirDeLista(lista, varIdx) {
-    if (Array.isArray(lista)) return lista[varIdx % lista.length] || '';
+    if (Array.isArray(lista)) {
+      const item = lista[varIdx % lista.length];
+      if (!item) return '';
+      return typeof item === 'object' ? (item.texto || item.desc || item.label || '') : String(item);
+    }
+    if (lista && typeof lista === 'object') return lista.texto || lista.desc || lista.label || '';
     return String(lista || '');
+  }
+
+  function resolverOrigenCultura(perfil, varIdx) {
+    const lista = Array.isArray(perfil.cultura?.tierras) ? perfil.cultura.tierras : [];
+    if (lista.length === 0) return 'tierras fronterizas de la Tierra Media';
+    const selId = state.historia_origen || '';
+    if (selId) {
+      const encontrado = lista.find(item => typeof item === 'object' && (item.id === selId || item.label === selId));
+      if (encontrado) return encontrado.texto || encontrado.label || '';
+    }
+    return elegirDeLista(lista, varIdx);
+  }
+
+  function resolverLinajeCultura(perfil, varIdx) {
+    const linajes = Array.isArray(perfil.cultura?.linajes) ? perfil.cultura.linajes : null;
+    if (linajes && linajes.length > 0) {
+      const selId = state.historia_estirpe || '';
+      const elegido = selId
+        ? (linajes.find(item => item.id === selId || item.label === selId) || linajes[varIdx % linajes.length])
+        : linajes[varIdx % linajes.length];
+      if (elegido) {
+        return (perfil.esMujer && elegido.desc_f) ? elegido.desc_f : (elegido.desc || elegido.label || '');
+      }
+    }
+    return perfil.cultura?.linaje || '';
+  }
+
+  function actualizarSelectoresCulturaHistoria() {
+    const selOrigen = document.getElementById('select-historia-origen');
+    const wrapEstirpe = document.getElementById('wrap-historia-estirpe');
+    const selEstirpe = document.getElementById('select-historia-estirpe');
+    const cultura = CULTURA_ORIGEN_HISTORIA[state.raza] || {};
+
+    if (selOrigen) {
+      let tierras = Array.isArray(cultura.tierras) ? cultura.tierras : [];
+      const subgrupo = obtenerSubgrupoSeleccionado();
+      if (state.raza === 'Haradrim' && subgrupo) {
+        tierras = subgrupo === 'Sur'
+          ? [{ id: "lejano_harad", label: "Lejano Harad (selvas y llanuras)" }]
+          : [{ id: "harad_cercano", label: "Harad Cercano (oasis y costa)" }];
+      }
+      const prevVal = state.historia_origen || '';
+      selOrigen.innerHTML = '<option value="">Según variante (rotativo)</option>'
+        + tierras.map(t => {
+          const id = typeof t === 'object' ? (t.id || t.label) : String(t);
+          const lbl = typeof t === 'object' ? (t.label || t.texto) : String(t);
+          return `<option value="${escapeHtmlSimple(id)}">${escapeHtmlSimple(lbl)}</option>`;
+        }).join('');
+      const sigueValido = prevVal && tierras.some(t => (typeof t === 'object' ? (t.id === prevVal || t.label === prevVal) : t === prevVal));
+      selOrigen.value = sigueValido ? prevVal : '';
+      if (!sigueValido) state.historia_origen = '';
+    }
+
+    if (selEstirpe && wrapEstirpe) {
+      const linajes = Array.isArray(cultura.linajes) ? cultura.linajes : [];
+      if (linajes.length > 0) {
+        const prevEst = state.historia_estirpe || '';
+        selEstirpe.innerHTML = '<option value="">Según variante (rotativo)</option>'
+          + linajes.map(l => `<option value="${escapeHtmlSimple(l.id)}">${escapeHtmlSimple(l.label)}</option>`).join('');
+        const estValido = prevEst && linajes.some(l => l.id === prevEst || l.label === prevEst);
+        selEstirpe.value = estValido ? prevEst : '';
+        if (!estValido) state.historia_estirpe = '';
+        wrapEstirpe.style.display = 'inline-flex';
+      } else {
+        selEstirpe.innerHTML = '<option value="">Según variante (rotativo)</option>';
+        selEstirpe.value = '';
+        state.historia_estirpe = '';
+        wrapEstirpe.style.display = 'none';
+      }
+    }
   }
 
   function describirEtapaCamino(nivel, primeraPersona) {
@@ -9073,6 +9309,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return primeraPersona
         ? 'No me llevó a este oficio la fuerza bruta, sino el deber y el ingenio en un tiempo en que la pluma o la elocuencia ya no bastaban para defender los caminos.'
         : 'No eligió este camino por mera pujanza física, sino movido por la necesidad de los tiempos, supliendo con táctica, temple y lectura del terreno lo que otros confían al músculo.';
+    }
+    if (perfil.profesion === 'Guerrero' && top.key === 'agilidad') {
+      return primeraPersona
+        ? 'Suplí la falta de gran corpulencia haciendo de la agilidad, el paso ligero y la rapidez de reflejos mi verdadera escuela de armas.'
+        : 'Más allá de la fuerza bruta, hizo de la agilidad, la rapidez de reflejos y la esgrima ágil su verdadera escuela de combate.';
     }
     return primeraPersona
       ? 'No fue el camino más previsible para mis dones naturales, pero la experiencia temprana terminó moldeando esa elección.'
@@ -9155,14 +9396,15 @@ document.addEventListener('DOMContentLoaded', () => {
   function construirHistoriaCronica(perfil, varIdx) {
     const nom = perfil.nombre || (perfil.esMujer ? "Una viajera sin nombre" : "Un viajero sin nombre");
     const artGent = perfil.esMujer ? `una ${perfil.gentilicio}` : `un ${perfil.gentilicio}`;
-    const tierraElegida = elegirDeLista(perfil.cultura.tierras, varIdx);
+    const tierraElegida = resolverOrigenCultura(perfil, varIdx);
     const ganchoElegido = elegirDeLista(perfil.cultura.gancho, varIdx);
-    const linajeTxt = perfil.cultura.linaje ? `, ${perfil.cultura.linaje}` : '';
+    const linajeElegido = resolverLinajeCultura(perfil, varIdx);
+    const linajeTxt = linajeElegido ? `, ${linajeElegido}` : '';
 
     const aperturas = [
-      `${perfil.esMujer ? 'Nacida' : 'Nacido'} en ${tierraElegida}, ${nom} es ${artGent}${linajeTxt} que ${perfil.cultura.costumbres}.`,
-      `En las crónicas errantes de la Tercera Edad figura ${nom}, ${artGent} ${perfil.esMujer ? 'oriunda' : 'oriundo'} de ${tierraElegida}. Como ${perfil.cultura.linaje || 'hijo de su pueblo'}, ${perfil.cultura.costumbres}.`,
-      `Lejos del bullicio de los reinos mortales más jóvenes, la senda de ${nom} se forjó en ${tierraElegida}: ${artGent}${linajeTxt} que ${perfil.cultura.costumbres}.`
+      `${perfil.esMujer ? 'Nacida' : 'Nacido'} en ${tierraElegida}, ${nom} es ${artGent}${linajeTxt}; fiel a los suyos, ${perfil.cultura.costumbres}.`,
+      `En las crónicas errantes de la Tercera Edad figura ${nom}, ${artGent} ${perfil.esMujer ? 'oriunda' : 'oriundo'} de ${tierraElegida}. Como ${linajeElegido || 'descendiente de su pueblo'}, ${perfil.cultura.costumbres}.`,
+      `Lejos del bullicio de los reinos mortales más jóvenes, la senda de ${nom} se forjó en ${tierraElegida}: ${artGent}${linajeTxt}; como tal, ${perfil.cultura.costumbres}.`
     ];
     let p1 = aperturas[varIdx % aperturas.length];
 
@@ -9263,9 +9505,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function construirHistoriaPrimeraPersona(perfil, varIdx) {
     const nom = perfil.nombre || "Sin nombre";
     const artGent = perfil.esMujer ? `una ${perfil.gentilicio}` : `un ${perfil.gentilicio}`;
-    const tierraElegida = elegirDeLista(perfil.cultura.tierras, varIdx);
+    const tierraElegida = resolverOrigenCultura(perfil, varIdx);
     const ganchoElegido = elegirDeLista(perfil.cultura.gancho, varIdx);
-    const linajeDesc = perfil.cultura.linaje ? ` Como ${perfil.cultura.linaje}, aprendí pronto nuestra herencia:` : '';
+    const linajeElegido = resolverLinajeCultura(perfil, varIdx);
+    const linajeDesc = linajeElegido ? ` Como ${linajeElegido}, aprendí pronto nuestra herencia:` : '';
 
     const inicios = [
       `Me llaman ${nom}. Soy ${artGent} de ${tierraElegida}.${linajeDesc} En nuestra tierra uno aprende que ${perfil.cultura.costumbres}.`,
@@ -9350,7 +9593,8 @@ document.addEventListener('DOMContentLoaded', () => {
       .map(sl => describirEleccionHistorial(sl, false, varIdx))
       .filter(Boolean);
     const histLista = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetalles;
-    const tierraElegida = elegirDeLista(perfil.cultura.tierras, varIdx);
+    const tierraElegida = resolverOrigenCultura(perfil, varIdx);
+    const linajeElegido = resolverLinajeCultura(perfil, varIdx);
     const ganchoElegido = elegirDeLista(perfil.cultura.gancho, varIdx);
     const ganchosDJ = [
       ganchoElegido,
@@ -9360,7 +9604,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const fmtBonoDJ = c => `${c.bono >= 0 ? '+' : ''}${c.bono}`;
     const bloques = [
-      `• ORIGEN Y CULTURA: ${nom} (${perfil.esMujer ? 'Mujer' : 'Varón'}, ${perfil.raza}${perfil.subgrupo ? ' - ' + perfil.subgrupo : ''}) | Nivel ${perfil.nivel} (${perfil.xp} PE). Procede de ${tierraElegida}. Rasgo cultural: ${perfil.cultura.costumbres}.`,
+      `• ORIGEN Y CULTURA: ${nom} (${perfil.esMujer ? 'Mujer' : 'Varón'}, ${perfil.raza}${perfil.subgrupo ? ' - ' + perfil.subgrupo : ''}) | Nivel ${perfil.nivel} (${perfil.xp} PE). Procede de ${tierraElegida}.${linajeElegido ? ` Estirpe: ${linajeElegido}.` : ''} Rasgo cultural: ${perfil.cultura.costumbres}.`,
       `• SEMBLANTE Y CARÁCTER: ${asp.length > 0 ? asp.join('; ') : 'Apariencia estándar de su pueblo'}${perfil.fisico.actitud ? `. Actitud: ${perfil.fisico.actitud}` : ''}. Puntos fuertes: ${perfil.topCaracs.map(c => `${c.abr} ${fmtBonoDJ(c)}`).join(', ')}${perfil.lowCaracs.length > 0 ? ` | Debilidades: ${perfil.lowCaracs.map(c => `${c.abr} ${fmtBonoDJ(c)}`).join(', ')}` : ''}.`,
       `• FORJA Y DESTREZAS: Profesión ${perfil.profesion}${perfil.omitioRestriccion ? ' [Excepción DJ sobre restricción racial]' : ''}. Total ${perfil.totalGrados} gr. primarios; destacan ${unirListaEs(perfil.topHabs.map(h => `${h.nombre} (${h.total})`)) || 'habilidades base'}${perfil.transferencias.length > 0 ? ` (${perfil.transferencias.length} transferencias)` : ''}. Secundarias: ${perfil.secundarias.length > 0 ? perfil.secundarias.map(s => `${s.nombre} (${s.total})`).join(', ') : 'ninguna'}. Idiomas: ${idiomasArr.join(', ') || 'básicos'}.${perfil.listasSort.length > 0 ? ` Magia (${perfil.dominio}): ${perfil.listasSort.join(', ')}.` : ''}`,
       `• HISTORIAL Y RASGOS DE RAZA: ${histLista.length > 0 ? histLista.join('; ') : 'Sin opciones especiales elegidas'}.${perfil.notasRaciales.length > 0 ? ' Notas Ap.1: ' + perfil.notasRaciales.map(n => n.texto).join(' | ') : ''}`,
@@ -9513,6 +9757,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function initGeneradorHistoria() {
     const selEstilo = document.getElementById('select-historia-estilo');
+    const selOrigen = document.getElementById('select-historia-origen');
+    const selEstirpe = document.getElementById('select-historia-estirpe');
     const btnGenerar = document.getElementById('btn-generar-historia');
     const btnVariante = document.getElementById('btn-variante-historia');
     const btnDeshacer = document.getElementById('btn-deshacer-historia');
@@ -9531,6 +9777,24 @@ document.addEventListener('DOMContentLoaded', () => {
       selEstilo.addEventListener('change', e => {
         state.historia_estilo = e.target.value || 'cronica';
         if ((state.historia_personaje || '').trim() || validarCamposParaHistoria().listaCompleta) {
+          aplicarHistoriaGenerada(false);
+        }
+      });
+    }
+
+    actualizarSelectoresCulturaHistoria();
+    if (selOrigen) {
+      selOrigen.addEventListener('change', e => {
+        state.historia_origen = e.target.value || '';
+        if ((state.historia_personaje || '').trim()) {
+          aplicarHistoriaGenerada(false);
+        }
+      });
+    }
+    if (selEstirpe) {
+      selEstirpe.addEventListener('change', e => {
+        state.historia_estirpe = e.target.value || '';
+        if ((state.historia_personaje || '').trim()) {
           aplicarHistoriaGenerada(false);
         }
       });
@@ -9630,6 +9894,7 @@ document.addEventListener('DOMContentLoaded', () => {
       recalcularHistorialEfectos,
       recalcularTodo,
       describirEleccionHistorial,
+      actualizarSelectoresCulturaHistoria,
       getState: () => state
     };
   }
@@ -9703,9 +9968,12 @@ document.addEventListener('DOMContentLoaded', () => {
     state.luz_entorno = "oscuridad";
     state.historia_personaje = "";
     state.historia_estilo = "cronica";
+    state.historia_origen = "";
+    state.historia_estirpe = "";
     state.historia_variante = 0;
     state.historia_incluir_rs1 = false;
     state.historia_versiones = [];
+    actualizarSelectoresCulturaHistoria();
     state.armadura_cargada_servidor = false;
     state.protectores_cargados_servidor = { escudo: false, yelmo: false, brazales: false, grebas: false };
     state.bonos_objeto = {};
@@ -9834,6 +10102,8 @@ ${nomVar} = {
     "equipo_comprado": ${JSON.stringify(s.equipo_comprado || [])},
     "equipo_texto": ${JSON.stringify(s.equipo_texto)},
     "historia_estilo": ${JSON.stringify(s.historia_estilo || "cronica")},
+    "historia_origen": ${JSON.stringify(s.historia_origen || "")},
+    "historia_estirpe": ${JSON.stringify(s.historia_estirpe || "")},
     "historia_personaje": ${JSON.stringify(s.historia_personaje || "")},
     "apendice1_opciones": {
         "beornida_cambiante": ${s.beornida_cambiante ? 'True' : 'False'},
@@ -10119,6 +10389,8 @@ ${nomVar} = {
         state.luz_entorno = ap1Ops.luz_entorno || pj.luz_entorno || "oscuridad";
 
         state.historia_estilo = pj.historia_estilo || "cronica";
+        state.historia_origen = pj.historia_origen || "";
+        state.historia_estirpe = pj.historia_estirpe || "";
         state.historia_personaje = typeof pj.historia_personaje === 'string' ? pj.historia_personaje : "";
         state.historia_variante = 0;
         const selHistEst = document.getElementById('select-historia-estilo');
@@ -10132,6 +10404,7 @@ ${nomVar} = {
         renderizarPoolDadosMini();
 
         aplicarRaza(state.raza, false);
+        actualizarSelectoresCulturaHistoria();
         aplicarProfesion(state.profesion);
         renderizarTablaIdiomas();
         renderizarInputsCaracteristicas();

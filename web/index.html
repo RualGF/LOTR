@@ -940,6 +940,20 @@
           </div>
         </div>
         <p class="small-text">Redacta automáticamente la biografía integrando tu <strong>raza y cultura</strong> (Apéndice 1), <strong>rasgos físicos y actitud</strong>, <strong>características</strong>, <strong>profesión y dominio</strong>, <strong>desarrollo de habilidades y secundarias</strong>, <strong>idiomas</strong>, <strong>sortilegios</strong>, <strong>opciones de historial (CGT-2)</strong> y <strong>equipo inicial</strong>. Puedes editar el texto libremente.</p>
+        <div id="historia-origen-controls" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; padding: 6px 10px; background: rgba(139, 69, 19, 0.05); border: 1px solid #d4c4a8; border-radius: 5px;">
+          <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px;">
+            <strong>Lugar de origen:</strong>
+            <select id="select-historia-origen" class="select-prominent" style="font-size: 12px; padding: 3px 6px; min-width: 210px;">
+              <option value="">Según variante (rotativo)</option>
+            </select>
+          </label>
+          <label id="wrap-historia-estirpe" style="display: none; align-items: center; gap: 6px; font-size: 12.5px;">
+            <strong>Estirpe / rama:</strong>
+            <select id="select-historia-estirpe" class="select-prominent" style="font-size: 12px; padding: 3px 6px; min-width: 190px;">
+              <option value="">Según variante (rotativo)</option>
+            </select>
+          </label>
+        </div>
         <div id="historia-factores-badges" class="badges-row" style="margin-bottom: 8px;"></div>
         <div id="historia-campos-pendientes-banner" style="display: none; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 5px; padding: 6px 10px; margin-bottom: 8px; font-size: 12px; color: #78350f;"></div>
         <textarea id="historia-personaje-text" class="historia-textarea" rows="8" placeholder="Pulsa «Generar Historia» para crear un trasfondo coherente con toda tu ficha, o escribe aquí la historia de tu personaje..."></textarea>
@@ -1330,8 +1344,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261114d"></script>
-  <script src="js/dados.js?v=20261114d"></script>
-  <script src="js/app.js?v=20261114d"></script>
+  <script src="js/reglas.js?v=20261117a"></script>
+  <script src="js/dados.js?v=20261117a"></script>
+  <script src="js/app.js?v=20261117a"></script>
 </body>
 </html>

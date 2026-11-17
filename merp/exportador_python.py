@@ -219,6 +219,8 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
     ap1_ops = pj.get("apendice1_opciones", {})
     historia_pj = pj.get("historia_personaje", "")
     historia_estilo = pj.get("historia_estilo", "cronica")
+    historia_origen = pj.get("historia_origen", "")
+    historia_estirpe = pj.get("historia_estirpe", "")
     lineas.extend([
         '    ],',
         '    "apendice1_opciones": {',
@@ -228,6 +230,8 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
         f'        "luz_entorno": {json.dumps(ap1_ops.get("luz_entorno", pj.get("luz_entorno", "oscuridad")), ensure_ascii=False)},',
         '    },',
         f'    "historia_estilo": {json.dumps(historia_estilo, ensure_ascii=False)},',
+        f'    "historia_origen": {json.dumps(historia_origen, ensure_ascii=False)},',
+        f'    "historia_estirpe": {json.dumps(historia_estirpe, ensure_ascii=False)},',
         f'    "historia_personaje": {json.dumps(historia_pj, ensure_ascii=False)},',
         '}',
         '',
