@@ -433,6 +433,14 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     });
 
+    const elBtnSortearNombre = document.getElementById('btn-sortear-nombre');
+    if (elBtnSortearNombre) {
+      elBtnSortearNombre.addEventListener('click', () => {
+        const sexo = (document.getElementById('ap1-sexo-select') && document.getElementById('ap1-sexo-select').value) || 'H';
+        sortearNombreAcordeRaza(sexo);
+      });
+    }
+
     const elSexoAp1 = document.getElementById('ap1-sexo-select');
     if (elSexoAp1) {
       elSexoAp1.addEventListener('change', () => {
@@ -617,8 +625,11 @@ document.addEventListener('DOMContentLoaded', () => {
       "Burgués": "Burgueses",
       "Dúnadan": "Dúnedain",
       "Elfo Noldor": "Elfos Noldor",
+      "Elfo noldor": "Elfos Noldor",
       "Elfo Sindar": "Elfos Sindar",
+      "Elfo sindar": "Elfos Sindar",
       "Elfo Silvano": "Elfos Silvanos",
+      "Elfo silvano": "Elfos Silvanos",
       "Medio elfo": "Medio elfos",
       "Enano": "Enanos",
       "Hobbit": "Hobbits",
@@ -628,7 +639,12 @@ document.addEventListener('DOMContentLoaded', () => {
       "Troll": "Trolls",
       "Medio troll": "Medio trolls"
     };
-    return MAPA[r] || r;
+    if (MAPA[r]) return MAPA[r];
+    const rLow = r.toLowerCase();
+    for (const [k, v] of Object.entries(MAPA)) {
+      if (k.toLowerCase() === rLow) return v;
+    }
+    return r;
   }
 
   function resolverClaveCgt5(razaNombre) {
@@ -1097,33 +1113,36 @@ document.addEventListener('DOMContentLoaded', () => {
     return { opciones: [{ val: txt, w: 1 }], min: null, max: null, fija: txt };
   }
 
-  function singularizarRasgoActitud(termino, sexo = 'H') {
-    const esM = sexo === 'M';
-    const raw = String(termino || '').trim().replace(/\.$/, '');
+  function singularizarPalabraActitud(rawPalabra, esM) {
+    const raw = String(rawPalabra || '').trim();
     if (!raw) return '';
     const low = raw.toLowerCase();
-
     const irreg = {
-      'porte noble': 'Porte noble',
-      'carácter fuerte': 'Carácter fuerte',
-      'sentido peculiar del honor': 'Sentido peculiar del honor',
-      'seguros de sí mismos': esM ? 'Segura de sí misma' : 'Seguro de sí mismo',
+      'seguros': esM ? 'Segura' : 'Seguro',
+      'mismos': esM ? 'misma' : 'mismo',
       'charlatanes': esM ? 'Charlatana' : 'Charlatán',
+      'holgazanes': esM ? 'Holgazana' : 'Holgazán',
+      'juguetones': esM ? 'Juguetona' : 'Juguetón',
       'burlones': esM ? 'Burlona' : 'Burlón',
-      'gruñones': esM ? 'Gruñona' : 'Gruñón'
+      'gruñones': esM ? 'Gruñona' : 'Gruñón',
+      'jóvenes': 'Joven',
+      'comunes': 'Común',
+      'corteses': 'Cortés',
+      'monteses': 'Montés'
     };
     if (irreg[low]) return irreg[low];
-
-    // Frases compuestas simples: mantener intactas o adaptar adjetivo inicial
-    if (/\s/.test(low) && !/^(poco|muy)\s+/i.test(low)) {
-      return capitalizarInicio(raw);
-    }
 
     if (/^(.*?)[aeiouáéíóú]ces$/i.test(raw)) {
       return capitalizarInicio(raw.replace(/ces$/i, 'z'));
     }
     if (/[bcdfghjklmnpqrstvwxyz]ces$/i.test(raw)) {
       return capitalizarInicio(raw.replace(/s$/i, ''));
+    }
+    if (/ones$/i.test(raw)) {
+      return capitalizarInicio(esM ? raw.replace(/ones$/i, 'ona') : raw.replace(/ones$/i, 'ón'));
+    }
+    if (/anes$/i.test(raw)) {
+      return capitalizarInicio(esM ? raw.replace(/anes$/i, 'ana') : raw.replace(/anes$/i, 'án'));
     }
     if (/ores$/i.test(raw)) {
       return capitalizarInicio(esM ? raw.replace(/ores$/i, 'ora') : raw.replace(/ores$/i, 'or'));
@@ -1141,6 +1160,36 @@ document.addEventListener('DOMContentLoaded', () => {
       return capitalizarInicio(raw.replace(/s$/i, ''));
     }
     return capitalizarInicio(raw);
+  }
+
+  function singularizarRasgoActitud(termino, sexo = 'H') {
+    const esM = sexo === 'M';
+    const raw = String(termino || '').trim().replace(/\.$/, '');
+    if (!raw) return '';
+    const low = raw.toLowerCase();
+
+    const irregFrases = {
+      'porte noble': 'Porte noble',
+      'carácter fuerte': 'Carácter fuerte',
+      'sentido peculiar del honor': 'Sentido peculiar del honor',
+      'seguros de sí mismos': esM ? 'Segura de sí misma' : 'Seguro de sí mismo'
+    };
+    if (irregFrases[low]) return irregFrases[low];
+
+    // Frases compuestas como "valientes hasta la temeridad" o "muy inquietos": singularizar el adjetivo clave
+    if (/\s/.test(low)) {
+      const mPrep = raw.match(/^([^\s]+)\s+((?:hasta|con|en|de|para|por|sin)\b.*)$/i);
+      if (mPrep) {
+        return `${singularizarPalabraActitud(mPrep[1], esM)} ${mPrep[2]}`;
+      }
+      const mAdv = raw.match(/^(muy|poco|algo|bastante)\s+([^\s]+)$/i);
+      if (mAdv) {
+        return `${capitalizarInicio(mAdv[1])} ${singularizarPalabraActitud(mAdv[2], esM).toLowerCase()}`;
+      }
+      return capitalizarInicio(raw);
+    }
+
+    return singularizarPalabraActitud(raw, esM);
   }
 
   function parsearOpcionesActitud(raw, sexo = 'H') {
@@ -1164,10 +1213,143 @@ document.addEventListener('DOMContentLoaded', () => {
     return opciones[opciones.length - 1].val;
   }
 
+  const NOMBRES_RAZAS_HISTORIA = {
+    "Dúnedain": { h: ["Aradan", "Barahir", "Halbarad", "Eldarion", "Damrod", "Dirhael", "Valandil"], m: ["Morwen", "Gilraen", "Finduilas", "Ivorwen", "Lothíriel", "Berúthiel"] },
+    "Campesinos": { h: ["Aldor", "Bram", "Milo", "Garrick", "Rowan", "Tomas", "Barney"], m: ["Clara", "Nora", "Rosie", "Hilda", "Marta", "Bess"] },
+    "Burgueses": { h: ["Cebadilla", "Cedric", "Corwin", "Gideon", "Anselm", "Tarin", "Marlowe"], m: ["Beatriz", "Livia", "Mirabel", "Elena", "Celia", "Marga"] },
+    "Rohirrim": { h: ["Éomer", "Erkenbrand", "Elfhelm", "Háma", "Grimbold", "Déorwine", "Ceol"], m: ["Éowyn", "Hild", "Elfhild", "Théodwyn", "Freawine", "Lífa"] },
+    "Beórnidas": { h: ["Beorn", "Grimbeorn", "Beren", "Arnulf", "Vikar", "Thorben", "Hrothgar"], m: ["Astrid", "Bera", "Freya", "Sigrid", "Ingrid", "Thora"] },
+    "H. de los bosques": { h: ["Rúmil", "Arngrim", "Haldir", "Garth", "Wulfstan", "Kaelen", "Brand"], m: ["Silvia", "Aelwen", "Ysolde", "Brynna", "Maia", "Astrid"] },
+    "Dorwinrim": { h: ["Aldamir", "Vëantur", "Castamir", "Doron", "Targon", "Erendis"], m: ["Níniel", "Varda", "Súlima", "Irielle", "Doreth", "Celeste"] },
+    "Lossoth": { h: ["Arvedui", "Kalli", "Ilmar", "Väinö", "Tapio", "Sisu", "Lumi"], m: ["Aino", "Tuuli", "Katri", "Sirkka", "Ilona", "Meri"] },
+    "Dunlendinos": { h: ["Wulf", "Freca", "Bran", "Cadfan", "Madoc", "Gethin", "Tudor"], m: ["Bryn", "Gwenllian", "Rhiannon", "Morwenna", "Elen", "Mair"] },
+    "Hombres del Este": { h: ["Khamûl", "Bór", "Ulfang", "Uldor", "Brodda", "Sargan", "Tark"], m: ["Zara", "Kira", "Sora", "Talia", "Nadia", "Vesper"] },
+    "Haradrim": { h: ["Suladân", "Cassimir", "Zahir", "Tariq", "Farid", "Karim", "Rashid"], m: ["Zafira", "Layla", "Samira", "Nadia", "Soraya", "Yasmin"] },
+    "Corsarios": { h: ["Castamir", "Sangahyando", "Angamaitë", "Drakko", "Vardek", "Korsar"], m: ["Maris", "Sirena", "Nerea", "Corina", "Valeria", "Selene"] },
+    "Variags": { h: ["Khandor", "Varak", "Tarkun", "Dragan", "Batu", "Orkhan"], m: ["Tamina", "Zarina", "Sura", "Darya", "Meral", "Ayla"] },
+    "Núm. Negros": { h: ["Herumor", "Fuinur", "Ar-Pharazôn", "Malakor", "Sauronor", "Zimrahin"], m: ["Zimraphel", "Mirielis", "Beruth", "Morwenis", "Númeniel", "Vanyaris"] },
+    "Elfos Noldor": { h: ["Glorfindel", "Celebrimbor", "Gildor", "Maedhros", "Fingon", "Voronwë", "Erestor"], m: ["Galadriel", "Idril", "Aredhel", "Finduilas", "Nerdanel", "Indis"] },
+    "Elfos Sindar": { h: ["Beleg", "Mablung", "Círdan", "Celeborn", "Thingol", "Orophin", "Daeron"], m: ["Lúthien", "Nimloth", "Celebrían", "Arwen", "Míriel", "Elwing"] },
+    "Elfos Silvanos": { h: ["Legolas", "Haldir", "Rúmil", "Mepandir", "Amroth", "Thranduil", "Lindir"], m: ["Nimrodel", "Tauriel", "Silmarien", "Líriel", "Aranel", "Mithrellas"] },
+    "Medio elfos": { h: ["Elrond", "Elros", "Elladan", "Elrohir", "Dior", "Eärendil"], m: ["Arwen", "Elwing", "Lúthien", "Celebrían", "Galadwen", "Níniel"] },
+    "Enanos": { h: ["Thorin", "Balin", "Dwalin", "Glóin", "Óin", "Bifur", "Gimli", "Thráin"], m: ["Dís", "Kíla", "Bryn", "Thora", "Hilda", "Runa"] },
+    "Hobbits": { h: ["Bilbo", "Frodo", "Meriadoc", "Peregrin", "Samsagaz", "Bandobras", "Folco"], m: ["Rosita", "Lobelia", "Prímula", "Belladona", "Diamante", "Elanor"] },
+    "Umli": { h: ["Ulmor", "Bardin", "Torgrim", "Hakon", "Keld", "Snorri"], m: ["Astrid", "Signe", "Bera", "Greta", "Freja", "Ragnhild"] },
+    "Woses": { h: ["Ghân-buri-Ghân", "Drûg", "Krag", "Thok", "Bûr", "Mog"], m: ["Drûna", "Shala", "Bûra", "Kira", "Moga", "Tala"] },
+    "Medio orcos": { h: ["Grishnákh", "Mauhúr", "Snaga", "Boz", "Krag", "Vorg"], m: ["Grisha", "Vorga", "Kraga", "Skara", "Bura", "Naza"] },
+    "Orcos": { h: ["Azog", "Bolg", "Shagrat", "Gorbag", "Ufthak", "Lagduf", "Muzgash"], m: ["Grima", "Skara", "Urzha", "Barga", "Kruga", "Morgra"] },
+    "Uruk-hai": { h: ["Uglúk", "Lurtz", "Shagrat", "Vraskû", "Lugdush", "Mauhúr"], m: ["Urzha", "Varga", "Karga", "Shagra", "Lugra", "Draka"] },
+    "Medio trolls": { h: ["Gorgor", "Brak", "Thok", "Kragor", "Morg", "Skar"], m: ["Braka", "Thoka", "Gorga", "Kragra", "Morga", "Skara"] },
+    "Trolls": { h: ["Tom", "Bert", "Guille", "Rogrog", "Gorg", "Brog"], m: ["Berta", "Gorga", "Broga", "Troga", "Morga", "Roga"] },
+    "Olog-hai": { h: ["Gorgûn", "Olog", "Brogûn", "Kharg", "Morgûn", "Thrag"], m: ["Gorgûna", "Broga", "Kharga", "Morgûna", "Thraga", "Ologa"] }
+  };
+
+  function obtenerClaveTablaHistoriaRaza(raza) {
+    const raw = String(raza || '').trim();
+    if (!raw) return 'Campesinos';
+    if (NOMBRES_RAZAS_HISTORIA[raw]) return raw;
+    const norm = normalizarNombreRaza(raw);
+    if (NOMBRES_RAZAS_HISTORIA[norm]) return norm;
+    const aliasInv = {
+      'Hombres de los bosques': 'H. de los bosques',
+      'Númenóreanos Negros': 'Núm. Negros',
+      'Elfo Silvano': 'Elfos Silvanos',
+      'Elfo silvano': 'Elfos Silvanos',
+      'Elfo Sindar': 'Elfos Sindar',
+      'Elfo sindar': 'Elfos Sindar',
+      'Elfo Noldor': 'Elfos Noldor',
+      'Elfo noldor': 'Elfos Noldor'
+    };
+    if (aliasInv[raw]) return aliasInv[raw];
+    if (aliasInv[norm]) return aliasInv[norm];
+    return 'Campesinos';
+  }
+
+  function generarNombreAcordeRaza(raza = state.raza, sexo = 'H') {
+    const key = obtenerClaveTablaHistoriaRaza(raza);
+    const poolObj = NOMBRES_RAZAS_HISTORIA[key] || NOMBRES_RAZAS_HISTORIA["Campesinos"];
+    const lista = sexo === 'M' ? poolObj.m : poolObj.h;
+    if (!Array.isArray(lista) || lista.length === 0) return 'Aldor';
+    const actual = (state.datos_generales.nombre || '').trim();
+    const candidatos = lista.filter(n => n.toLowerCase() !== actual.toLowerCase());
+    const fuente = candidatos.length > 0 ? candidatos : lista;
+    return fuente[Math.floor(Math.random() * fuente.length)];
+  }
+
+  function sortearNombreAcordeRaza(sexo = 'H') {
+    const nom = generarNombreAcordeRaza(state.raza, sexo);
+    state.datos_generales.nombre = nom;
+    const inp = document.getElementById('pj-nombre');
+    if (inp) inp.value = nom;
+    recalcularTodo();
+    return nom;
+  }
+
+  function parsearAlturaMetros(estaturaStr, ap1 = {}, sexo = 'H', subgrupo = '') {
+    const txt = String(estaturaStr || '').trim();
+    const mFija = txt.match(/(\d+[.,]\d+)\s*m/i);
+    if (mFija && !/[-–]/.test(txt)) {
+      const n = parseFloat(mFija[1].replace(',', '.'));
+      if (!isNaN(n) && n > 0.3) return n;
+    }
+    const sub = (ap1.subgrupos_fisicos && subgrupo && ap1.subgrupos_fisicos[subgrupo]) ? ap1.subgrupos_fisicos[subgrupo] : ap1;
+    const raw = (sexo === 'M' ? sub.estatura_m : sub.estatura_h) || ap1.estatura_h || '1,75 m';
+    const parsed = parsearOpcionesEstatura(raw);
+    if (parsed.min !== null && parsed.max !== null) return (parsed.min + parsed.max) / 2;
+    const m = String(parsed.fija || '1,75 m').match(/(\d+[.,]\d+)/);
+    return m ? parseFloat(m[1].replace(',', '.')) : 1.75;
+  }
+
+  function estimarPesoAcordeRaza(raza = state.raza, estaturaStr = '', sexo = 'H', subgrupo = '', pesoOficialStr = '') {
+    const off = String(pesoOficialStr || '').trim();
+    if (off) return off;
+
+    const ap1 = obtenerApendice1Raza(raza) || {};
+    const h = parsearAlturaMetros(estaturaStr, ap1, sexo, subgrupo);
+    const key = obtenerClaveTablaHistoriaRaza(raza);
+    const factorSexo = sexo === 'M' ? 0.90 : 1.0;
+
+    // Densidad / complexión basada en Apéndice 1 cuando no figura peso fijo en la tabla
+    const PERFILES_BMI = {
+      "Elfos Silvanos": 19.5,
+      "Elfos Sindar": 20.4,
+      "Elfos Noldor": 21.8,
+      "H. de los bosques": 24.0,
+      "Enanos": 35.5,
+      "Hobbits": 34.0,
+      "Woses": 35.0,
+      "Orcos": 38.0,
+      "Medio orcos": 28.0,
+      "Uruk-hai": 31.5,
+      "Medio trolls": 35.0,
+      "Trolls": 47.0,
+      "Olog-hai": 49.0
+    };
+    const bmi = PERFILES_BMI[key] || 24.0;
+    const kg = Math.max(18, Math.round(h * h * bmi * factorSexo));
+    return `${kg} kg`;
+  }
+
+  function obtenerRasgosEspecialesSugeridosAPA(apaVal, raza = state.raza) {
+    const key = obtenerClaveTablaHistoriaRaza(raza);
+    const esElfo = ['Elfos Noldor', 'Elfos Sindar', 'Elfos Silvanos', 'Medio elfos'].includes(key);
+    if (apaVal <= 25) {
+      return esElfo
+        ? ['Cicatriz antigua en el rostro', 'Secuela de fuego o cautiverio oscuro', 'Semblante endurecido por antiguas batallas']
+        : ['Cicatriz visible en la mejilla', 'Rostro curtido y marcado por el combate', 'Quemadura antigua en la frente'];
+    }
+    if (apaVal >= 85) {
+      return esElfo
+        ? ['Elegancia luminosa de los Primeros Nacidos', 'Porte sereno y voz armoniosa', 'Mirada clara e inolvidable']
+        : ['Porte distinguido y presencia magnética', 'Mirada penetrante y facciones nobles', 'Presencia llamativa'];
+    }
+    return ['Ninguno', 'Tatuaje discreto de clan', 'Mirada atenta y calculadora'];
+  }
+
   function extraerOpcionesRasgosRaza(sexo = 'H', subgrupo = '') {
     const ap1 = obtenerApendice1Raza(state.raza);
     if (!ap1 || Object.keys(ap1).length === 0) {
-      return { estaturaInfo: { opciones: [] }, peso: '', peloOpciones: [], ojosOpciones: [], actitudRasgos: [] };
+      return { estaturaInfo: { opciones: [] }, peso: '', pesoEstimado: '', peloOpciones: [], ojosOpciones: [], actitudRasgos: [] };
     }
     const sub = (ap1.subgrupos_fisicos && subgrupo && ap1.subgrupos_fisicos[subgrupo]) ? ap1.subgrupos_fisicos[subgrupo] : ap1;
     const estRaw = sexo === 'M' ? sub.estatura_m : sub.estatura_h;
@@ -1175,10 +1357,12 @@ document.addEventListener('DOMContentLoaded', () => {
     const peloRaw = (sub.pelo_tipico !== undefined ? sub.pelo_tipico : ap1.pelo_tipico) || '';
     const ojosRaw = (sub.ojos_tipicos !== undefined ? sub.ojos_tipicos : ap1.ojos_tipicos) || '';
     const actRaw = (sub.actitud_tipica !== undefined ? sub.actitud_tipica : ap1.actitud_tipica) || '';
+    const pesoEst = pesoRaw ? pesoRaw : estimarPesoAcordeRaza(state.raza, state.datos_generales?.estatura || estRaw, sexo, subgrupo, '');
 
     return {
       estaturaInfo: parsearOpcionesEstatura(estRaw),
       peso: pesoRaw || '',
+      pesoEstimado: pesoEst,
       peloOpciones: parsearOpcionesColor(peloRaw),
       ojosOpciones: parsearOpcionesColor(ojosRaw),
       actitudRasgos: parsearOpcionesActitud(actRaw, sexo)
@@ -1214,7 +1398,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     poblar('chips-pj-estatura', 'estatura', 'pj-estatura', opts.estaturaInfo.opciones.map(o => o.val));
-    poblar('chips-pj-peso', 'peso', 'pj-peso', opts.peso ? [opts.peso] : []);
+    poblar('chips-pj-peso', 'peso', 'pj-peso', opts.peso ? [opts.peso] : (opts.pesoEstimado ? [opts.pesoEstimado] : []));
     poblar('chips-pj-pelo', 'pelo', 'pj-pelo', opts.peloOpciones.map(o => o.val));
     poblar('chips-pj-ojos', 'ojos', 'pj-ojos', opts.ojosOpciones.map(o => o.val));
 
@@ -1228,6 +1412,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (!actCombos.includes(t)) actCombos.push(t);
     });
     poblar('chips-pj-actitud', 'actitud', 'pj-actitud', actCombos);
+
+    const apaActual = (state.caracteristicas.apariencia && state.caracteristicas.apariencia.valor) || 50;
+    poblar('chips-pj-especial', 'especial', 'pj-especial', obtenerRasgosEspecialesSugeridosAPA(apaActual, state.raza));
   }
 
   function aplicarRasgosFisicosRaza(sexo = "H", subgrupo = "") {
@@ -1241,6 +1428,7 @@ document.addEventListener('DOMContentLoaded', () => {
       estConcreta = `${randM.toFixed(2).replace('.', ',')} m`;
     }
 
+    const pesoConcreto = opts.peso || estimarPesoAcordeRaza(state.raza, estConcreta, sexo, subgrupo, '');
     const peloConcreto = elegirPonderado(opts.peloOpciones);
     const ojosConcreto = elegirPonderado(opts.ojosOpciones);
 
@@ -1260,12 +1448,20 @@ document.addEventListener('DOMContentLoaded', () => {
       }
     }
 
+    const apaActual = (state.caracteristicas.apariencia && state.caracteristicas.apariencia.valor) || 50;
+    let especialConcreto = state.datos_generales.especial || '';
+    if (!especialConcreto && (apaActual <= 25 || apaActual >= 85)) {
+      const sugsEsp = obtenerRasgosEspecialesSugeridosAPA(apaActual, state.raza);
+      especialConcreto = sugsEsp[Math.floor(Math.random() * sugsEsp.length)] || '';
+    }
+
     const rasgos = [
       { campo: 'estatura', elId: 'pj-estatura', val: estConcreta || "" },
-      { campo: 'peso', elId: 'pj-peso', val: opts.peso || "" },
+      { campo: 'peso', elId: 'pj-peso', val: pesoConcreto || "" },
       { campo: 'pelo', elId: 'pj-pelo', val: peloConcreto },
       { campo: 'ojos', elId: 'pj-ojos', val: ojosConcreto },
       { campo: 'actitud', elId: 'pj-actitud', val: actConcreta },
+      { campo: 'especial', elId: 'pj-especial', val: especialConcreto }
     ];
     for (const r of rasgos) {
       state.datos_generales[r.campo] = r.val;
@@ -3032,7 +3228,7 @@ document.addEventListener('DOMContentLoaded', () => {
         configExtraHtml = `
           <div class="form-row" style="margin-top: 8px;">
             <label>Sortilegio${numSpells > 1 ? 's' : ''} o lista ligada (+${numSpells} lanzamiento/día sin gastar PP, longitud mín. 1 m):</label>
-            <input type="text" class="inp-obj-sortilegio" data-slot="${idx}" value="${escapeHtmlSimple(slot.obj_sortilegio || '')}" placeholder="Ej. Ley de la luz, Escudo místico o cualquiera conocido">
+            <input type="text" class="inp-obj-sortilegio" data-slot="${idx}" value="${escapeHtmlSimple(slot.obj_sortilegio || '')}" placeholder="Ej. Ley de la luz, Escudo (Vías de la Esencia) o cualquiera conocido">
           </div>
         `;
       } else {
@@ -5412,11 +5608,13 @@ document.addEventListener('DOMContentLoaded', () => {
       if (state.historial_bonos_habilidades[armId]) esp2 += state.historial_bonos_habilidades[armId];
       if (state.historial_bonos_habilidades.mm_todas) esp2 += state.historial_bonos_habilidades.mm_todas;
     }
-    if (state.equipo_protector && state.equipo_protector.grebas) esp2 -= 5;
 
     const esp1Racial = obtenerBonoRacialHabilidad(armId, "mm", "MM");
-    const bonoTotalMM = bonoGrado + bonoCarac + armMeta.esp1 + esp1Racial + esp2;
-    const esGratis = armId === "sin_armadura" || bonoTotalMM >= 10;
+    // El umbral >= +10 para recibir la armadura gratis (Sec. 3.71) no se pierde por llevar grebas (-5 MM)
+    const bonoSinGrebas = bonoGrado + bonoCarac + armMeta.esp1 + esp1Racial + esp2;
+    const penGrebas = (state.equipo_protector && state.equipo_protector.grebas) ? 5 : 0;
+    const bonoTotalMM = bonoSinGrebas - penGrebas;
+    const esGratis = armId === "sin_armadura" || bonoSinGrebas >= 10;
 
     return {
       id: armId,
@@ -5425,6 +5623,7 @@ document.addEventListener('DOMContentLoaded', () => {
       precio_me: armMeta.precio_me,
       gTot,
       bonoGrado,
+      bonoSinGrebas,
       bonoTotalMM,
       bono: bonoTotalMM,
       esGratis
@@ -5466,9 +5665,15 @@ document.addEventListener('DOMContentLoaded', () => {
       brazales: /brazal/i,
       grebas: /greba/i
     };
-    const histObj = (state.elecciones_historial || []).find(
-      s => s.tipo === "objetos_especiales" && regexMap[tipo] && regexMap[tipo].test(s.nombre_obj || "")
-    );
+    const histObj = (state.elecciones_historial || []).find(s => {
+      if (!s || s.tipo !== "objetos_especiales") return false;
+      const sub = s.subtipo_obj || (s.rango === '61-89' ? 'sortilegios_diarios' : (s.arma_id_obj ? 'arma_magica' : 'bono_habilidad'));
+      // Los objetos que lanzan sortilegios (p. ej. "Escudo" de Vías de la Esencia), armas mágicas o anillos/talismán NO son escudos/yelmos/grebas físicos
+      if (sub === 'sortilegio_extra' || sub === 'sortilegios_diarios' || sub === 'arma_magica') return false;
+      const nom = s.nombre_obj || "";
+      if (/m[íi]stic|sortilegio|conjuro|hechizo|vara|varita|b[áa]culo|talism[áa]n|amuleto|anillo/i.test(nom)) return false;
+      return regexMap[tipo] && regexMap[tipo].test(nom);
+    });
     if (histObj) {
       return { disponible: true, etiqueta: `✓ Historial (${histObj.nombre_obj})`, item: null };
     }
@@ -5769,7 +5974,10 @@ document.addEventListener('DOMContentLoaded', () => {
         if (meta.id === "sin_armadura") {
           textoOpt = `Sin armadura (Gratis — ${info.gTot} gr., Bono MM ${bonoSigno})`;
         } else if (info.esGratis) {
-          textoOpt = `${meta.label} — ✓ GRATIS (${info.gTot} gr., Bono MM ${bonoSigno} ≥ +10)`;
+          const notaGrebas = info.bonoSinGrebas !== info.bonoTotalMM
+            ? `Bono MM ${bonoSigno} c/grebas (${info.bonoSinGrebas >= 0 ? '+' : ''}${info.bonoSinGrebas} base ≥ +10)`
+            : `Bono MM ${bonoSigno} ≥ +10`;
+          textoOpt = `${meta.label} — ✓ GRATIS (${info.gTot} gr., ${notaGrebas})`;
         } else if (comprada) {
           textoOpt = `${meta.label} — ✓ Comprada en ST-4 (${meta.precio}, Bono MM ${bonoSigno})`;
         } else {
@@ -8480,9 +8688,11 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   const DESCRIPCIONES_SECUNDARIAS_HISTORIA = {
+    acrobacia: "desarrolló agilidad acrobática para sortear obstáculos y caídas",
     acrobacias: "desarrolló agilidad acrobática para sortear obstáculos y caídas",
     actuar: "aprendió a fingir papeles y mover emociones ante un público",
     armeria: "conoce la forja y el temple de armas de guerra",
+    baile: "reproduce danzas y movimientos rituales con pasmosa soltura",
     caligrafia: "traza manuscritos y sellos con pulso refinado",
     cambiar_forma: "cultivó el don ancestral de mudar su forma en oso",
     cantar: "mantiene vivos cantares y baladas antiguas con su voz",
@@ -8490,24 +8700,42 @@ document.addEventListener('DOMContentLoaded', () => {
     carpinteria: "trabaja la madera con precisión práctica y artesanal",
     cavar: "domina la excavación de galerías, trincheras y túneles",
     cazar: "sabe seguir huellas, tender trampas y cobrar piezas en campo abierto",
+    climatologia: "lee las nubes, vientos y señales del cielo para anticipar tormentas",
     cocinar: "sabe improvisar sustento y buen rancho incluso en ruta",
     comerciar: "domina el regateo, las tasas y el valor real de cada mercancía",
+    conocimiento_cielos: "se orienta bajo las estrellas y mide los ciclos del firmamento",
+    conocimiento_cuevas: "reconoce el trazado natural de grutas y pasos subterráneos",
+    construir_trampas: "improvisa cepos y trampas ocultas con los recursos del terreno",
     contorsionismo: "aprendió a escurrirse por huecos imposibles y soltarse de ataduras",
+    cordeleria: "domina nudos firmes, amarres y maniobras con cuerdas en altura",
     curar: "conoce emplastos, hierbas y cuidados para sanar heridas graves",
     curtido: "curte cueros y prepara arreos resistentes para la intemperie",
+    dar_volteretas: "absorbe golpes y rodamientos bruscos con agilidad instintiva",
     diplomacia: "sabe negociar pactos y templar ánimos hostiles",
+    esquiar: "se desliza con destreza sobre nieve y hielo en pasos invernales",
     forrajear: "encuentra agua, raíces y refugio donde otros solo ven yermo",
+    hacer_flechas: "empluma y talla flechas equilibradas en campaña",
     heraldica: "reconoce blasones, linajes y emblemas de antiguos reinos",
     herreria: "pasó horas junto al yunque y la fragua dominando el hierro",
+    jugar: "conoce los entresijos del azar y los lances de taberna",
+    mana: "despliega notable maña manual, trucos visuales y escamoteos veloces",
     mando: "ejerce autoridad natural sobre compañeros y cuadrillas en peligro",
+    meditacion: "acalla la mente en serenos trances meditativos",
+    musica: "arranca melodías y conoce la escritura musical",
     navegar: "lee corrientes, estrellas y vientos para orientarse en el mar",
+    oratoria: "mueve voluntades y serena o enciende los ánimos con su palabra",
     orfebreria: "posee vista y pulso delicado para gemas, filigranas y metales nobles",
+    pastoreo: "guía y ampara rebaños y bestias mansas con voz firme",
     poesia: "compone versos y enigmas al modo de los antiguos cronistas",
     primeros_auxilios: "sabe restañar hemorragias y entablillar fracturas en pleno lance",
     remar: "bregó en botes y galeras manteniendo el ritmo bajo tormenta",
+    senales: "transmite avisos a distancia por destellos, humos y toques",
     tactica: "evalúa el terreno y la disposición de fuerzas antes de entablar combate",
+    tallar_madera: "talla madera y hueso con pulso paciente y detalle fino",
     timonear: "gobierna el timón entre bajíos, arrecifes y marejadas",
-    tocar_instrumento: "arranca melodías memorables de un instrumento viajero"
+    tocar_instrumento: "arranca melodías memorables de un instrumento viajero",
+    trabajar_cuero: "curte pieles y cose arreos y armaduras de cuero",
+    zambullirse: "salta desde alturas al agua controlando la caída"
   };
 
   const NOMBRES_CARACS_HISTORIA = {
@@ -8581,25 +8809,31 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!s) return '';
     if (/saco de dormir.*manta/i.test(s)) return 'una manta de lana';
     if (/yesca\s+y\s+pedernal/i.test(s)) return 'yesca y pedernal';
+    if (/^gran pan\b/i.test(s)) return 'gran pan';
     if (/pan de viaje|lembas/i.test(s)) return /lembas/i.test(s) && !/pan de viaje/i.test(s) ? 'pan élfico lembas' : 'pan de viaje';
     s = s.replace(/\s*\([^)]*\)/g, '').replace(/\s*\/.*$/, '').trim();
     const low = s.toLowerCase();
     if (!low) return '';
     if (/^(un|una|unos|unas)\s+/i.test(low)) return low;
-    if (/^(mirenna|athelas|ul-naur|arlan|miruvor|jojoba|regglen|delrean|suranie|kelventari)$/i.test(low)) {
+    const esHierbaST5 = (REGLAS_MERP.tablaST5 || []).some(h => {
+      const nH = String(h.nombre || '').replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
+      return nH && (nH === low || low.startsWith(nH));
+    });
+    if (esHierbaST5 || /^(mirenna|athelas|ul-naur|arlan|miruvor|jojoba|jojojopo|regglen|delrean|suranie|kelventari|rewk|vinuk|witan|thurl)$/i.test(low)) {
       return `una dosis de ${low}`;
     }
+    if (/^(escarpias|estacas)\b/i.test(low)) return `unas ${low}`;
+    if (/^(pantalones|pivotes|brazales)\b/i.test(low)) return `unos ${low}`;
     if (/^(boleadoras|provisiones|raciones|ropas|herramientas|flechas|alforjas|botas|grebas|pieles|hierbas|vendas|virotes|saetas|monedas)/i.test(low)) {
       return low;
     }
     if (/^(aceite|agua|sal|tinta|vino|cerveza|aguardiente)/i.test(low)) {
       return `un frasco de ${low}`;
     }
-    if (/^(caballo|poni|poney|corcel|mulo|asno|barco|bote|carromato|carro|arco|escudo|yelmo|laúd|cuchillo|puñal|bastón|frasco|equipo|saco|farol|candil|espejo|pedernal|odre|carcaj|sombrero|cinturón|zurrón|martillo|pico|catalejo|garfio|anillo|broche|amuleto|medallón|talismán|brazalete|cuerno|silbato|pergamino|libro|diario|tintero|estuche|ganzúa)/i.test(low)) {
+    if (/^(caballo|poni|poney|corcel|mulo|asno|barco|bote|carromato|carro|arco|escudo|yelmo|laúd|cuchillo|puñal|bastón|frasco|equipo|saco|farol|candil|espejo|pedernal|odre|carcaj|sombrero|cinturón|cinto|zurrón|martillo|pico|catalejo|garfio|anillo|broche|amuleto|medallón|talismán|brazalete|cuerno|silbato|pergamino|libro|diario|tintero|estuche|ganzúa|petate|sobretodo|juego)/i.test(low)) {
       if (low === 'ganzúa') return 'un juego de ganzúas';
       return `un ${low}`;
     }
-    if (/^brazales/i.test(low)) return 'unos brazales';
     if (/^hacha/i.test(low)) return `un ${low}`;
     return `una ${low}`;
   }
@@ -8769,15 +9003,13 @@ document.addEventListener('DOMContentLoaded', () => {
     return null;
   }
 
-  function analizarPerfilPersonajeHistoria() {
-    const dg = state.datos_generales || {};
-    const ap1 = obtenerApendice1Raza(state.raza) || {};
-    const sexo = obtenerSexoSeleccionado();
-    const esMujer = sexo === 'M';
-    const subgrupo = obtenerSubgrupoSeleccionado();
-    const culturaBase = CULTURA_ORIGEN_HISTORIA[state.raza] || {
-      h: (state.raza || 'viajero').toLowerCase(),
-      m: (state.raza || 'viajera').toLowerCase(),
+  function obtenerCulturaRaza(raza = state.raza) {
+    const raw = String(raza || '').trim();
+    if (CULTURA_ORIGEN_HISTORIA[raw]) return CULTURA_ORIGEN_HISTORIA[raw];
+    const key = obtenerClaveTablaHistoriaRaza(raw);
+    return CULTURA_ORIGEN_HISTORIA[key] || {
+      h: (raw || 'viajero').toLowerCase(),
+      m: (raw || 'viajera').toLowerCase(),
       tierras: ["tierras fronterizas de la Tierra Media"],
       linaje: "forjado por los avatares de la Tercera Edad",
       costumbres: "sigue los usos antiguos de su tierra",
@@ -8786,6 +9018,15 @@ document.addEventListener('DOMContentLoaded', () => {
       miedo_sg: "",
       gancho: ["emprender camino ante tiempos inciertos"]
     };
+  }
+
+  function analizarPerfilPersonajeHistoria() {
+    const dg = state.datos_generales || {};
+    const ap1 = obtenerApendice1Raza(state.raza) || {};
+    const sexo = obtenerSexoSeleccionado();
+    const esMujer = sexo === 'M';
+    const subgrupo = obtenerSubgrupoSeleccionado();
+    const culturaBase = obtenerCulturaRaza(state.raza);
 
     const cultura = Object.assign({}, culturaBase);
     if (state.raza === 'Haradrim' && subgrupo) {
@@ -8953,6 +9194,10 @@ document.addEventListener('DOMContentLoaded', () => {
         const nom = String(it.nombre || it.item || '').trim().toLowerCase();
         if (!nom) return false;
         if (protectoresSet.has(nom)) return false;
+        if (protectoresSet.has('escudo') && /^escudo\b/.test(nom)) return false;
+        if (protectoresSet.has('yelmo') && /^yelmo\b/.test(nom)) return false;
+        if (protectoresSet.has('brazales') && /^brazal/.test(nom)) return false;
+        if (protectoresSet.has('grebas') && /^greba/.test(nom)) return false;
         if (equipoVistos.has(nom)) return false;
         equipoVistos.add(nom);
         return true;
@@ -9082,10 +9327,10 @@ document.addEventListener('DOMContentLoaded', () => {
   function formatearActitudNarrativa(rawAct, esMujer) {
     const t = String(rawAct || '').trim().replace(/\.$/, '');
     if (!t) return '';
-    // Si quedó en plural de Apéndice 1 o lleva "Porte noble, ...", singularizar y pulir
-    const tienePluralTipico = /\b(altivos|apasionados|inquisitivos|tranquilos|calmos|felices|profundos|alegres|conservadores|pacíficos|conformistas|prácticos|resistentes|directos|nobles|orgullosos|sobrios|desconfiados|tenaces|introvertidos|crueles|ariscos)\b/i.test(t);
-    const items = tienePluralTipico
-      ? parsearOpcionesActitud(t, esMujer ? 'M' : 'H').map((p, i) => (i === 0 ? p.toLowerCase() : p.toLowerCase()))
+    // Singularizar y ajustar género siempre que aparezcan plurales terminados en -s (excepto singular cortés)
+    const tienePlural = /\b(?!cort[eé]s\b)\w+(?:ones|anes|ores|ces|les|os|as|tes|es)\b/i.test(t);
+    const items = (tienePlural || esMujer)
+      ? parsearOpcionesActitud(t, esMujer ? 'M' : 'H').map(p => p.toLowerCase())
       : [t.charAt(0).toLowerCase() + t.slice(1)];
     if (items.length === 1) {
       if (/^porte noble$/i.test(items[0])) return 'un porte noble y distinguido';
@@ -9118,13 +9363,27 @@ document.addEventListener('DOMContentLoaded', () => {
     else if (pel) piezas.push(`lleva el cabello ${pel.toLowerCase()}`);
     else if (ojs) piezas.push(`destaca por sus ojos ${ojs.toLowerCase()}`);
 
+    const claveRaza = obtenerClaveTablaHistoriaRaza(perfil.raza);
+    const esElfo = ['Elfos Noldor', 'Elfos Sindar', 'Elfos Silvanos', 'Medio elfos'].includes(claveRaza);
     if (perfil.apaVal >= 85) {
       piezas.push(modoTecnico ? "posee un porte llamativo y noble (APA alta)" : "posee una prestancia noble que atrae las miradas");
+    } else if (perfil.apaVal <= 20) {
+      if (esElfo) {
+        piezas.push(modoTecnico
+          ? "pese a su linaje élfico, luce facciones muy castigadas o cicatrices marcadas (APA muy baja)"
+          : "pese a la legendaria hermosura de los Primeros Nacidos, antiguas cicatrices y penurias oscurecieron sus facciones hasta darle un aspecto severo e inquietante");
+      } else {
+        piezas.push("muestra un semblante severo y marcado por duras cicatrices");
+      }
     } else if (perfil.apaVal <= 35) {
-      piezas.push("muestra un semblante duro y marcado por las penurias");
+      piezas.push(esElfo
+        ? "lejos de la gracia luminosa habitual en su pueblo, muestra un semblante duro y marcado por las penurias"
+        : "muestra un semblante duro y marcado por las penurias");
     }
 
-    if (f.especial) piezas.push(`como rasgo inconfundible, ${f.especial.replace(/\.$/, '').charAt(0).toLowerCase() + f.especial.replace(/\.$/, '').slice(1)}`);
+    if (f.especial && !/^ningun/i.test(f.especial)) {
+      piezas.push(`como rasgo inconfundible, ${f.especial.replace(/\.$/, '').charAt(0).toLowerCase() + f.especial.replace(/\.$/, '').slice(1)}`);
+    }
     return piezas;
   }
 
@@ -9182,6 +9441,25 @@ document.addEventListener('DOMContentLoaded', () => {
     return elegirDeLista(lista, varIdx);
   }
 
+  function adaptarLinajeGenero(linajeStr, esMujer) {
+    const s = String(linajeStr || '').trim();
+    if (!s || !esMujer) return s;
+    return s
+      .replace(/^criado\b/i, 'criada')
+      .replace(/^hijo\b/i, 'hija')
+      .replace(/^heredero\b/i, 'heredera')
+      .replace(/^nacido\b/i, 'nacida')
+      .replace(/^curtido\b/i, 'curtida')
+      .replace(/^forjado\b/i, 'forjada')
+      .replace(/^portador\b/i, 'portadora')
+      .replace(/^emparentado\b/i, 'emparentada')
+      .replace(/^guerrero\b/i, 'guerrera')
+      .replace(/^vástago\b/i, 'descendiente')
+      .replace(/\bendurecido\b/i, 'endurecida')
+      .replace(/\bsuspendido\b/i, 'suspendida')
+      .replace(/\brechazado por unos y temido por otros\b/i, 'rechazada por unos y temida por otros');
+  }
+
   function resolverLinajeCultura(perfil, varIdx) {
     const linajes = Array.isArray(perfil.cultura?.linajes) ? perfil.cultura.linajes : null;
     if (linajes && linajes.length > 0) {
@@ -9190,17 +9468,19 @@ document.addEventListener('DOMContentLoaded', () => {
         ? (linajes.find(item => item.id === selId || item.label === selId) || linajes[varIdx % linajes.length])
         : linajes[varIdx % linajes.length];
       if (elegido) {
-        return (perfil.esMujer && elegido.desc_f) ? elegido.desc_f : (elegido.desc || elegido.label || '');
+        if (perfil.esMujer && elegido.desc_f) return elegido.desc_f;
+        return adaptarLinajeGenero(elegido.desc || elegido.label || '', perfil.esMujer);
       }
     }
-    return perfil.cultura?.linaje || '';
+    if (perfil.esMujer && perfil.cultura?.linaje_f) return perfil.cultura.linaje_f;
+    return adaptarLinajeGenero(perfil.cultura?.linaje || '', perfil.esMujer);
   }
 
   function actualizarSelectoresCulturaHistoria() {
     const selOrigen = document.getElementById('select-historia-origen');
     const wrapEstirpe = document.getElementById('wrap-historia-estirpe');
     const selEstirpe = document.getElementById('select-historia-estirpe');
-    const cultura = CULTURA_ORIGEN_HISTORIA[state.raza] || {};
+    const cultura = obtenerCulturaRaza(state.raza) || {};
 
     if (selOrigen) {
       let tierras = Array.isArray(cultura.tierras) ? cultura.tierras : [];
@@ -9241,20 +9521,22 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function describirEtapaCamino(nivel, primeraPersona) {
+  function describirEtapaCamino(nivel, primeraPersona, esMujer = false) {
     if (nivel <= 1) {
       return primeraPersona
         ? 'En estos albores de mi andadura lejos de los refugios conocidos'
         : 'En los albores de su andadura más allá de los refugios conocidos';
     }
+    const curt = esMujer ? 'Curtida' : 'Curtido';
+    const vet = esMujer ? 'Veterana' : 'Veterano';
     if (nivel <= 3) {
       return primeraPersona
-        ? 'Curtido ya tras mis primeras jornadas de camino y peligro'
-        : 'Curtido ya tras sus primeras jornadas de viaje y peligro';
+        ? `${curt} ya tras mis primeras jornadas de camino y peligro`
+        : `${curt} ya tras sus primeras jornadas de viaje y peligro`;
     }
     return primeraPersona
-      ? 'Veterano ya de largas travesías y lances arduos'
-      : 'Veterano de largas travesías y lances arduos';
+      ? `${vet} ya de largas travesías y lances arduos`
+      : `${vet} de largas travesías y lances arduos`;
   }
 
   function nombreProfesionArticulo(profesion, esMujer = false, modo = 'del') {
@@ -9417,7 +9699,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (actNarr) {
         p1 += /^un\s+/i.test(actNarr)
           ? ` En el trato cercano muestra ${actNarr}.`
-          : ` En el trato cercano delata un carácter ${actNarr}.`;
+          : ` En el trato cercano se muestra ${actNarr}.`;
       }
     }
 
@@ -9457,7 +9739,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const histDetallesVar = (perfil.historialSlots || [])
       .map(sl => describirEleccionHistorial(sl, true, varIdx))
       .filter(Boolean);
-    const detallesP3 = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetallesNarr;
+    const detallesP3Raw = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetallesNarr;
+    const detallesP3 = Array.from(new Set(detallesP3Raw));
     if (detallesP3.length > 0) {
       piezasHist.push(`Su pasado dejó huellas decisivas: ${unirListaEs(detallesP3)}.`);
     }
@@ -9472,7 +9755,7 @@ document.addEventListener('DOMContentLoaded', () => {
       piezasHist.push(`Su temperamento umli acusa la huella térmica de su linaje, ${climaU}.`);
     }
     if (['Orcos', 'Uruk-hai', 'Trolls', 'Olog-hai'].includes(state.raza)) {
-      piezasHist.push(state.luz_entorno === 'luz_directa' ? 'Resiente con amargura la crudeza de la luz solar directa.' : 'Se mueve con mayor soltura protegido por la penumbra y la noche.');
+      piezasHist.push(state.luz_entorno === 'luz_directa' ? 'Resiente con amargura la crudeza de la luz solar directa.' : `Se mueve con mayor soltura ${perfil.esMujer ? 'protegida' : 'protegido'} por la penumbra y la noche.`);
     }
     if (perfil.cultura.prejuicio_sg) {
       piezasHist.push(capitalizarInicio(perfil.cultura.prejuicio_sg) + '.');
@@ -9487,15 +9770,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const armasTxt = armasNarr.length > 0 ? unirListaEs(armasNarr) : "armamento ligero";
     const protNarr = formatearProtectoresNarrativo(perfil.protectores);
     const protTxt = protNarr.length > 0 ? ` junto con ${unirListaEs(protNarr)}` : '';
-    const armaduraTxt = perfil.armadura === 'sin armadura' ? 'ropas de viaje sin armadura pesada' : `vestido con ${perfil.armadura.toLowerCase()}`;
+    const vestida = perfil.esMujer ? 'vestida' : 'vestido';
+    const armaduraTxt = perfil.armadura === 'sin armadura' ? 'ropas de viaje sin armadura pesada' : `${vestida} con ${perfil.armadura.toLowerCase()}`;
     const eqNarr = perfil.equipoCompradoNombres.map(limpiarNombreObjetoNarrativo).filter(Boolean);
     const eqExtra = eqNarr.length > 0 ? `; además lleva ${unirListaEs(eqNarr)}` : '';
-    const etapaTxt = describirEtapaCamino(perfil.nivel, false);
+    const etapaTxt = describirEtapaCamino(perfil.nivel, false, perfil.esMujer);
+    const armada = perfil.esMujer ? 'armada' : 'armado';
+    const movida = perfil.esMujer ? 'movida' : 'movido';
+    const dispuesta = perfil.esMujer ? 'dispuesta' : 'dispuesto';
+    const resuelta = perfil.esMujer ? 'resuelta' : 'resuelto';
 
     const ganchos = [
-      `${etapaTxt}, emprende el camino armado con ${armasTxt}, ${armaduraTxt}${protTxt}${eqExtra}, ${perfil.riquezaNarr}, movido por el propósito de ${ganchoElegido}.`,
-      `Ya dispuesto para la travesía, ${nom} ciñe ${armasTxt} sobre ${armaduraTxt}${protTxt}${eqExtra} y parte ${perfil.riquezaNarr}; su mirada está puesta en ${ganchoElegido}.`,
-      `Cuando deja atrás los linderos conocidos, ${etapaTxt.toLowerCase()}, porta ${armasTxt} y ${armaduraTxt}${protTxt}${eqExtra}, ${perfil.riquezaNarr}, resuelto a ${ganchoElegido}.`
+      `${etapaTxt}, emprende el camino ${armada} con ${armasTxt}, ${armaduraTxt}${protTxt}${eqExtra}, ${perfil.riquezaNarr}, ${movida} por el propósito de ${ganchoElegido}.`,
+      `Ya ${dispuesta} para la travesía, ${nom} ciñe ${armasTxt} sobre ${armaduraTxt}${protTxt}${eqExtra} y parte ${perfil.riquezaNarr}; su mirada está puesta en ${ganchoElegido}.`,
+      `Cuando deja atrás los linderos conocidos, ${etapaTxt.toLowerCase()}, porta ${armasTxt} y ${armaduraTxt}${protTxt}${eqExtra}, ${perfil.riquezaNarr}, ${resuelta} a ${ganchoElegido}.`
     ];
     const p4 = ganchos[varIdx % ganchos.length];
 
@@ -9510,9 +9798,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const linajeElegido = resolverLinajeCultura(perfil, varIdx);
     const linajeDesc = linajeElegido ? ` Como ${linajeElegido}, aprendí pronto nuestra herencia:` : '';
 
+    const salida = perfil.esMujer ? 'salida' : 'salido';
     const inicios = [
       `Me llaman ${nom}. Soy ${artGent} de ${tierraElegida}.${linajeDesc} En nuestra tierra uno aprende que ${perfil.cultura.costumbres}.`,
-      `Si alguien pregunta por mí en las posadas del camino, di que soy ${nom}, ${artGent} salido de ${tierraElegida}.${linajeDesc} Allí ${perfil.cultura.costumbres}.`,
+      `Si alguien pregunta por mí en las posadas del camino, di que soy ${nom}, ${artGent} ${salida} de ${tierraElegida}.${linajeDesc} Allí ${perfil.cultura.costumbres}.`,
       `Vengo de ${tierraElegida}. Me llaman ${nom}, y sé bien lo que pesa el nombre de mi pueblo:${linajeDesc} entre los míos se dice que ${perfil.cultura.costumbres}.`
     ];
     let p1 = inicios[varIdx % inicios.length];
@@ -9558,7 +9847,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const histDetallesVar = (perfil.historialSlots || [])
       .map(sl => describirEleccionHistorial(sl, true, varIdx))
       .filter(Boolean);
-    const detallesP3 = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetallesNarr;
+    const detallesP3Raw = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetallesNarr;
+    const detallesP3 = Array.from(new Set(detallesP3Raw));
     if (detallesP3.length > 0) {
       p3Partes.push(`Mi propia vida dejó marcas claras: ${unirListaEs(detallesP3)}.`);
     }
@@ -9577,8 +9867,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const protTxt = protNarr.length > 0 ? ` más ${unirListaEs(protNarr)}` : '';
     const eqNarr = perfil.equipoCompradoNombres.map(limpiarNombreObjetoNarrativo).filter(Boolean);
     const eqExtra = eqNarr.length > 0 ? `, junto con ${unirListaEs(eqNarr)}` : '';
-    const etapaTxt = describirEtapaCamino(perfil.nivel, true);
-    const p4 = `${etapaTxt}, parto con ${armasTxt}, ${armaduraTxt}${protTxt}${eqExtra}, y ${perfil.riquezaNarr}. Salgo al ancho mundo dispuesto a ${ganchoElegido}.`;
+    const etapaTxt = describirEtapaCamino(perfil.nivel, true, perfil.esMujer);
+    const dispuesta = perfil.esMujer ? 'dispuesta' : 'dispuesto';
+    const p4 = `${etapaTxt}, parto con ${armasTxt}, ${armaduraTxt}${protTxt}${eqExtra}, y ${perfil.riquezaNarr}. Salgo al ancho mundo ${dispuesta} a ${ganchoElegido}.`;
 
     return [p1, p2, p3, p4].filter(Boolean).join('\n\n');
   }
@@ -9895,6 +10186,9 @@ document.addEventListener('DOMContentLoaded', () => {
       recalcularTodo,
       describirEleccionHistorial,
       actualizarSelectoresCulturaHistoria,
+      estimarPesoAcordeRaza,
+      generarNombreAcordeRaza,
+      sortearNombreAcordeRaza,
       getState: () => state
     };
   }

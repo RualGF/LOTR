@@ -876,7 +876,10 @@
         </div>
         <div class="form-row">
           <label for="pj-nombre">Nombre:</label>
-          <input type="text" id="pj-nombre" value="" placeholder="Ej. Aragorn, Varak, etc.">
+          <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
+            <input type="text" id="pj-nombre" value="" placeholder="Ej. Aragorn, Varak, etc." style="flex: 1; min-width: 180px;">
+            <button type="button" id="btn-sortear-nombre" class="btn btn-sm btn-secondary" title="Genera un nombre al azar acorde con la raza y el sexo elegidos">🎲 Nombre al azar</button>
+          </div>
         </div>
         <div class="form-grid-2">
           <div class="form-row">
@@ -910,6 +913,7 @@
         <div class="form-row">
           <label for="pj-especial">Rasgos o Rasgo Especial:</label>
           <input type="text" id="pj-especial" value="" placeholder="Ej. Ninguno de momento">
+          <div id="chips-pj-especial" class="rasgo-chips-row"></div>
         </div>
         <div class="form-grid-2">
           <div class="form-row">
@@ -1344,8 +1348,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261117a"></script>
-  <script src="js/dados.js?v=20261117a"></script>
-  <script src="js/app.js?v=20261117a"></script>
+  <script src="js/reglas.js?v=20261121a"></script>
+  <script src="js/dados.js?v=20261121a"></script>
+  <script src="js/app.js?v=20261121a"></script>
 </body>
 </html>
