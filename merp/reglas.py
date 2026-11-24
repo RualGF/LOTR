@@ -729,7 +729,7 @@ APENDICE1_RAZAS = {
         "ciclo_vital": "80-100 años.",
         "resistencias": "Normal.",
         "resistencias_num": {},
-        "capacidades_especiales": "Los animales salvajes nunca les atacan si no se les provoca. Linaje noble/Cambiante: acceso a Cambiar de forma (+2 grados/nivel, MT-2).",
+        "capacidades_especiales": "Los animales salvajes nunca les atacan si no se les provoca. Linaje noble/Cambiante: acceso a Cambiar de forma (+2 grados/nivel).",
         "miedos_incapacidades": "Evitan las ciudades.",
         "actitud": "Solitarios, generosos, normalmente tranquilos; guerreros fieros e incontrolables si se enfurecen.",
         "actitud_tipica": "Solitarios, generosos, tranquilos",
@@ -748,7 +748,7 @@ APENDICE1_RAZAS = {
             "carac": "intuicion",
             "sufijo": "MT-2",
             "grados_por_nivel": 2,
-            "nota": "Solo beórnidas nobles (Cambiantes). +2 grados/nivel (Pág. 93).",
+            "nota": "Solo beórnidas nobles (Cambiantes). +2 grados/nivel.",
         },
         "bono_bo_todas": 0,
         "bono_bd": 0,
@@ -1062,7 +1062,7 @@ APENDICE1_RAZAS = {
         "profesiones_raras": [],
         "restriccion_texto": "Ninguna (muchos sabios y bardos).",
         "restriccion_presencia_top": 1,
-        "restriccion_presencia_texto": "Cada elfo Noldor debe asignar su valor más alto (1.º) a la Presencia (Sección 2.21, Pág. 14).",
+        "restriccion_presencia_texto": "Cada elfo Noldor debe asignar su valor más alto (1.º) a la Presencia.",
         "bonos_primarias": {"usar_objetos": 20},
         "bonos_primarias_por_profesion": {},
         "bonos_secundarias": {},
@@ -1095,7 +1095,7 @@ APENDICE1_RAZAS = {
         "profesiones_raras": [],
         "restriccion_texto": "Ninguna.",
         "restriccion_presencia_top": 2,
-        "restriccion_presencia_texto": "Cada elfo Sindar debe asignar uno de sus dos valores más altos (Top 2) a la Presencia (Sección 2.21, Pág. 14).",
+        "restriccion_presencia_texto": "Cada elfo Sindar debe asignar uno de sus dos valores más altos (Top 2) a la Presencia.",
         "bonos_primarias": {},
         "bonos_primarias_por_profesion": {},
         "bonos_secundarias": {},
@@ -1128,7 +1128,7 @@ APENDICE1_RAZAS = {
         "profesiones_raras": [],
         "restriccion_texto": "Ninguna.",
         "restriccion_presencia_top": 3,
-        "restriccion_presencia_texto": "Cada elfo Silvano debe asignar uno de sus tres valores más altos (Top 3) a la Presencia (Sección 2.21, Pág. 14).",
+        "restriccion_presencia_texto": "Cada elfo Silvano debe asignar uno de sus tres valores más altos (Top 3) a la Presencia.",
         "bonos_primarias": {"acechar_esconderse": 10},
         "bonos_primarias_por_profesion": {"Bardo": {"sortilegios_dirigidos": 10}},
         "bonos_secundarias": {"mana": 10},
@@ -1211,7 +1211,7 @@ APENDICE1_RAZAS = {
         "ojos_tipicos": "",
         "aguante": "Sutil robustez; aguantan grandes distancias si se les obliga aunque prefieren seis comidas al día.",
         "ciclo_vital": "90-110 años (adultos a los 30).",
-        "resistencias": "Manos y pies casi inmunes al frío y al calor (van descalzos); elevada resistencia a la magia (reflejada en BT-3).",
+        "resistencias": "Manos y pies casi inmunes al frío y al calor (van descalzos); elevada resistencia a la magia.",
         "resistencias_num": {},
         "capacidades_especiales": "Hábiles, sigilosos y de dedos esbeltos (excelentes artesanos y ladrones).",
         "miedos_incapacidades": "Huyen de lo extraño, lo inusual y las torres.",
@@ -1789,7 +1789,7 @@ TABLA_CGT2 = {
     },
     "capacidades_especiales": {
         "titulo": "Capacidades especiales",
-        "descripcion": "Tirada percentil (1-100) en la subtabla de capacidades especiales.",
+        "descripcion": "Tirada percentil (1-100) en la lista de capacidades especiales.",
         "tabla": [
             {"tirada_min": 1, "tirada_max": 50, "rango": "01-50", "titulo_corto": "Bonificación +5 a Habilidad Primaria", "capacidad": "Bonificación especial de +5 a una habilidad primaria cualquiera."},
             {"tirada_min": 51, "tirada_max": 55, "rango": "51-55", "titulo_corto": "Bonificación +15 a Habilidad Secundaria", "capacidad": "Bonificación especial de +15 a una habilidad secundaria."},
@@ -1806,8 +1806,8 @@ TABLA_CGT2 = {
     },
     "objetos_especiales": {
         "titulo": "Objetos especiales",
-        "descripcion": "Tirada percentil (1-100) en la subtabla de objetos especiales.",
-        "nota": "Si se obtienen varias elecciones de esta tabla, se pueden reunir en un único objeto hasta un máximo de +30 acumulativo o distribuir.",
+        "descripcion": "Tirada percentil (1-100) en la lista de objetos especiales.",
+        "nota": "Si se obtienen varias elecciones de este tipo, se pueden reunir en un único objeto hasta un máximo de +30 acumulativo o distribuir.",
         "tabla": [
             {
                 "tirada_min": 1,
@@ -2577,7 +2577,7 @@ HABILIDADES_RS1 = [
 # Estructura canónica y oficial de la hoja RS-1 (pág. 196)
 HOJA_RS1_ESTRUCTURA = {
     "codigo": "RS-1",
-    "titulo": "HOJA OFICIAL DE PERSONAJE",
+    "titulo": "HOJA DE PERSONAJE",
     "pagina_manual": 196,
     "secciones": [
         {
@@ -2852,7 +2852,7 @@ TABLA_ST4 = {
             "tipo": "Arma de asta a 2 manos", "habilidades": ["armas_de_asta"],
             "pifia": 7, "critico_principal": "TA", "critico_secundario": "PE", "alcance": "-",
             "mod_bo_general": -5, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
-            "mod_especial_texto": "-5 BO (usa tabla a 2 manos); se puede usar a partir de 1,5 m de distancia"
+            "mod_especial_texto": "-5 BO (combate a 2 manos); se puede usar a partir de 1,5 m de distancia"
         },
         {
             "id": "arco_compuesto", "nombre": "Arco compuesto", "abrev": "acp", "precio": "17mp", "precio_me": 17000, "peso": 1.5,
@@ -2978,7 +2978,7 @@ TABLA_ST4 = {
             "tipo": "Arma de asta a 2 manos", "habilidades": ["armas_de_asta"],
             "pifia": 7, "critico_principal": "PE", "critico_secundario": "DE", "alcance": "-",
             "mod_bo_general": 15, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
-            "mod_especial_texto": "+15 BO (usa tabla a 2 manos); se recibe un crítico 'B' si hay pifia"
+            "mod_especial_texto": "+15 BO (combate a 2 manos); se recibe un crítico 'B' si hay pifia"
         },
         {
             "id": "latigo", "nombre": "Látigo", "abrev": "lt", "precio": "2mp", "precio_me": 2000, "peso": 1.5,
@@ -3020,7 +3020,7 @@ TABLA_ST4 = {
             "tipo": "Contundente / Arrojadiza", "habilidades": ["contundentes", "arrojadizas"],
             "pifia": 6, "critico_principal": "PR", "critico_secundario": "-", "alcance": "3 m",
             "mod_bo_general": 0, "mod_bo_malla_coraza": 0, "mod_bo_otras_armaduras": 0,
-            "mod_especial_texto": "Se usa la tabla AT-6 (ataques medios)"
+            "mod_especial_texto": "Usa ataque de magnitud media"
         },
     ],
     "accesorios": [

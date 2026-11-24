@@ -18,7 +18,7 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
 
     lineas = [
         f'# {nombre_var}.py',
-        f'# Hoja de Personaje de El Señor de los Anillos (MERP / Joc Internacional)',
+        f'# Hoja de Personaje de El Señor de los Anillos',
         f'# Generado para: {nombre} ({raza} {profesion}, Nivel {nivel})',
         '',
         f'{nombre_var} = {{',
@@ -54,7 +54,7 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
         '    },',
         '',
         '    # ==========================================================',
-        '    # CARACTERÍSTICAS (Tablas BT-1 y BT-3: FUE, AGI, CON, INT, I, PRE, APA)',
+        '    # CARACTERÍSTICAS (FUE, AGI, CON, INT, I, PRE, APA)',
         '    # ==========================================================',
         '    "caracteristicas": {',
     ])
@@ -83,7 +83,7 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
 
         pp_comentario = f', {pp} PP/nivel' if pp > 0 else ''
         lineas.append(
-            f'        "{c_nombre}": {{"valor": {val}, "bono_normal": {bono_norm}, "mod_raza": {mod}, "bono_total": {bono_tot}}},  # BT-1: {bono_norm:+d}, Raza: {mod:+d} -> Total: {bono_tot:+d}{pp_comentario}'
+            f'        "{c_nombre}": {{"valor": {val}, "bono_normal": {bono_norm}, "mod_raza": {mod}, "bono_total": {bono_tot}}},  # Normal: {bono_norm:+d}, Raza: {mod:+d} -> Total: {bono_tot:+d}{pp_comentario}'
         )
 
     # Apariencia (APA)
@@ -131,7 +131,7 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
         '    },',
         '',
         '    # ==========================================================',
-        '    # GRADOS DE HABILIDAD (RS-1, Pág. 196)',
+        '    # GRADOS DE HABILIDAD',
         '    # ==========================================================',
         '    "grados_habilidad": {',
     ])

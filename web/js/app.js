@@ -692,21 +692,21 @@ document.addEventListener('DOMContentLoaded', () => {
       etiquetaCorto: "1.º más alto",
       etiquetaBadge: "🧝 Regla Noldor: 1.º más alto",
       rs1Nota: "*Debe ser el valor más alto (1º)",
-      descripcion: "Cada elfo Noldor debe asignar su valor más alto (1.º) a la Presencia (Sección 2.21, Pág. 14)."
+      descripcion: "Cada elfo Noldor debe asignar su valor más alto (1.º) a la Presencia."
     },
     "Elfos Sindar": {
       topMax: 2,
       etiquetaCorto: "uno de los 2 más altos",
       etiquetaBadge: "🧝 Regla Sindar: Top 2 más altos",
       rs1Nota: "*Uno de los 2 más altos",
-      descripcion: "Cada elfo Sindar debe asignar uno de sus dos valores más altos (Top 2) a la Presencia (Sección 2.21, Pág. 14)."
+      descripcion: "Cada elfo Sindar debe asignar uno de sus dos valores más altos (Top 2) a la Presencia."
     },
     "Elfos Silvanos": {
       topMax: 3,
       etiquetaCorto: "uno de los 3 más altos",
       etiquetaBadge: "🧝 Regla Silvana: Top 3 más altos",
       rs1Nota: "*Uno de los 3 más altos",
-      descripcion: "Cada elfo Silvano debe asignar uno de sus tres valores más altos (Top 3) a la Presencia (Sección 2.21, Pág. 14)."
+      descripcion: "Cada elfo Silvano debe asignar uno de sus tres valores más altos (Top 3) a la Presencia."
     }
   };
 
@@ -873,7 +873,7 @@ document.addEventListener('DOMContentLoaded', () => {
         bg = '#eff6ff';
         border = '#3b82f6';
         color = '#1e3a8a';
-        estadoHtml = `ℹ️ <strong>Omitida por criterio del DJ (Pág. 86):</strong> actualmente Presencia (${res.valPre}) ocupa el puesto ${res.puestoActual}.º.`;
+        estadoHtml = `ℹ️ <strong>Omitida por criterio del DJ:</strong> actualmente Presencia (${res.valPre}) ocupa el puesto ${res.puestoActual}.º.`;
       } else if (!res.cumple) {
         bg = '#fef2f2';
         border = '#dc2626';
@@ -886,7 +886,7 @@ document.addEventListener('DOMContentLoaded', () => {
       banner.style.border = `1.5px solid ${border}`;
       banner.style.color = color;
       banner.innerHTML = `
-        <div><strong>🧝 Restricción racial de características (${state.raza}, Sección 2.21, Pág. 14):</strong> ${res.restriccion.descripcion}</div>
+        <div><strong>🧝 Restricción racial de características (${state.raza}):</strong> ${res.restriccion.descripcion}</div>
         <div style="margin-top:4px;">${estadoHtml}</div>
       `;
 
@@ -1008,7 +1008,7 @@ document.addEventListener('DOMContentLoaded', () => {
             carac: esp.carac || "intuicion",
             abr: esp.abr || "I",
             sufijo: esp.sufijo || "MT-2",
-            desc: esp.nota || "Capacidad racial de Beórnidas Cambiantes (Pág. 93).",
+            desc: esp.nota || "Capacidad racial de Beórnidas Cambiantes.",
             categoria_pd: "generales",
             grados_historial: gradosCambiante,
             grados_desarrollo: 0,
@@ -1491,7 +1491,7 @@ document.addEventListener('DOMContentLoaded', () => {
       chips.push(`🐎 <strong>Combate Montado (${state.raza}):</strong> +${ap1.bo_montado} BO luchando a caballo${resolverClaveCgt5(state.raza) === "Variags" ? " (+5 en camello)" : ""}`);
     }
     if (resolverClaveCgt5(state.raza) === "Olog-hai") {
-      chips.push(`🪨 <strong>Olog-hai (Pág. 104):</strong> Ignoran hemorragia y aturdimiento por críticos de armas normales (no encantadas).`);
+      chips.push(`🪨 <strong>Olog-hai:</strong> Ignoran hemorragia y aturdimiento por críticos de armas normales (no encantadas).`);
     }
     if (ap1.miedos_incapacidades && ap1.miedos_incapacidades !== "Ninguno." && ap1.miedos_incapacidades !== "Ninguna.") {
       chips.push(`⚠️ <strong>Miedos / Incapacidades:</strong> ${ap1.miedos_incapacidades}`);
@@ -1501,7 +1501,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ap1.efectos_luz_clima === "umli_temperatura") {
       controlesHtml += `
         <div style="margin-top: 8px; padding: 8px 10px; background: #eff6ff; border: 1px solid #93c5fd; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-          <span style="font-size: 12.5px; color: #1e3a8a;"><strong>❄️ Clima Umli (Págs. 90-91):</strong> Afecta a la penalización por carga (BT-5):</span>
+          <span style="font-size: 12.5px; color: #1e3a8a;"><strong>❄️ Clima Umli:</strong> Afecta a la penalización por carga:</span>
           <select id="select-clima-umli" class="select-prominent" style="font-size: 12.5px; padding: 3px 8px;">
             <option value="templado" ${state.clima_umli === "templado" ? "selected" : ""}>Templado (0°C – 32°C): Carga normal</option>
             <option value="frio" ${state.clima_umli === "frio" ? "selected" : ""}>Frío (&lt; 0°C): Carga a la mitad (÷2)</option>
@@ -1512,7 +1512,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (ap1.efectos_luz_clima === "orco_luz") {
       controlesHtml += `
         <div style="margin-top: 8px; padding: 8px 10px; background: #fef2f2; border: 1px solid #fca5a5; border-radius: 6px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px;">
-          <span style="font-size: 12.5px; color: #991b1b;"><strong>☀️ Iluminación — Orcos (Pág. 104):</strong> Penalizador a toda actividad:</span>
+          <span style="font-size: 12.5px; color: #991b1b;"><strong>☀️ Iluminación — Orcos:</strong> Penalizador a toda actividad:</span>
           <select id="select-luz-entorno" class="select-prominent" style="font-size: 12.5px; padding: 3px 8px;">
             <option value="oscuridad" ${state.luz_entorno === "oscuridad" ? "selected" : ""}>Oscuridad / Cavernas (0 penalización)</option>
             <option value="luz_artificial" ${state.luz_entorno === "luz_artificial" ? "selected" : ""}>Luz artificial o mágica (-25 actividad)</option>
@@ -1523,7 +1523,7 @@ document.addEventListener('DOMContentLoaded', () => {
     } else if (ap1.efectos_luz_clima === "troll_sol") {
       controlesHtml += `
         <div style="margin-top: 8px; padding: 8px 10px; background: #fef2f2; border: 1px solid #dc2626; border-radius: 6px; font-size: 12.5px; color: #7f1d1d;">
-          🪨 <strong>Alerta Solar — Trolls Comunes (Págs. 104-105):</strong> Si el personaje se expone a la luz directa del día, vuelve a convertirse en <strong>piedra</strong> (su sustancia original).
+          🪨 <strong>Alerta Solar — Trolls Comunes:</strong> Si el personaje se expone a la luz directa del día, vuelve a convertirse en <strong>piedra</strong> (su sustancia original).
         </div>
       `;
     }
@@ -1536,7 +1536,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     box.style.display = 'block';
     box.innerHTML = `
-      <h3 class="card-title" style="margin-bottom: 8px;">🧬 Modificadores y Reglas Raciales en Juego (${state.raza}, ${ap1.pagina || "Apéndice 1"})</h3>
+      <h3 class="card-title" style="margin-bottom: 8px;">🧬 Modificadores y Reglas Raciales en Juego (${state.raza})</h3>
       <div style="display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; color: #3f2e1e;">
         ${chips.map(c => `<div>• ${c}</div>`).join('')}
       </div>
@@ -1588,7 +1588,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const val = (trData[tr.id] || 0) + (tr.extra || 0);
       const b = document.createElement('span');
       b.className = 'badge-tag';
-      b.innerHTML = `<strong>${tr.abr}:</strong> ${val >= 0 ? '+' : ''}${val}${tr.extra ? ' <small>(Ap.1)</small>' : ''}`;
+      b.innerHTML = `<strong>${tr.abr}:</strong> ${val >= 0 ? '+' : ''}${val}${tr.extra ? ' <small>(Raza)</small>' : ''}`;
       trCont.appendChild(b);
     });
 
@@ -1598,7 +1598,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Panel Apéndice 1 (Págs. 86-105)
     const elRef = document.getElementById('ap1-pagina-ref');
-    if (elRef) elRef.textContent = ap1.pagina || "Págs. 86-105";
+    if (elRef) elRef.textContent = "";
 
     const elSub = document.getElementById('ap1-subgrupo-select');
     if (elSub) {
@@ -1637,7 +1637,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <div><strong>Capacidades especiales:</strong> ${ap1.capacidades_especiales || 'Ninguna.'}</div>
             <div><strong>Miedos e incapacidades:</strong> ${ap1.miedos_incapacidades || 'Ninguno.'}</div>
             <div style="color: ${restrColor};"><strong>Restricciones de profesión:</strong> ${ap1.restriccion_texto || 'Ninguna.'}</div>
-            ${ap1.restriccion_presencia_texto ? `<div style="color: #7c2d12;"><strong>Restricción de características (Secc. 2.21):</strong> ${ap1.restriccion_presencia_texto}</div>` : ''}
+            ${ap1.restriccion_presencia_texto ? `<div style="color: #7c2d12;"><strong>Restricción de características:</strong> ${ap1.restriccion_presencia_texto}</div>` : ''}
             <div><strong>Actitud y Prejuicios:</strong> ${ap1.actitud || '—'} · <em>Prejuicios:</em> ${ap1.prejuicios || '—'}</div>
             <div><strong>Cultura y Religión:</strong> ${ap1.cultura || '—'}</div>
           </div>
@@ -1682,7 +1682,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!cont) return;
     cont.innerHTML = '';
     if (state.tiradas_disponibles.length === 0) {
-      cont.innerHTML = `<p class="small-text" style="color: #6b7280; font-style: italic; margin: 8px 0; grid-column: 1 / -1;">Pulsa el botón "${ICON_DICE_SVG} Tirar 6 Dados" para generar las tiradas de características (mínimo 20 según regla oficial 3.4).</p>`;
+      cont.innerHTML = `<p class="small-text" style="color: #6b7280; font-style: italic; margin: 8px 0; grid-column: 1 / -1;">Pulsa el botón "${ICON_DICE_SVG} Tirar 6 Dados" para generar las tiradas de características (mínimo 20).</p>`;
       return;
     }
     state.tiradas_disponibles.forEach((val, idx) => {
@@ -2069,7 +2069,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (ppI > 0 || ppINT > 0) {
           elPPBox.innerHTML = `<strong>Puntos de Poder (PP) para ${state.profesion}:</strong> Con tus tiradas asignadas, <strong>Canalización</strong> te da <strong>${ppI} PP/nivel</strong> (I: ${valI}) y <strong>Esencia</strong> te da <strong>${ppINT} PP/nivel</strong> (INT: ${valINT}). Actualmente tienes elegido <strong>${state.dominio_magia}</strong> (&rarr; <strong>${pp} PP por nivel</strong>).`;
         } else {
-          elPPBox.innerHTML = `<strong>Puntos de Poder (PP) para ${state.profesion}:</strong> Tus tiradas en INT (${valINT}) e I (${valI}) son menores de 75, por lo que tienes <strong>0 PP por nivel</strong> en ambos dominios (se necesita al menos 75 en la característica rectora para obtener PP según BT-1). Podrás elegir cualquiera de los dos dominios si deseas aprender listas abiertas de nivel 1-${regla.abiertas_max_nivel || 3}.`;
+          elPPBox.innerHTML = `<strong>Puntos de Poder (PP) para ${state.profesion}:</strong> Tus tiradas en INT (${valINT}) e I (${valI}) son menores de 75, por lo que tienes <strong>0 PP por nivel</strong> en ambos dominios (se necesita al menos 75 en la característica rectora para obtener PP). Podrás elegir cualquiera de los dos dominios si deseas aprender listas abiertas de nivel 1-${regla.abiertas_max_nivel || 3}.`;
         }
       } else {
         if (pp > 0) {
@@ -2119,7 +2119,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const hasRaras = (ap1.profesiones_raras || []).length > 0;
       if (hasProh || hasRaras) {
         restrBanner.style.display = 'block';
-        restrBanner.innerHTML = `<strong>📜 Restricciones de profesión para ${state.raza} (${ap1.pagina || "Apéndice 1"}):</strong> ${ap1.restriccion_texto || ""}${state.omitir_restricciones_dj ? ' <em>(Omitidas por criterio del DJ, Pág. 86)</em>' : ''}`;
+        restrBanner.innerHTML = `<strong>📜 Restricciones de profesión para ${state.raza}:</strong> ${ap1.restriccion_texto || ""}${state.omitir_restricciones_dj ? ' <em>(Omitidas por criterio del DJ)</em>' : ''}`;
       } else {
         restrBanner.style.display = 'none';
         restrBanner.innerHTML = '';
@@ -2177,7 +2177,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </p>
         </div>
 
-        <div class="prof-pd-pills" title="Puntos de desarrollo por nivel (Tabla CGT-4)">
+        <div class="prof-pd-pills" title="Puntos de desarrollo por nivel">
           <span class="pd-pill">MM: ${pd.mm || 0}</span>
           <span class="pd-pill">Armas: ${pd.armas || 0}</span>
           <span class="pd-pill">Gen: ${pd.generales || 0}</span>
@@ -2268,7 +2268,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const pd = state.puntos_desarrollo_profesion || {};
     const bPD = document.createElement('span');
     bPD.className = 'badge-tag';
-    bPD.innerHTML = `Puntos CGT-4: <strong>MM ${pd.mm || 0}, Armas ${pd.armas || 0}, Gen ${pd.generales || 0}, Subt ${pd.subterfugio || 0}, Mág ${pd.magicas || 0}, DF ${pd.df || 0}, Id ${pd.idiomas || 0}, Sort ${pd.sortilegios || 0}</strong>`;
+    bPD.innerHTML = `Puntos de desarrollo: <strong>MM ${pd.mm || 0}, Armas ${pd.armas || 0}, Gen ${pd.generales || 0}, Subt ${pd.subterfugio || 0}, Mág ${pd.magicas || 0}, DF ${pd.df || 0}, Id ${pd.idiomas || 0}, Sort ${pd.sortilegios || 0}</strong>`;
     cont.appendChild(bPD);
   }
 
@@ -2377,7 +2377,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
 
       const btnSustituir90Html = esCP ? `
-        <button type="button" class="btn-substituir-90-row" data-carac="${c.key}" title="Regla oficial 3.4 (Pág. 28): Si la tirada en tu Característica Principal es menor de 90, ¡puedes sustituirla automáticamente por 90!">
+        <button type="button" class="btn-substituir-90-row" data-carac="${c.key}" title="Regla de Característica Principal: Si la tirada en tu Característica Principal es menor de 90, ¡puedes sustituirla automáticamente por 90!">
           ⭐ Sustituir por 90
         </button>
       ` : '';
@@ -2399,7 +2399,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <strong>${c.label}</strong>
             ${esCP ? '<span class="badge-tag" style="font-size:10px; background:var(--c-gold); color:#111;">★ Principal</span>' : ''}
             ${esElfoPre ? `<span id="badge-elfos-pre-status" class="badge-tag" style="font-size:10px; padding:1px 6px;">${restrElfoPre.etiquetaBadge}</span>` : ''}
-            ${esModificado ? '<span class="badge-tag pos" style="font-size:10px; padding:1px 5px;" title="Modificado por Opciones de Historial (CGT-2)">⚡ +Historial</span>' : ''}
+            ${esModificado ? '<span class="badge-tag pos" style="font-size:10px; padding:1px 5px;" title="Modificado por Opciones de Historial">⚡ +Historial</span>' : ''}
           </div>
         </td>
         <td><strong>${c.abr}</strong></td>
@@ -2410,7 +2410,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
           ${stat.cp_sustituido_90 ? '<span class="badge-tag" style="font-size: 9px; margin-top: 3px; background: #e0f2fe; color: #0369a1;">Sustituido por 90</span>' : ''}
           ${esModificado ? `
-            <div id="disp-pill-${c.key}" class="stat-hist-pill" style="margin-top: 4px; padding: 2px 6px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 4px; font-size: 10px; color: #065f46; font-weight: 600; line-height: 1.3;" title="Aumento directo al valor por opción de historial CGT-2">
+            <div id="disp-pill-${c.key}" class="stat-hist-pill" style="margin-top: 4px; padding: 2px 6px; background: #ecfdf5; border: 1px solid #10b981; border-radius: 4px; font-size: 10px; color: #065f46; font-weight: 600; line-height: 1.3;" title="Aumento directo al valor por opción de historial">
               ✨ +${incHist} Historial (Valor: <strong>${valorFinal}</strong>)
             </div>
           ` : ''}
@@ -2575,9 +2575,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <option value="grados_no_profesionales" ${slot.tipo === 'grados_no_profesionales' ? 'selected' : ''}>1. Grados no profesionales (+2 prim / +5 sec)</option>
             <option value="incremento_caracteristicas" ${slot.tipo === 'incremento_caracteristicas' ? 'selected' : ''}>2. Incremento de características (+2 o +1 a tres)</option>
             <option value="idiomas" ${slot.tipo === 'idiomas' ? 'selected' : ''}>3. Idiomas (+5 grados de idiomas)</option>
-            <option value="capacidades_especiales" ${slot.tipo === 'capacidades_especiales' ? 'selected' : ''}>4. Capacidades especiales (Tabla 01-00)</option>
-            <option value="objetos_especiales" ${slot.tipo === 'objetos_especiales' ? 'selected' : ''}>5. Objetos especiales (Tabla 01-00)</option>
-            <option value="opcion_monetaria" ${slot.tipo === 'opcion_monetaria' ? 'selected' : ''}>6. Opción monetaria (Tabla 01-00)</option>
+            <option value="capacidades_especiales" ${slot.tipo === 'capacidades_especiales' ? 'selected' : ''}>4. Capacidades especiales</option>
+            <option value="objetos_especiales" ${slot.tipo === 'objetos_especiales' ? 'selected' : ''}>5. Objetos especiales</option>
+            <option value="opcion_monetaria" ${slot.tipo === 'opcion_monetaria' ? 'selected' : ''}>6. Opción monetaria</option>
           </select>
         </div>
         <div class="history-slot-body" id="slot-body-${idx}"></div>
@@ -2747,7 +2747,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <label>Tipo de Habilidad:</label>
             <select class="sel-sub-hab" data-slot="${idx}">
               <option value="primaria" ${slot.subopcion !== 'secundaria' ? 'selected' : ''}>+2 grados en Habilidad Primaria (se guardan para Aprendizaje / PD)</option>
-              <option value="secundaria" ${slot.subopcion === 'secundaria' ? 'selected' : ''}>+5 grados en Habilidad Secundaria (Pág. 18, Sec. 2.33)</option>
+              <option value="secundaria" ${slot.subopcion === 'secundaria' ? 'selected' : ''}>+5 grados en Habilidad Secundaria</option>
             </select>
           </div>
           <div>
@@ -2857,7 +2857,7 @@ document.addEventListener('DOMContentLoaded', () => {
       body.innerHTML = `
         <div class="form-grid-2">
           <div class="form-row">
-            <label>Modalidad de incremento (Tabla CGT-2, Pág. 34):</label>
+            <label>Modalidad de incremento:</label>
             <select class="sel-submodo-inc" data-slot="${idx}">
               <option value="una_carac_2" ${esUnaCarac ? 'selected' : ''}>Subir +2 a UNA característica</option>
               <option value="tres_caracs_1" ${!esUnaCarac ? 'selected' : ''}>Subir +1 a TRES características</option>
@@ -2868,7 +2868,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
         <p class="small-text" style="margin: 6px 0 0 0; color: #5c4a32; font-style: italic;">
-          ℹ️ <strong>Regla oficial CGT-2:</strong> Este incremento aumenta directamente el <strong>valor numérico</strong> de la característica (siendo la única forma de alcanzar <strong>101</strong> o <strong>102</strong> en la tabla BT-1), recalculando automáticamente sus bonificaciones normales y Puntos de Poder.
+          ℹ️ <strong>Aumento de característica:</strong> Este incremento aumenta directamente el <strong>valor numérico</strong> de la característica (única forma de superar <strong>100</strong>, hasta <strong>101</strong> o <strong>102</strong>), recalculando automáticamente sus bonificaciones normales y Puntos de Poder.
         </p>
       `;
 
@@ -2936,7 +2936,7 @@ document.addEventListener('DOMContentLoaded', () => {
       body.innerHTML = `
         <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 8px; flex-wrap: wrap;">
           <div style="flex: 1; min-width: 250px;">
-            <label>Capacidad Especial (Tabla CGT-2):</label>
+            <label>Capacidad Especial:</label>
             <select class="sel-cap-esp" data-slot="${idx}">
               ${tablaCap.map(c => {
         const tit = c.titulo_corto || TITULOS_CORTOS_CAPACIDADES[c.rango] || c.capacidad;
@@ -2954,7 +2954,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <!-- Descripción completa oficial fuera del selector -->
         <div id="box-desc-cap-${idx}" class="historial-detail-box">
-          <strong style="color: #785834; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Descripción Oficial (Tabla CGT-2, Pág. 34):</strong>
+          <strong style="color: #785834; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Descripción:</strong>
           <span id="desc-cap-${idx}" style="color: #2d1d0f;">${itemActual ? itemActual.capacidad : ''}</span>
         </div>
 
@@ -3057,7 +3057,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   </select>
                 </div>
                 <div style="margin-top: 4px; padding: 4px 8px; background: #dcfce7; border: 1px solid #86efac; border-radius: 4px; color: #166534; font-size: 11px;">
-                  🛡️ Aplica <strong>+10</strong> a la columna ESP. 2 de las Tiradas de Resistencia en la hoja RS-1.
+                  🛡️ Aplica <strong>+10</strong> a la columna ESP. 2 de las Tiradas de Resistencia en la Hoja de Personaje.
                 </div>
               `;
               const selTrEsp = extraDiv.querySelector('.sel-cap-tr-esp');
@@ -3127,7 +3127,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const opcionesSubtipo = esRangoBono
         ? [
             { val: 'arma_magica', label: `Arma mágica específica (+${bonoNum} BO solo al empuñar/arrojar esa arma)` },
-            { val: 'bono_habilidad', label: `Objeto de habilidad / BD / TR (+${bonoNum} en columna OBJETO de RS-1)` },
+            { val: 'bono_habilidad', label: `Objeto de habilidad / BD / TR (+${bonoNum} en columna OBJETO)` },
             { val: 'sortilegio_extra', label: slot.rango === '90-00' ? '+2 sortilegios adicionales/día (sin gastar PP)' : '+1 sortilegio adicional/día (sin gastar PP)' }
           ]
         : [
@@ -3202,7 +3202,7 @@ document.addEventListener('DOMContentLoaded', () => {
       } else if (slot.subtipo_obj === 'bono_habilidad') {
         configExtraHtml = `
           <div class="form-row" style="margin-top: 8px;">
-            <label>Habilidad o bonificación que mejora (+${bonoNum} en la columna OBJETO de RS-1):</label>
+            <label>Habilidad o bonificación que mejora (+${bonoNum} en la columna OBJETO):</label>
             <select class="sel-obj-target" data-slot="${idx}">
               ${targetSelectHtml}
             </select>
@@ -3212,7 +3212,7 @@ document.addEventListener('DOMContentLoaded', () => {
         configExtraHtml = `
           <div class="form-grid-2" style="margin-top: 8px;">
             <div class="form-row">
-              <label>Frecuencia diaria oficial (CGT-2):</label>
+              <label>Frecuencia diaria:</label>
               <select class="sel-obj-sort-preset" data-slot="${idx}">
                 ${PRESETS_SORT_DIARIOS.map(p => `<option value="${p}" ${slot.obj_sortilegio === p ? 'selected' : ''}>${p}</option>`).join('')}
               </select>
@@ -3245,7 +3245,7 @@ document.addEventListener('DOMContentLoaded', () => {
       body.innerHTML = `
         <div style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 8px; flex-wrap: wrap;">
           <div style="flex: 1; min-width: 250px;">
-            <label>Objeto Especial (Tabla CGT-2):</label>
+            <label>Objeto Especial:</label>
             <select class="sel-obj-esp" data-slot="${idx}">
               ${tablaObj.map(o => {
         const tit = o.titulo_corto || TITULOS_CORTOS_OBJETOS[o.rango] || o.objeto;
@@ -3263,7 +3263,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         <!-- Descripción completa oficial fuera del selector -->
         <div id="box-desc-obj-${idx}" class="historial-detail-box">
-          <strong style="color: #785834; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Descripción Oficial (Tabla CGT-2, Pág. 34):</strong>
+          <strong style="color: #785834; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; display: block; margin-bottom: 3px;">Descripción:</strong>
           <span id="desc-obj-${idx}" style="color: #2d1d0f;">${itemActual ? itemActual.objeto : ''}</span>
         </div>
 
@@ -3277,7 +3277,7 @@ document.addEventListener('DOMContentLoaded', () => {
         ${configExtraHtml}
 
         <div class="form-row" style="margin-top: 8px;">
-          <label>Descripción / Nombre específico del Objeto (para RS-1 e Historia):</label>
+          <label>Descripción / Nombre específico del Objeto (para Hoja e Historia):</label>
           <input type="text" class="inp-obj-nombre" data-slot="${idx}" value="${escapeHtmlSimple(slot.nombre_obj || '')}" placeholder="Ej. Espada ancha mágica (+10 BO), Anillo de protección (+10 BD)...">
         </div>
       `;
@@ -3411,7 +3411,7 @@ document.addEventListener('DOMContentLoaded', () => {
       body.innerHTML = `
         <div style="display: flex; gap: 10px; align-items: flex-end;">
           <div style="flex: 1;">
-            <label>Monedas de Oro Iniciales (CGT-2):</label>
+            <label>Monedas de Oro Iniciales:</label>
             <span class="calc-highlight" id="disp-monedas-${idx}">10 mo</span>
           </div>
           <button class="btn btn-sm btn-secondary btn-roll-mon" data-slot="${idx}">${ICON_DICE_SVG} Tirar 1d100 (Monedas de Oro)</button>
@@ -4408,7 +4408,7 @@ document.addEventListener('DOMContentLoaded', () => {
       details.style.opacity = '0.75';
       details.innerHTML = `
         <summary style="cursor:pointer; font-weight:600; font-size:13.5px; color:#6b5a45;">
-          🔒 Ver otras listas de MERP no accesibles para ${state.profesion} (${listasOtras.length} listas)
+          🔒 Ver otras listas de sortilegios no accesibles para ${state.profesion} (${listasOtras.length} listas)
         </summary>
         <div class="spell-lists-grid" style="margin-top: 10px;"></div>
       `;
@@ -4634,9 +4634,9 @@ document.addEventListener('DOMContentLoaded', () => {
               <th style="width: 120px; text-align: center;" title="Grados de la habilidad (la adolescencia establece el mínimo inicial; se aumentan con puntos de desarrollo)">Grados</th>
               <th style="width: 65px; text-align: center;" title="Grados adicionales por opciones de historial">Historial</th>
               <th style="width: 85px; text-align: center;" title="Total de grados acumulados (Grados + Historial)">Total Grados</th>
-              <th style="width: 75px; text-align: center;" title="Bono por grados según la tabla BT-4 (+5 por grado hasta 10, luego +2 por grado)">Bono Grado</th>
-              <th style="width: 75px; text-align: center;" title="Penalización fija por armadura o especial 1 (reflejado en ESP. 1 de RS-1)">Penal. / Esp.</th>
-              <th style="width: 75px; text-align: center;" title="Bonificación por nivel de profesión según tabla BT-6 y equipo (reflejado en ESP. 2 de RS-1)">Bono Prof.</th>
+              <th style="width: 75px; text-align: center;" title="Bono por grados (+5 por grado hasta 10, luego +2 por grado)">Bono Grado</th>
+              <th style="width: 75px; text-align: center;" title="Penalización fija por armadura o especial 1 (ESP. 1)">Penal. / Esp.</th>
+              <th style="width: 75px; text-align: center;" title="Bonificación por nivel de profesión y equipo (ESP. 2)">Bono Prof.</th>
               <th style="width: 80px; text-align: center;" title="Bono final total = Bono Carac. + Bono Grado + Penal./Esp. + Bono Prof.">Bono Total</th>
             </tr>
           </thead>
@@ -4676,8 +4676,8 @@ document.addEventListener('DOMContentLoaded', () => {
               <div class="carac-popover">
                 <div class="popover-title"><strong>${caracLabel} (${abr})</strong>: Valor <strong>${stat.valor}</strong></div>
                 <div class="popover-line">• Tirada base: ${baseVal}${incH > 0 ? ` (+${incH} Historial)` : ''}</div>
-                <div class="popover-line">• Bono Normal (BT-1): ${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}</div>
-                <div class="popover-line">• Mod. Raza (BT-3): ${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}</div>
+                <div class="popover-line">• Bono Normal: ${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}</div>
+                <div class="popover-line">• Mod. Raza: ${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}</div>
                 <div class="popover-footer">➔ Bono Total Característica: <strong>${bonoCarac >= 0 ? '+' : ''}${bonoCarac}</strong></div>
               </div>
             </div>
@@ -4713,7 +4713,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
           if (gDes >= 2) {
             disablePlus = true;
-            titlePlus = "Máximo de 2 grados alcanzado durante el aprendizaje (Sección 3.6, Pág. 35)";
+            titlePlus = "Máximo de 2 grados alcanzado durante el aprendizaje";
           } else if (alcanzaMax) {
             disablePlus = true;
             titlePlus = `Límite máximo de ${maxRango} rangos alcanzado`;
@@ -4831,7 +4831,7 @@ document.addEventListener('DOMContentLoaded', () => {
       // 2. Límites y Costes según Sección 3.6
       if (!isMM) {
         if (gDes >= 2) {
-          alert(`No se puede aumentar más de dos grados una habilidad durante el aprendizaje (Sección 3.6, Pág. 35).`);
+          alert(`No se puede aumentar más de dos grados una habilidad durante el aprendizaje.`);
           return;
         }
         const coste = (gDes === 0 ? 1 : 2);
@@ -4861,7 +4861,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const targetCat = habId === "desarrollo_fisico" ? "df" : catKey;
           const resCat = calcularResumenPuntosCategoria(targetCat);
           if (resCat.libres < coste) {
-            alert(`No tienes suficientes puntos libres en la categoría ${targetCat.toUpperCase()}.\nEl ${gDes === 0 ? '1er' : '2º'} grado cuesta ${coste} punto(s) (disponibles: ${resCat.libres}).\nRecuerda que según la Sección 3.6, el 2º grado cuesta 2 puntos adicionales (3 en total). Puedes transferir puntos desde otra categoría.`);
+            alert(`No tienes suficientes puntos libres en la categoría ${targetCat.toUpperCase()}.\nEl ${gDes === 0 ? '1er' : '2º'} grado cuesta ${coste} punto(s) (disponibles: ${resCat.libres}).\nRecuerda que el 2º grado cuesta 2 puntos adicionales (3 en total). Puedes transferir puntos desde otra categoría.`);
             return;
           }
           state.grados_desarrollo[habId] = gDes + 1;
@@ -5230,7 +5230,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </button>
         </div>
         <div style="font-size: 11px; color: #785834; max-width: 440px; line-height: 1.4;">
-          📖 Las habilidades secundarias se desarrollan con cualquier punto de desarrollo disponible (Generales, Armas, Subterfugio, MM, Sortilegios o Idiomas de profesión). Los sufijos (MM, PE, ME) determinan la tabla de tirada (BT-2, etc.) y bonificaciones aplicables.
+          📖 Las habilidades secundarias se desarrollan con cualquier punto de desarrollo disponible (Generales, Armas, Subterfugio, MM, Sortilegios o Idiomas de profesión). Los sufijos (MM, PE, ME) indican el tipo de maniobra y las bonificaciones aplicables.
         </div>
       </div>
     `;
@@ -5256,7 +5256,7 @@ document.addEventListener('DOMContentLoaded', () => {
             <th style="width: 110px; text-align: center;" title="Grados totales de la habilidad (el historial establece el mínimo inicial no reducible; se incrementan asignando puntos de desarrollo)">Grados</th>
             <th style="width: 65px; text-align: center;" title="Grados otorgados por Opciones de Antecedentes / Historial (Paso 6)">Historial</th>
             <th style="width: 85px; text-align: center;" title="Total de grados acumulados (Historial + Desarrollo)">Total Grados</th>
-            <th style="width: 75px; text-align: center;" title="Bono por grados según tabla BT-4 (+5 por grado hasta 10, luego +2 por grado)">Bono Grado</th>
+            <th style="width: 75px; text-align: center;" title="Bono por grados (+5 por grado hasta 10, luego +2 por grado)">Bono Grado</th>
             <th style="width: 75px; text-align: center;" title="Bonificación especial (p. ej. +15 por Capacidad Especial 51-55 de Historial) y objetos">Especial</th>
             <th style="width: 80px; text-align: center;" title="Bono final total = Bono Carac. + Bono Grado + Especial">Bono Total</th>
             <th style="width: 45px; text-align: center;">Acción</th>
@@ -5292,8 +5292,8 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="carac-popover">
               <div class="popover-title"><strong>${caracLabel} (${abr})</strong>: Valor <strong>${stat.valor}</strong></div>
               <div class="popover-line">• Tirada base: ${baseVal}${incH > 0 ? ` (+${incH} Historial)` : ''}</div>
-              <div class="popover-line">• Bono Normal (BT-1): ${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}</div>
-              <div class="popover-line">• Mod. Raza (BT-3): ${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}</div>
+              <div class="popover-line">• Bono Normal: ${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}</div>
+              <div class="popover-line">• Mod. Raza: ${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}</div>
               <div class="popover-footer">➔ Bono Total Característica: <strong>${bonoCarac >= 0 ? '+' : ''}${bonoCarac}</strong></div>
             </div>
           </div>
@@ -5316,7 +5316,7 @@ document.addEventListener('DOMContentLoaded', () => {
       let titlePlus = '';
       if (gDes >= 2) {
         disablePlus = true;
-        titlePlus = 'Máximo de 2 grados alcanzado durante el aprendizaje (Sección 3.6, Pág. 35)';
+        titlePlus = 'Máximo de 2 grados alcanzado durante el aprendizaje';
       } else if (libresTotales < siguienteCoste) {
         disablePlus = true;
         titlePlus = `Se necesitan ${siguienteCoste} punto(s) de desarrollo para este grado (disponibles: ${libresTotales}). El 2º grado cuesta 2 pts adicionales (total 3 pts según Sec. 3.6).`;
@@ -5351,7 +5351,7 @@ document.addEventListener('DOMContentLoaded', () => {
           <td style="text-align: center;">${gradosCellHtml}</td>
           <td style="text-align: center;">${gHist > 0 ? `+${gHist}` : '0'}</td>
           <td style="text-align: center;"><strong>${gTot}</strong></td>
-          <td style="text-align: center;" title="Tabla BT-4: +5 por grado hasta 10 (+50), luego +2 por grado">${bonoGrado >= 0 ? '+' : ''}${bonoGrado}</td>
+          <td style="text-align: center;" title="+5 por grado hasta 10 (+50), luego +2 por grado">${bonoGrado >= 0 ? '+' : ''}${bonoGrado}</td>
           <td style="text-align: center;">
             ${espTotal !== 0 ? `<span style="color: ${espTotal < 0 ? '#b91c1c' : '#15803d'}; font-weight: 600;">${espTotal >= 0 ? '+' : ''}${espTotal}</span>` : '<span style="color: #9ca3af;">—</span>'}
           </td>
@@ -5467,7 +5467,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (delta > 0) {
       if (gDes >= 2) {
-        alert("No se puede aumentar más de dos grados una habilidad durante el aprendizaje (Sección 3.6, Pág. 35).");
+        alert("No se puede aumentar más de dos grados una habilidad durante el aprendizaje.");
         return;
       }
       const coste = (gDes === 0 ? 1 : 2);
@@ -5682,7 +5682,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     return {
       disponible: false,
-      etiqueta: `🔒 No comprado en ST-4 (${PRECIOS_REF[tipo] || "ST-4"})`,
+      etiqueta: `🔒 No comprado en tienda (${PRECIOS_REF[tipo] || "tienda"})`,
       item: null
     };
   }
@@ -5703,15 +5703,15 @@ document.addEventListener('DOMContentLoaded', () => {
       { id: "martillo_guerra", nombre: "Martillo de guerra", abrev: "mt", precio: "15mp", precio_me: 15000, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"], pifia: 4, critico_principal: "AP", critico_secundario: "-", alcance: "3 m", mod_bo_general: 5, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "+5 BO" },
       { id: "maza_guerra", nombre: "Maza de guerra", abrev: "mg", precio: "16mp", precio_me: 16000, peso: 2.5, tipo: "Contundente", habilidades: ["contundentes"], pifia: 8, critico_principal: "AP", critico_secundario: "PE(A)", alcance: "-", mod_bo_general: 10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "+10 BO; se recibe un crítico 'B' si hay pifia" },
       { id: "garrote", nombre: "Garrote", abrev: "ga", precio: "1mc", precio_me: 10, peso: 2.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"], pifia: 4, critico_principal: "AP(D)", critico_secundario: "-", alcance: "0,6 m", mod_bo_general: -10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-10 BO" },
-      { id: "red", nombre: "Red", abrev: "re", precio: "7mp", precio_me: 7000, peso: 1.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"], pifia: 6, critico_principal: "PR", critico_secundario: "-", alcance: "3 m", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Se usa la tabla AT-6 (ataques medios)" },
+      { id: "red", nombre: "Red", abrev: "re", precio: "7mp", precio_me: 7000, peso: 1.5, tipo: "Contundente / Arrojadiza", habilidades: ["contundentes", "arrojadizas"], pifia: 6, critico_principal: "PR", critico_secundario: "-", alcance: "3 m", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Usa ataque de magnitud media" },
       { id: "espadon", nombre: "Espadón (a 2 manos)", abrev: "e2", precio: "20mp", precio_me: 20000, peso: 4.0, tipo: "A 2 manos", habilidades: ["a_dos_manos"], pifia: 5, critico_principal: "TA", critico_secundario: "AP", alcance: "-", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Sin modificadores especiales por armadura (no usable con escudo)" },
       { id: "hacha_combate", nombre: "Hacha de combate", abrev: "hc", precio: "13mp", precio_me: 13000, peso: 3.5, tipo: "A 2 manos", habilidades: ["a_dos_manos"], pifia: 5, critico_principal: "TA", critico_secundario: "AP", alcance: "-", mod_bo_general: 0, mod_bo_malla_coraza: 5, mod_bo_otras_armaduras: -5, mod_especial_texto: "+5 BO contra cota de malla/coraza; -5 BO contra las demás" },
       { id: "mayal", nombre: "Mayal", abrev: "my", precio: "19mp", precio_me: 19000, peso: 3.0, tipo: "A 2 manos", habilidades: ["a_dos_manos"], pifia: 8, critico_principal: "AP", critico_secundario: "PE", alcance: "-", mod_bo_general: 10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "+10 BO; se recibe un crítico 'C' si hay pifia" },
       { id: "baston", nombre: "Bastón", abrev: "ba", precio: "5mc", precio_me: 50, peso: 2.0, tipo: "A 2 manos", habilidades: ["a_dos_manos"], pifia: 3, critico_principal: "AP", critico_secundario: "-", alcance: "-", mod_bo_general: -10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-10 BO (no se puede usar con escudo)" },
       { id: "lanza", nombre: "Lanza", abrev: "la", precio: "23mb", precio_me: 2300, peso: 2.5, tipo: "Arma de asta 1 mano / Arrojadiza", habilidades: ["armas_de_asta", "arrojadizas"], pifia: 5, critico_principal: "PE", critico_secundario: "TA(A)", alcance: "6 m", mod_bo_general: -5, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-5 BO, usable desde 1,5 m (con escudo: 1 mano; a 2 manos: +10 BO)" },
       { id: "jabalina", nombre: "Jabalina", abrev: "ja", precio: "3mp", precio_me: 3000, peso: 2.0, tipo: "Arma de asta 1 mano / Arrojadiza", habilidades: ["armas_de_asta", "arrojadizas"], pifia: 4, critico_principal: "PE", critico_secundario: "-", alcance: "9 m", mod_bo_general: -10, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-10 BO, usable desde 1,5 m (con escudo: 1 mano; a 2 manos: +10 BO)" },
-      { id: "alabarda", nombre: "Alabarda", abrev: "ab", precio: "14mp", precio_me: 14000, peso: 3.5, tipo: "Arma de asta a 2 manos", habilidades: ["armas_de_asta"], pifia: 7, critico_principal: "TA", critico_secundario: "PE", alcance: "-", mod_bo_general: -5, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-5 BO (usa tabla a 2 manos); se puede usar a partir de 1,5 m de distancia" },
-      { id: "lanza_caballeria", nombre: "Lanza de caballería", abrev: "lc", precio: "5mp", precio_me: 5000, peso: 5.0, tipo: "Arma de asta a 2 manos", habilidades: ["armas_de_asta"], pifia: 7, critico_principal: "PE", critico_secundario: "DE", alcance: "-", mod_bo_general: 15, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "+15 BO (usa tabla a 2 manos); se recibe un crítico 'B' si hay pifia" },
+      { id: "alabarda", nombre: "Alabarda", abrev: "ab", precio: "14mp", precio_me: 14000, peso: 3.5, tipo: "Arma de asta a 2 manos", habilidades: ["armas_de_asta"], pifia: 7, critico_principal: "TA", critico_secundario: "PE", alcance: "-", mod_bo_general: -5, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "-5 BO (combate a 2 manos); se puede usar a partir de 1,5 m de distancia" },
+      { id: "lanza_caballeria", nombre: "Lanza de caballería", abrev: "lc", precio: "5mp", precio_me: 5000, peso: 5.0, tipo: "Arma de asta a 2 manos", habilidades: ["armas_de_asta"], pifia: 7, critico_principal: "PE", critico_secundario: "DE", alcance: "-", mod_bo_general: 15, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "+15 BO (combate a 2 manos); se recibe un crítico 'B' si hay pifia" },
       { id: "arco_compuesto", nombre: "Arco compuesto", abrev: "acp", precio: "17mp", precio_me: 17000, peso: 1.5, tipo: "Proyectiles", habilidades: ["proyectiles"], pifia: 4, critico_principal: "PE", critico_secundario: "-", alcance: "22,5 m*", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Carga (1 asalto), o recarga (0 asaltos) con -25 a la BO" },
       { id: "arco_largo", nombre: "Arco largo", abrev: "al", precio: "10mp", precio_me: 10000, peso: 1.5, tipo: "Proyectiles", habilidades: ["proyectiles"], pifia: 5, critico_principal: "PE", critico_secundario: "-", alcance: "30 m*", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Carga (1 asalto), o recarga (0 asaltos) con -35 a la BO" },
       { id: "arco_corto", nombre: "Arco corto", abrev: "ac", precio: "6mp", precio_me: 6000, peso: 1.0, tipo: "Proyectiles", habilidades: ["proyectiles"], pifia: 4, critico_principal: "PE", critico_secundario: "-", alcance: "18 m*", mod_bo_general: 0, mod_bo_malla_coraza: 0, mod_bo_otras_armaduras: 0, mod_especial_texto: "Carga (1 asalto), o recarga (0 asaltos) con -10 a la BO" },
@@ -5779,23 +5779,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (!catFiltro || catFiltro === "todas" || catFiltro === "equipo_protector") {
       const items = (st4.equipo_protector || []).map(x => Object.assign({}, x, { cat: "equipo_protector" }));
-      if (items.length) grupos.push({ label: "🛡️ Equipo Protector (ST-4)", items });
+      if (items.length) grupos.push({ label: "🛡️ Equipo Protector", items });
     }
     if (!catFiltro || catFiltro === "todas" || catFiltro === "armas") {
       const items = obtenerCatalogoArmasST4().map(x => Object.assign({}, x, { cat: "armas", puesto_sin_peso: false }));
-      if (items.length) grupos.push({ label: "⚔️ Armas (ST-4)", items });
+      if (items.length) grupos.push({ label: "⚔️ Armas", items });
     }
     if (!catFiltro || catFiltro === "todas" || catFiltro === "accesorios") {
       const items = (st4.accesorios || []).map(x => Object.assign({}, x, { cat: "accesorios" }));
-      if (items.length) grupos.push({ label: "🎒 Accesorios, Ropa y Suministros (ST-4)", items });
+      if (items.length) grupos.push({ label: "🎒 Accesorios, Ropa y Suministros", items });
     }
     if (!catFiltro || catFiltro === "todas" || catFiltro === "transporte") {
       const items = (st4.transporte || []).map(x => Object.assign({}, x, { cat: "transporte", puesto_sin_peso: true }));
-      if (items.length) grupos.push({ label: "🐎 Transporte y Monturas (ST-4)", items });
+      if (items.length) grupos.push({ label: "🐎 Transporte y Monturas", items });
     }
     if (!catFiltro || catFiltro === "todas" || catFiltro === "hierbas") {
       const items = st5.map(x => Object.assign({}, x, { cat: "hierbas", puesto_sin_peso: true, nota: `${x.forma} — ${x.efecto}` }));
-      if (items.length) grupos.push({ label: "🌿 Hierbas (ST-5)", items });
+      if (items.length) grupos.push({ label: "🌿 Hierbas", items });
     }
     return grupos;
   }
@@ -5979,7 +5979,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : `Bono MM ${bonoSigno} ≥ +10`;
           textoOpt = `${meta.label} — ✓ GRATIS (${info.gTot} gr., ${notaGrebas})`;
         } else if (comprada) {
-          textoOpt = `${meta.label} — ✓ Comprada en ST-4 (${meta.precio}, Bono MM ${bonoSigno})`;
+          textoOpt = `${meta.label} — ✓ Comprada en tienda (${meta.precio}, Bono MM ${bonoSigno})`;
         } else {
           textoOpt = `${meta.label} — 🔒 Bono MM ${bonoSigno} < +10 (Requiere ≥ +10 o comprar por ${meta.precio})`;
         }
@@ -6160,7 +6160,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const armasSeleccionadas = obtenerArmasPersonajeParaRS1(true);
 
       if (armasSeleccionadas.length === 0) {
-        resumenArmasCont.innerHTML = `<div style="font-size: 12px; color: #785834; font-style: italic;">Selecciona tus armas iniciales arriba (o compra armas en la tienda ST-4) para ver sus Bonificaciones Ofensivas (BO) según modo de uso y sus modificadores contra cada tipo de armadura (Tabla CST-1, Pág. 168).</div>`;
+        resumenArmasCont.innerHTML = `<div style="font-size: 12px; color: #785834; font-style: italic;">Selecciona tus armas iniciales arriba (o compra armas en la tienda) para ver sus Bonificaciones Ofensivas (BO) según modo de uso y sus modificadores contra cada tipo de armadura.</div>`;
       } else {
         const filasHtml = armasSeleccionadas.map(({ origen, arma, bonoMagico = 0, nombrePersonalizado = '' }) => {
           const habPrim = (arma.habilidades && arma.habilidades[0]) || "de_filo";
@@ -6232,7 +6232,7 @@ document.addEventListener('DOMContentLoaded', () => {
         resumenArmasCont.innerHTML = `
           <div style="background: #fffdf9; border: 1px solid #d6c4ac; border-radius: 5px; overflow-x: auto;">
             <div style="padding: 5px 8px; background: #f3eadc; border-bottom: 1px solid #d6c4ac; font-size: 12px; font-weight: 600; color: #4a3520;">
-              ⚔️ Tabla CST-1 (Pág. 168) — Bonificaciones Ofensivas (BO) y Modificadores de Tus Armas (Iniciales y Compradas)
+              ⚔️ Bonificaciones Ofensivas (BO) y Modificadores de Tus Armas (Iniciales y Compradas)
             </div>
             <table style="width: 100%; border-collapse: collapse; font-size: 12px;">
               <thead>
@@ -6240,7 +6240,7 @@ document.addEventListener('DOMContentLoaded', () => {
                   <th style="padding: 5px 6px; width: 22%;">Arma</th>
                   <th style="padding: 5px 6px; width: 44%;">Bonificación Ofensiva (BO) según uso y armadura rival</th>
                   <th style="padding: 5px 6px; text-align: center; width: 12%;">Pifia / Crít.</th>
-                  <th style="padding: 5px 6px; width: 22%;">Modificaciones Especiales (CST-1)</th>
+                  <th style="padding: 5px 6px; width: 22%;">Modificaciones Especiales</th>
                 </tr>
               </thead>
               <tbody>${filasHtml}</tbody>
@@ -6457,7 +6457,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     const elDesglosePeso = document.getElementById("eq-peso-desglose-texto");
     if (elDesglosePeso) {
-      const baseDesglose = `Desglose automático (Pág. 36): Armas iniciales <strong>${pesoArmasInicio} kg</strong> + Escudo <strong>${escudoCompradoEnLista ? "incl." : `${pesoEscudoCheckbox} kg`}</strong> + Suministros transportados <strong>${Math.round(pesoCompradoTransportado * 100) / 100} kg</strong> = <strong>${pesoEquipoBruto} kg</strong> <em>(Armadura y ropa puesta = 0 kg)</em>.`;
+      const baseDesglose = `Desglose automático: Armas iniciales <strong>${pesoArmasInicio} kg</strong> + Escudo <strong>${escudoCompradoEnLista ? "incl." : `${pesoEscudoCheckbox} kg`}</strong> + Suministros transportados <strong>${Math.round(pesoCompradoTransportado * 100) / 100} kg</strong> = <strong>${pesoEquipoBruto} kg</strong> <em>(Armadura y ropa puesta = 0 kg)</em>.`;
       if (transportesComprados.length > 0) {
         const nombresTransp = transportesComprados.map(t => `${t.nombre}${(t.cantidad || 1) > 1 ? ` x${t.cantidad}` : ""}`).join(", ");
         const resumenTransp = usarTransporteParaCarga
@@ -6509,7 +6509,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const capTotIt = Math.round(obtenerCapacidadTransporteKg(it) * cant * 100) / 100;
           lineasInv.push(`${it.nombre}${cantTxt} (montura/transporte, cap. ${capTotIt} kg)`);
         } else {
-          const sufArma = it.cat === "armas" ? ", arma ST-4" : "";
+          const sufArma = it.cat === "armas" ? ", arma" : "";
           const pesoIt = it.puesto ? "puesto, 0 kg" : `${Math.round((parseFloat(it.peso) || 0) * cant * 100) / 100} kg`;
           lineasInv.push(`${it.nombre}${cantTxt} (${pesoIt}${sufArma})`);
         }
@@ -7190,8 +7190,8 @@ document.addEventListener('DOMContentLoaded', () => {
             popover.innerHTML = `
               <div class="popover-title"><strong>${caracLabel} (${item.abr})</strong>: Valor <strong>${stat.valor}</strong></div>
               <div class="popover-line">• Tirada base: ${baseVal}${incH > 0 ? ` (+${incH} Historial)` : ''}</div>
-              <div class="popover-line">• Bono Normal (BT-1): ${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}</div>
-              <div class="popover-line">• Mod. Raza (BT-3): ${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}</div>
+              <div class="popover-line">• Bono Normal: ${stat.bono_normal >= 0 ? '+' : ''}${stat.bono_normal}</div>
+              <div class="popover-line">• Mod. Raza: ${stat.mod_raza >= 0 ? '+' : ''}${stat.mod_raza}</div>
               <div class="popover-footer">➔ Bono Total Característica: <strong>${bonoCarac >= 0 ? '+' : ''}${bonoCarac}</strong></div>
             `;
           }
@@ -7250,7 +7250,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const obj = encontrar(it.id);
       if (obj && (it.cat === "armas" || !it.cat)) {
         lista.push({
-          origen: etiquetasDetalladas ? `Comprada en ST-4 (x${it.cantidad || 1})` : `ST-4 (x${it.cantidad || 1})`,
+          origen: etiquetasDetalladas ? `Comprada en tienda (x${it.cantidad || 1})` : `Tienda (x${it.cantidad || 1})`,
           arma: obj,
           bonoMagico: 0,
           nombrePersonalizado: ""
@@ -7264,7 +7264,7 @@ document.addEventListener('DOMContentLoaded', () => {
       const res = resolverArmaObjetoCGT2(slot);
       if (res && res.arma) {
         lista.push({
-          origen: etiquetasDetalladas ? "Objeto especial (Historial CGT-2)" : "Historial (CGT-2)",
+          origen: etiquetasDetalladas ? "Objeto especial (Historial)" : "Historial",
           arma: res.arma,
           bonoMagico: res.bono || 0,
           nombrePersonalizado: (slot.nombre_obj || "").trim()
@@ -8044,7 +8044,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
       const histBaseHtml = histSummary.length > 0 ? histSummary.map(h => `<div>• ${escapeHtmlSimple(h)}</div>`).join('') : '<div>• Historial estándar</div>';
       const racialHtml = notasRacialesRs1.length > 0
-        ? `<hr style="border:none;border-top:1px dashed #999;margin:4px 0;"><div style="font-size: 9.5px;"><strong>Apéndice 1 (${state.raza}):</strong> ${escapeHtmlSimple(notasRacialesRs1.join(' · '))}</div>`
+        ? `<hr style="border:none;border-top:1px dashed #999;margin:4px 0;"><div style="font-size: 9.5px;"><strong>Rasgos (${state.raza}):</strong> ${escapeHtmlSimple(notasRacialesRs1.join(' · '))}</div>`
         : '';
       const histTxt = (state.historia_personaje || '').trim();
       let historiaRs1Html = '';
@@ -9898,7 +9898,7 @@ document.addEventListener('DOMContentLoaded', () => {
       `• ORIGEN Y CULTURA: ${nom} (${perfil.esMujer ? 'Mujer' : 'Varón'}, ${perfil.raza}${perfil.subgrupo ? ' - ' + perfil.subgrupo : ''}) | Nivel ${perfil.nivel} (${perfil.xp} PE). Procede de ${tierraElegida}.${linajeElegido ? ` Estirpe: ${linajeElegido}.` : ''} Rasgo cultural: ${perfil.cultura.costumbres}.`,
       `• SEMBLANTE Y CARÁCTER: ${asp.length > 0 ? asp.join('; ') : 'Apariencia estándar de su pueblo'}${perfil.fisico.actitud ? `. Actitud: ${perfil.fisico.actitud}` : ''}. Puntos fuertes: ${perfil.topCaracs.map(c => `${c.abr} ${fmtBonoDJ(c)}`).join(', ')}${perfil.lowCaracs.length > 0 ? ` | Debilidades: ${perfil.lowCaracs.map(c => `${c.abr} ${fmtBonoDJ(c)}`).join(', ')}` : ''}.`,
       `• FORJA Y DESTREZAS: Profesión ${perfil.profesion}${perfil.omitioRestriccion ? ' [Excepción DJ sobre restricción racial]' : ''}. Total ${perfil.totalGrados} gr. primarios; destacan ${unirListaEs(perfil.topHabs.map(h => `${h.nombre} (${h.total})`)) || 'habilidades base'}${perfil.transferencias.length > 0 ? ` (${perfil.transferencias.length} transferencias)` : ''}. Secundarias: ${perfil.secundarias.length > 0 ? perfil.secundarias.map(s => `${s.nombre} (${s.total})`).join(', ') : 'ninguna'}. Idiomas: ${idiomasArr.join(', ') || 'básicos'}.${perfil.listasSort.length > 0 ? ` Magia (${perfil.dominio}): ${perfil.listasSort.join(', ')}.` : ''}`,
-      `• HISTORIAL Y RASGOS DE RAZA: ${histLista.length > 0 ? histLista.join('; ') : 'Sin opciones especiales elegidas'}.${perfil.notasRaciales.length > 0 ? ' Notas Ap.1: ' + perfil.notasRaciales.map(n => n.texto).join(' | ') : ''}`,
+      `• HISTORIAL Y RASGOS DE RAZA: ${histLista.length > 0 ? histLista.join('; ') : 'Sin opciones especiales elegidas'}.${perfil.notasRaciales.length > 0 ? ' Rasgos raciales: ' + perfil.notasRaciales.map(n => n.texto).join(' | ') : ''}`,
       `• EQUIPO Y BOLSA: Armas: ${armasTxt}. Defensa: ${perfil.armadura}${protTxt}.${perfil.equipoCompradoNombres.length > 0 ? ` Suministros: ${perfil.equipoCompradoNombres.join(', ')}.` : ''} Riqueza: ${perfil.monedasTexto}.`,
       `• GANCHO PARA EL DJ: ${ganchosDJ[varIdx % ganchosDJ.length]}.`
     ];
@@ -10342,7 +10342,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const nomVar = (s.datos_generales.nombre || "personaje").toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_]/g, '') || "personaje";
 
     return `# ${nomVar}.py
-# Hoja de Personaje oficial de El Señor de los Anillos (MERP / Joc Internacional)
+# Hoja de Personaje — El Señor de los Anillos
 # Generado para: ${s.datos_generales.nombre} (${s.raza} ${s.profesion}, Nivel ${s.datos_generales.nivel})
 
 ${nomVar} = {

@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>El Señor de los Anillos — Generador de Personajes y Hoja RS-1 (MERP)</title>
-  <meta name="description" content="Generador interactivo oficial de personajes y Hoja Oficial RS-1 fiel al libro de reglas de El Señor de los Anillos (ICE / Joc Internacional 1ª Edición).">
+  <title>El Señor de los Anillos — Generador de Personajes</title>
+  <meta name="description" content="Generador interactivo de personajes y hoja de personaje para El Señor de los Anillos.">
   
   <!-- Tipografías clásicas de manual antiguo -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +22,7 @@
         <span class="ring-symbol">💍</span>
         <div>
           <h1 class="app-title">El Señor de los Anillos</h1>
-          <p class="app-subtitle">El Juego de Rol de la Tierra Media • ICE / Joc Internacional (1ª Edición)</p>
+          <p class="app-subtitle">El Juego de Rol de la Tierra Media • Generador de Personajes</p>
         </div>
       </div>
 
@@ -40,7 +40,7 @@
         <button id="btn-nuevo-pj" class="btn btn-sm btn-secondary" title="Reiniciar todos los campos a blanco">Nuevo</button>
         <button id="btn-guardar-py" class="btn btn-sm btn-primary">Guardar (.py)</button>
         <button id="btn-descargar-py" class="btn btn-sm btn-accent">Descargar (.py)</button>
-        <button id="btn-imprimir-rs1" class="btn btn-sm btn-outline">Imprimir RS-1</button>
+        <button id="btn-imprimir-rs1" class="btn btn-sm btn-outline">Imprimir Hoja</button>
       </div>
     </div>
 
@@ -48,16 +48,16 @@
     <nav class="wizard-tabs">
       <button class="tab-btn active" data-step="1"><span class="roman">1-2</span> Concepto y Tiradas</button>
       <button class="tab-btn" data-step="2"><span class="roman">3-4</span> Raza y Adolesc.</button>
-      <button class="tab-btn" data-step="3"><span class="roman">5</span> Profesión (BT-6)</button>
+      <button class="tab-btn" data-step="3"><span class="roman">5</span> Profesión</button>
       <button class="tab-btn" data-step="4"><span class="roman">✦</span> Caract. y Regla 90</button>
       <button class="tab-btn" data-step="5"><span class="roman">6</span> Antecedentes</button>
       <button class="tab-btn" data-step="6"><span class="roman">7</span> Aprendizaje (PD)</button>
-      <button class="tab-btn" data-step="7"><span class="roman">7·a</span> Idiomas (ST-1)</button>
+      <button class="tab-btn" data-step="7"><span class="roman">7·a</span> Idiomas</button>
       <button class="tab-btn" data-step="8"><span class="roman">7·b</span> Sortilegios</button>
-      <button class="tab-btn" data-step="9"><span class="roman">8</span> Equipar (ST-4/5)</button>
+      <button class="tab-btn" data-step="9"><span class="roman">8</span> Equipar</button>
       <button class="tab-btn" data-step="10"><span class="roman">9</span> Penaliz. y Bonif.</button>
       <button class="tab-btn" data-step="11"><span class="roman">10</span> Identidad e Historia</button>
-      <button class="tab-btn" data-step="12"><span class="roman">📜</span> Hoja RS-1 (Pág. 196)</button>
+      <button class="tab-btn" data-step="12"><span class="roman">📜</span> Hoja de Personaje</button>
     </nav>
   </header>
 
@@ -66,7 +66,7 @@
     <!-- ================= PASOS 1 Y 2: CONCEPTO Y TIRADAS DE CARACTERÍSTICAS ================= -->
     <section id="step-1" class="wizard-panel active">
       <div class="panel-header">
-        <h2>Pasos 1 y 2: Concepto del Personaje y Tiradas de Características (Sección 2.1 y 3.4)</h2>
+        <h2>Pasos 1 y 2: Concepto del Personaje y Tiradas de Características</h2>
         <p>1) Decide en términos generales qué tipo de personaje quieres jugar en la Tierra Media. 2) Tira los 6 dados de 1d100 para obtener las puntuaciones base que asignarás después a tus características.</p>
       </div>
 
@@ -108,8 +108,8 @@
       <div class="dice-station vintage-card margin-top">
         <div class="dice-station-header">
           <div>
-            <h3>Paso 2: Tirador Oficial de Características (Sección 2.1 y 3.4)</h3>
-            <p class="small-text">Regla del manual: se obtienen 6 tiradas entre 20 y 100 (descarte automático de tiradas menores de 20). Estos 6 valores formarán tu reserva para asignar tras elegir raza y profesión.</p>
+            <h3>Paso 2: Tirador de Características</h3>
+            <p class="small-text">Se obtienen 6 tiradas entre 20 y 100 (descarte automático de tiradas menores de 20). Estos 6 valores formarán tu reserva para asignar tras elegir raza y profesión.</p>
           </div>
           <button id="btn-tirar-caracs" class="btn btn-accent"><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirar 6 Dados (1d100)</button>
         </div>
@@ -126,37 +126,37 @@
     <!-- ================= PASOS 3 Y 4: RAZA (CGT-3 / BT-3) Y ADOLESCENCIA (CGT-5) ================= -->
     <section id="step-2" class="wizard-panel">
       <div class="panel-header">
-        <h2>Pasos 3 y 4: Escoger una Raza (CGT-3) y Habilidades de Adolescencia (CGT-5)</h2>
-        <p>3) Elige tu raza/cultura oficial o realiza una tirada en la tabla CGT-3. 4) Se aplican automáticamente sus modificadores (BT-3, TR) y los grados de habilidades, idiomas e historial propios de su adolescencia (CGT-5).</p>
+        <h2>Pasos 3 y 4: Escoger una Raza y Habilidades de Adolescencia</h2>
+        <p>3) Elige tu raza o cultura, o deja que el azar decida. 4) Se aplican automáticamente sus modificadores raciales, Tiradas de Resistencia (TR) y los grados de habilidades, idiomas e historial propios de su adolescencia.</p>
       </div>
 
       <div class="vintage-card">
         <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <h3 class="card-title" style="margin: 0;">Paso 3: Raza y Cultura (Tabla CGT-3 y Apéndice 1)</h3>
-          <button id="btn-tirar-raza-cgt3" class="btn btn-sm btn-accent"><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirar en Tabla CGT-3 (1d100)</button>
+          <h3 class="card-title" style="margin: 0;">Paso 3: Raza y Cultura</h3>
+          <button id="btn-tirar-raza-cgt3" class="btn btn-sm btn-accent"><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirar Raza al Azar (1d100)</button>
         </div>
 
         <div class="form-row">
-          <label for="select-raza">Seleccionar Raza / Cultura Oficial:</label>
+          <label for="select-raza">Seleccionar Raza / Cultura:</label>
           <select id="select-raza" class="select-prominent">
             <!-- Rellenado con las 28 razas y culturas oficiales del manual -->
           </select>
         </div>
 
         <div id="cgt3-roll-display" class="cgt3-roll-banner" style="display: none;">
-          <span><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirada CGT-3:</span>
+          <span><svg class="icon-dice" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3" ry="3"/><circle cx="8" cy="8" r="1.5" fill="currentColor"/><circle cx="16" cy="8" r="1.5" fill="currentColor"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><circle cx="8" cy="16" r="1.5" fill="currentColor"/><circle cx="16" cy="16" r="1.5" fill="currentColor"/></svg> Tirada de Raza:</span>
           <strong id="cgt3-roll-text" class="cgt3-roll-result"></strong>
         </div>
 
         <div class="race-specs-box margin-top">
           <h4 id="raza-nombre-display">Dúnedain</h4>
-          <div class="mini-table-title">Modificadores a características (BT-3, Pág. 30):</div>
+          <div class="mini-table-title">Modificadores a características:</div>
           <div id="raza-mods-container" class="badges-row"></div>
 
           <div class="mini-table-title">Modificadores a Tiradas de Resistencia (TR):</div>
           <div id="raza-tr-container" class="badges-row"></div>
 
-          <div class="mini-table-title">Valores guardados de adolescencia (CGT-5, Pág. 32):</div>
+          <div class="mini-table-title">Valores guardados de adolescencia:</div>
           <div class="badges-row">
             <span class="badge-tag">Sortilegios: <strong id="raza-disp-prob-sort">10%</strong></span>
             <span class="badge-tag">Idiomas adicionales: <strong id="raza-disp-grados-id">6</strong></span>
@@ -166,7 +166,7 @@
           <!-- Apéndice 1: Descripción Física, Capacidades, Miedos y Cultura (Págs. 86-105) -->
           <div id="raza-apendice1-panel" style="margin-top: 12px; padding-top: 10px; border-top: 1px dashed #c8b698;">
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
-              <div class="mini-table-title" style="margin: 0;">Apéndice 1 — Descripción Racial y Reglas (<span id="ap1-pagina-ref">Pág. 96</span>):</div>
+              <div class="mini-table-title" style="margin: 0;">Descripción Racial y Rasgos:</div>
               <div id="apendice1-variante-controls" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
                 <select id="ap1-sexo-select" style="font-size: 11.5px; padding: 2px 6px; border: 1px solid #bca682; border-radius: 4px; background: #fffdf8;">
                   <option value="H">Varón</option>
@@ -182,7 +182,7 @@
             <div id="apendice1-beornida-cambiante-wrap" style="display: none; background: #fff7ed; border: 1px solid #fb923c; border-radius: 5px; padding: 6px 9px; margin-bottom: 8px; font-size: 12px;">
               <label style="display: flex; align-items: center; gap: 6px; cursor: pointer; font-weight: 600; color: #9a3412;">
                 <input type="checkbox" id="chk-beornida-cambiante">
-                <span>🐻 Linaje Noble — Beórnida Cambiante (Pág. 93): desbloquea habilidad secundaria <em>Cambiar de forma</em> (+2 grados/nivel, MT-2)</span>
+                <span>🐻 Linaje Noble — Beórnida Cambiante: desbloquea habilidad secundaria <em>Cambiar de forma</em> (+2 grados/nivel)</span>
               </label>
             </div>
             <div id="raza-apendice1-body" style="font-size: 12px; line-height: 1.45;"></div>
@@ -193,7 +193,7 @@
       <!-- Paso 4: Grados fijos de adolescencia asignados -->
       <div class="vintage-card margin-top">
         <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center;">
-          <h3 class="card-title" style="margin: 0;">Paso 4: Habilidades en la Adolescencia (Tabla CGT-5, Pág. 32)</h3>
+          <h3 class="card-title" style="margin: 0;">Paso 4: Habilidades en la Adolescencia</h3>
           <span class="badge-tag">Raza: <strong id="cgt5-raza-nombre">Dúnedain</strong></span>
         </div>
         <p class="small-text">Estos grados se incorporan de forma automática a las habilidades del personaje según su cultura de origen:</p>
@@ -202,24 +202,24 @@
 
       <div class="step-nav-footer">
         <button class="btn btn-secondary btn-prev" data-prev="1">&larr; Volver a Concepto y Tiradas</button>
-        <button class="btn btn-primary btn-next" data-next="3">Siguiente: Paso 5 — Profesión (BT-6) &rarr;</button>
+        <button class="btn btn-primary btn-next" data-next="3">Siguiente: Paso 5 — Profesión &rarr;</button>
       </div>
     </section>
 
     <!-- ================= PASO 5: ELECCIÓN DE PROFESIÓN (BT-6) ================= -->
     <section id="step-3" class="wizard-panel">
       <div class="panel-header">
-        <h2>Paso 5: Escoger una Profesión (Tabla BT-6, Pág. 34)</h2>
-        <p>Elige la profesión que mejor encaje con tu personaje y las tiradas que obtuviste. Define tu Característica Principal (CP), tus bonificaciones por nivel (BT-6) y tus puntos de desarrollo (CGT-4).</p>
+        <h2>Paso 5: Escoger una Profesión</h2>
+        <p>Elige la profesión que mejor encaje con tu personaje y las tiradas que obtuviste. Define tu Característica Principal (CP), tus bonificaciones por nivel y tus puntos de desarrollo.</p>
       </div>
 
       <!-- Elección de Profesión (BT-6) -->
       <div class="vintage-card">
         <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; flex-wrap: wrap; gap: 8px;">
-          <h3 class="card-title" style="margin: 0;">Elección de Profesión (Tabla BT-6, Pág. 34)</h3>
+          <h3 class="card-title" style="margin: 0;">Elección de Profesión</h3>
           <label style="display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--c-text-muted); cursor: pointer;">
             <input type="checkbox" id="chk-omitir-restricciones-dj">
-            <span>Criterio del DJ (Pág. 86): omitir restricciones raciales</span>
+            <span>Criterio del DJ: omitir restricciones raciales</span>
           </label>
         </div>
         <div id="prof-restricciones-banner" style="display: none; background: #fef3c7; border: 1px solid #f59e0b; border-radius: 6px; padding: 8px 12px; margin-bottom: 10px; font-size: 12.5px; color: #78350f;"></div>
@@ -245,7 +245,7 @@
       <!-- Informativo de bonos y puntos a la espera -->
       <div class="vintage-card margin-top">
         <h3 class="card-title">Bonificaciones y Puntos de Desarrollo de Profesión (A la espera)</h3>
-        <p class="small-text">Según tu profesión (<span id="disp-prof-paso78" class="badge-tag">Montaraz</span>), se asignan bonificaciones por nivel de la tabla BT-6 y puntos de desarrollo de la tabla CGT-4, que quedan guardados para las pestañas de Aprendizaje (PD), Idiomas y Sortilegios:</p>
+        <p class="small-text">Según tu profesión (<span id="disp-prof-paso78" class="badge-tag">Montaraz</span>), se asignan bonificaciones por nivel y puntos de desarrollo, que quedan guardados para las pestañas de Aprendizaje (PD), Idiomas y Sortilegios:</p>
         <div id="disp-resumen-prof-espera" class="badges-row" style="margin-top: 8px;"></div>
       </div>
 
@@ -258,13 +258,13 @@
     <!-- ================= ASIGNACIÓN DE TIRADAS, REGLA DEL 90 Y MAGIA ================= -->
     <section id="step-4" class="wizard-panel">
       <div class="panel-header">
-        <h2>Asignación de Tiradas, Regla del 90 y Bonificaciones (BT-1 y BT-3, Págs. 28-30)</h2>
+        <h2>Asignación de Tiradas, Regla del 90 y Bonificaciones</h2>
         <p>Asigna tus 6 tiradas a las características respetando las reglas raciales (como la Presencia en elfos). Si la tirada en tu Característica Principal (CP) es menor de 90, puedes sustituirla por un 90.</p>
       </div>
 
       <div class="vintage-card">
         <div class="rule-box" style="margin-bottom: 12px;">
-          <span><strong>⭐ Regla de la Característica Principal (Págs. 28-29):</strong> La CP de tu profesión es <span id="cp-nombre-badge" class="badge-tag">CON</span>. Si su tirada es menor de 90, ¡puedes sustituirla automáticamente por <strong>90</strong> usando el botón ⭐ situado junto a su tirada en la tabla!</span>
+          <span><strong>⭐ Regla de la Característica Principal:</strong> La CP de tu profesión es <span id="cp-nombre-badge" class="badge-tag">CON</span>. Si su tirada es menor de 90, ¡puedes sustituirla automáticamente por <strong>90</strong> usando el botón ⭐ situado junto a su tirada en la tabla!</span>
         </div>
 
         <div id="elfos-presencia-banner" style="display: none; margin-bottom: 12px; padding: 10px 14px; border-radius: 6px; font-size: 13px; line-height: 1.45;"></div>
@@ -287,7 +287,7 @@
           <div id="dice-pool-mini-container" class="dice-pool-row" style="margin: 4px 0 0 0;"></div>
         </div>
 
-        <h3 class="card-title">Tabla de Características (FUE, AGI, CON, INT, I, PRE)</h3>
+        <h3 class="card-title">Resumen de Características (FUE, AGI, CON, INT, I, PRE)</h3>
         <table class="manual-table">
           <thead>
             <tr>
@@ -295,8 +295,8 @@
               <th>Abr.</th>
               <th>Valor (Tirada 1-100)</th>
               <th>Asignar de Reserva</th>
-              <th>Bono Normal (BT-1)</th>
-              <th>Bono Raza (BT-3)</th>
+              <th>Bono Normal</th>
+              <th>Bono Raza</th>
               <th>Bono Total</th>
             </tr>
           </thead>
@@ -308,7 +308,7 @@
         <!-- Dominio de la Magia y Acceso a Sortilegios (Sección 4.5) -->
         <div class="vintage-card margin-top" id="dominio-magia-card">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
-            <h3 class="card-title" style="margin: 0;">Dominio de la Magia y Acceso a Sortilegios (Sección 4.5)</h3>
+            <h3 class="card-title" style="margin: 0;">Dominio de la Magia y Acceso a Sortilegios</h3>
             <span id="dominio-active-badge" class="badge-tag" style="font-size: 13px; background: var(--c-gold); color: #1c1309; font-weight: bold;">Canalización</span>
           </div>
           <p id="dominio-explicacion-prof" style="font-size: 14px; margin-bottom: 12px; line-height: 1.5; color: #352518;"></p>
@@ -359,12 +359,12 @@
                 <span id="step4-pp-rectora-val" class="small-text">(Valor: 85)</span>
               </div>
               <div class="vital-calc-row">
-                <span>Tasa BT-1: <strong id="step4-pp-rate-disp">+1 PP / nivel</strong></span>
+                <span>Tasa por nivel: <strong id="step4-pp-rate-disp">+1 PP / nivel</strong></span>
                 <span class="calc-highlight" style="padding: 3px 8px; border-radius: 4px;">Total a Nivel <span id="step4-pp-nivel-num">1</span>: <strong id="step4-pp-total-disp">1 PP</strong></span>
               </div>
             </div>
             <p class="small-text" style="margin: 6px 0 0 0; color: #5c4a32; font-style: italic;">
-              En MERP, solo la característica rectora de magia (INT o I) otorga Puntos de Poder.
+              Solo la característica rectora de magia (INT o I) otorga Puntos de Poder.
             </p>
           </div>
         </div>
@@ -372,14 +372,14 @@
 
       <div class="step-nav-footer">
         <button class="btn btn-secondary btn-prev" data-prev="3">&larr; Volver a Profesión</button>
-        <button class="btn btn-primary btn-next" data-next="5">Siguiente: Paso 6 — Antecedentes (Historial CGT-2) &rarr;</button>
+        <button class="btn btn-primary btn-next" data-next="5">Siguiente: Paso 6 — Antecedentes e Historial &rarr;</button>
       </div>
     </section>
 
     <!-- ================= PASO 6: ANTECEDENTES / OPCIONES DE HISTORIAL (CGT-2) ================= -->
     <section id="step-5" class="wizard-panel">
       <div class="panel-header">
-        <h2>Paso 6: Escoger las Opciones de Antecedentes / Historial (Tabla CGT-2, Pág. 34)</h2>
+        <h2>Paso 6: Escoger las Opciones de Antecedentes / Historial</h2>
         <p>Invierte los puntos de historial otorgados por tu raza en incrementos de características, habilidades adicionales, idiomas, puntos de desarrollo extra, dinero u objetos especiales.</p>
       </div>
 
@@ -387,7 +387,7 @@
       <div class="vintage-card">
         <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
           <div>
-            <h3 class="card-title" style="margin: 0;">Opciones de Historial / Antecedentes (Tabla CGT-2, Pág. 34)</h3>
+            <h3 class="card-title" style="margin: 0;">Opciones de Historial / Antecedentes</h3>
             <p class="small-text">Dispones de <strong id="historial-puntos-total-disp">3</strong> puntos de historial según tu raza.</p>
           </div>
         </div>
@@ -406,13 +406,13 @@
     <!-- ================= PASO 7: PUNTOS DE DESARROLLO / APRENDIZAJE (CGT-4 Y BT-4) ================= -->
     <section id="step-6" class="wizard-panel">
       <div class="panel-header">
-        <h2>Paso 7: Desarrollar Habilidades durante el Aprendizaje (CGT-4 y BT-4, Págs. 36-37)</h2>
-        <p>Distribuye los puntos de desarrollo de tu profesión por categoría. Los grados de adolescencia fijan el mínimo inicial de cada habilidad (no reducible). Al superar los 10 grados acumulados en una habilidad, cada grado adicional suma +2 (en vez de +5) según la tabla BT-4.</p>
+        <h2>Paso 7: Desarrollar Habilidades durante el Aprendizaje</h2>
+        <p>Distribuye los puntos de desarrollo de tu profesión por categoría. Los grados de adolescencia fijan el mínimo inicial de cada habilidad (no reducible). Al superar los 10 grados acumulados en una habilidad, cada grado adicional suma +2 (en vez de +5).</p>
       </div>
 
       <div class="vintage-card">
         <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px;">
-          <h3 class="card-title" style="margin: 0;">Puntos de Desarrollo por Categoría (CGT-4, Pág. 36)</h3>
+          <h3 class="card-title" style="margin: 0;">Puntos de Desarrollo por Categoría</h3>
           <span class="badge-tag">Profesión: <strong id="pd-profesion-badge">Montaraz</strong></span>
         </div>
         <div class="pd-grid-row" id="pd-indicators"></div>
@@ -421,14 +421,14 @@
       <!-- Panel de Transferencia de Puntos de Desarrollo (Sección 3.6, Pág. 35) -->
       <div class="vintage-card margin-top" id="pd-transfer-card">
         <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px;">
-          <h3 class="card-title" style="margin: 0;">🔄 Transferencia de Puntos de Desarrollo (Sección 3.6, Pág. 35)</h3>
-          <span class="badge-tag" style="background: #fef3c7; color: #92400e; border-color: #fde68a;">Regla Oficial Sec. 3.6</span>
+          <h3 class="card-title" style="margin: 0;">🔄 Transferencia de Puntos de Desarrollo</h3>
+          <span class="badge-tag" style="background: #fef3c7; color: #92400e; border-color: #fde68a;">Regla de Aprendizaje</span>
         </div>
         <p class="small-text" style="margin-bottom: 12px; line-height: 1.5; color: #555;">
           Los puntos de desarrollo no usados pueden transferirse a otra categoría (incluidos <strong>Idiomas</strong> y <strong>Sortilegios</strong> en los dos pasos siguientes) o acumularse para Percepción.
-          Ratios oficiales: <strong>1:1</strong> para Percepción (desde cualquier categoría) | 
+          Equivalencias: <strong>1:1</strong> para Percepción (desde cualquier categoría) | 
           <strong>2:1</strong> si la categoría de destino tiene base inicial &gt; 0 | 
-          <strong>4:1</strong> si la categoría de destino tiene base inicial 0 en CGT-4 (ej. Sortilegios para Guerreros/Exploradores, Armas para Magos).
+          <strong>4:1</strong> si la categoría de destino tiene base inicial 0 en tu profesión (ej. Sortilegios para Guerreros/Exploradores, Armas para Magos).
         </p>
 
         <div class="pd-transfer-controls" style="display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; padding: 12px; background: rgba(0,0,0,0.02); border: 1px solid var(--c-sepia-border); border-radius: 6px;">
@@ -466,29 +466,29 @@
 
       <!-- Habilidades Secundarias aprendidas -->
       <div class="vintage-card margin-top">
-        <h3 class="card-title">Habilidades Secundarias Desarrolladas (Sección 2.33, Pág. 18)</h3>
+        <h3 class="card-title">Habilidades Secundarias Desarrolladas</h3>
         <p class="small-text">Habilidades secundarias adquiridas mediante opciones de historial o desarrollo:</p>
         <div id="secundarias-container" class="secundarias-inputs-grid"></div>
       </div>
 
       <div class="step-nav-footer">
         <button class="btn btn-secondary btn-prev" data-prev="5">&larr; Volver a Antecedentes (Historial)</button>
-        <button class="btn btn-primary btn-next" data-next="7">Siguiente: Idiomas (ST-1) &rarr;</button>
+        <button class="btn btn-primary btn-next" data-next="7">Siguiente: Idiomas &rarr;</button>
       </div>
     </section>
 
     <!-- ================= IDIOMAS (ST-1 Y CGT-1) — DESPUÉS DE PUNTOS DE DESARROLLO ================= -->
     <section id="step-7" class="wizard-panel">
       <div class="panel-header">
-        <h2>Idiomas de la Tierra Media (ST-1 y Tabla de Fluidez CGT-1)</h2>
-        <p>Aparecen por defecto los idiomas de tu raza (ST-1). Los grados nativos no pueden reducirse. Usa tus puntos acumulados (adolescencia, historial y PD de profesión ± transferencias) para mejorarlos o aprender nuevos idiomas hasta grado 5.</p>
+        <h2>Idiomas de la Tierra Media</h2>
+        <p>Aparecen por defecto los idiomas propios de tu raza. Los grados nativos no pueden reducirse. Usa tus puntos acumulados (adolescencia, historial y PD de profesión ± transferencias) para mejorarlos o aprender nuevos idiomas hasta grado 5.</p>
       </div>
 
       <div class="vintage-card">
         <div class="card-header-flex" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
           <div>
             <h3 class="card-title" style="margin: 0;">Reserva de Puntos de Idioma Guardados</h3>
-            <p class="small-text">Procede de la Adolescencia (CGT-5), Opciones de Historial (CGT-2) y Profesión / Transferencias (CGT-4).</p>
+            <p class="small-text">Procede de la Adolescencia, Opciones de Historial y Profesión / Transferencias.</p>
           </div>
           <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
             <span class="badge-tag">Adolescencia: <strong id="id-pts-adol">6</strong></span>
@@ -500,13 +500,13 @@
 
         <!-- Información sobre los puntos de profesión en idiomas -->
         <div class="rule-box" style="margin-bottom: 14px; font-size: 13px; color: var(--c-sepia-dark); line-height: 1.45;">
-          <span>ℹ️ <strong>Puntos de Idiomas por Profesión (CGT-4):</strong> Los puntos de idiomas otorgados por tu profesión se integran en la reserva disponible junto a tus transferencias de PD. Puedes gastarlos aquí para aprender idiomas o, si prefieres destinarlos a <strong>Percepción</strong> u otra categoría, volver al paso anterior de <strong>Aprendizaje (PD)</strong> para transferirlos.</span>
+          <span>ℹ️ <strong>Puntos de Idiomas por Profesión:</strong> Los puntos de idiomas otorgados por tu profesión se integran en la reserva disponible junto a tus transferencias de PD. Puedes gastarlos aquí para aprender idiomas o, si prefieres destinarlos a <strong>Percepción</strong> u otra categoría, volver al paso anterior de <strong>Aprendizaje (PD)</strong> para transferirlos.</span>
         </div>
 
         <!-- Selector para añadir nuevo idioma -->
         <div class="form-row" style="display: flex; gap: 10px; align-items: flex-end; margin-bottom: 14px;">
           <div style="flex: 1;">
-            <label for="select-nuevo-idioma">Añadir otro Idioma de la Tierra Media (ST-1):</label>
+            <label for="select-nuevo-idioma">Añadir otro Idioma de la Tierra Media:</label>
             <select id="select-nuevo-idioma" class="select-prominent">
               <!-- Rellenado con los 21 idiomas oficiales -->
             </select>
@@ -519,10 +519,10 @@
           <table class="manual-table">
             <thead>
               <tr>
-                <th>Idioma <small style="font-weight: normal; font-style: italic; color: #785834;">(en cursiva: lengua materna según ST-1)</small></th>
+                <th>Idioma <small style="font-weight: normal; font-style: italic; color: #785834;">(en cursiva: lengua materna)</small></th>
                 <th style="width: 110px; text-align: center;">Grado (1-5)</th>
                 <th style="width: 140px;">Condición</th>
-                <th>Grado de Fluidez (Tabla CGT-1, Pág. 31)</th>
+                <th>Grado de Fluidez</th>
                 <th style="width: 80px; text-align: center;">Acciones</th>
               </tr>
             </thead>
@@ -542,15 +542,15 @@
     <!-- ================= SORTILEGIOS (CGT-5 + CGT-4) — DESPUÉS DE PUNTOS DE DESARROLLO ================= -->
     <section id="step-8" class="wizard-panel">
       <div class="panel-header">
-        <h2>Aprendizaje de Listas de Sortilegios (Págs. 18, 31, 36)</h2>
-        <p>La probabilidad total para aprender listas de sortilegios es la suma del % racial de la adolescencia (CGT-5) y los grados de sortilegios de la profesión (CGT-4, a 20% por grado, más transferencias de PD), pudiendo alcanzar hasta 140%. Elige primero las listas y asígnales probabilidad; con 100% se aprenden automáticamente y con menos se tira 1d100.</p>
+        <h2>Aprendizaje de Listas de Sortilegios</h2>
+        <p>La probabilidad total para aprender listas de sortilegios es la suma del % racial de la adolescencia y los grados de sortilegios de la profesión (a 20% por grado, más transferencias de PD), pudiendo alcanzar hasta 140%. Elige primero las listas y asígnales probabilidad; con 100% se aprenden automáticamente y con menos se tira 1d100.</p>
       </div>
 
       <div class="vintage-card">
         <!-- Banner de Probabilidad Disponible -->
         <div class="spell-prob-banner">
           <div class="spell-prob-math">
-            Fórmula oficial: % Raza (<span id="sp-math-raza">0%</span>) + Puntos Profesión en Sortilegios × 20% (<span id="sp-math-prof">0 × 20% = 0%</span>) =
+            Cálculo: % Raza (<span id="sp-math-raza">0%</span>) + Puntos Profesión en Sortilegios × 20% (<span id="sp-math-prof">0 × 20% = 0%</span>) =
           </div>
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;">
             <div>
@@ -598,13 +598,13 @@
     <!-- ================= PASO 8: EQUIPAR AL PERSONAJE (SECCIÓN 3.71 Y ST-4 / ST-5) ================= -->
     <section id="step-9" class="wizard-panel">
       <div class="panel-header">
-        <h2>Paso 8: Equipar al Personaje (Sección 3.71 y Tablas ST-4 / ST-5, Págs. 36 y 185-187)</h2>
-        <p>Elige tu equipo inicial gratuito (2 armas normales con grado ≥ 1 y armadura con MM ≥ +10), gestiona tus 2 monedas de oro iniciales en la tienda oficial y anota el inventario completo.</p>
+        <h2>Paso 8: Equipar al Personaje</h2>
+        <p>Elige tu equipo inicial gratuito (2 armas normales con grado ≥ 1 y armadura con MM ≥ +10), gestiona tus 2 monedas de oro iniciales en la tienda y anota el inventario completo.</p>
       </div>
 
       <!-- EQUIPO INICIAL Y TIENDA ST-4 / ST-5 (Sección 3.71, Pág. 36) -->
       <div class="vintage-card" style="margin-bottom: 1.2rem;">
-        <h3 class="card-title">⚔️ Equipo Inicial Gratuito (Sección 3.71, Pág. 36)</h3>
+        <h3 class="card-title">⚔️ Equipo Inicial Gratuito</h3>
         <p class="small-text">
           Cada personaje comienza el juego gratis con: <strong>2 armas normales a su elección</strong> (debe tener <strong>grado ≥ 1</strong> en la habilidad de armas aplicable),
           <strong>1 armadura</strong> (cuya bonificación de MM sea <strong>≥ +10</strong>), además de <strong>ropas (incluyendo botas y capa), vainas, cinto y efectos personales corrientes</strong> (0 kg puestos) y <strong>2 monedas de oro (mo)</strong>.
@@ -621,17 +621,17 @@
           </div>
         </div>
         <div id="eq-armadura-no-gratis-banner" style="display: none; background: #fef9ec; border: 1px solid #d97706; border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 0.8rem;">
-          <span style="color: #92400e;">🛡️ <strong>Sin armadura gratuita desbloqueada:</strong> Ninguna armadura alcanza una bonificación total de MM ≥ +10. Comienzas <em>Sin armadura</em> gratis (o puedes comprar una armadura con tus monedas en la tabla ST-4).</span>
+          <span style="color: #92400e;">🛡️ <strong>Sin armadura gratuita desbloqueada:</strong> Ninguna armadura alcanza una bonificación total de MM ≥ +10. Comienzas <em>Sin armadura</em> gratis (o puedes comprar una armadura con tus monedas en la tienda).</span>
         </div>
 
         <!-- 2 Armas normales gratuitas -->
         <div style="background: #faf6f0; border: 1px solid #dccbb5; border-radius: 6px; padding: 0.75rem 0.9rem; margin-bottom: 0.8rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.35rem;">
-            <strong style="color: #4a3520;">🗡️ Elección de 2 Armas Normales Gratuitas (Tabla ST-4 y CST-1, Págs. 36 y 168):</strong>
+            <strong style="color: #4a3520;">🗡️ Elección de 2 Armas Normales Gratuitas:</strong>
             <span id="eq-armas-inicio-peso-badge" class="bold-tag" style="font-size: 12px;">Peso armas iniciales: 0 kg</span>
           </div>
           <p class="small-text" style="margin: 0 0 0.55rem 0; color: #6b5744;">
-            Requiere grado ≥ 1 en la habilidad del arma. Las armas cuerpo a cuerpo con alcance básico en la Tabla CST-1 (<em>Daga, Hacha, Espada corta, Garrote, Maza, Martillo de guerra, Red, Jabalina y Lanza</em>) también pueden elegirse si tienes grado ≥ 1 en <strong>Arrojadizas</strong>, y tendrán distinta Bonificación Ofensiva (BO) según se usen cuerpo a cuerpo o lanzadas.
+            Requiere grado ≥ 1 en la habilidad del arma. Las armas cuerpo a cuerpo con alcance básico (<em>Daga, Hacha, Espada corta, Garrote, Maza, Martillo de guerra, Red, Jabalina y Lanza</em>) también pueden elegirse si tienes grado ≥ 1 en <strong>Arrojadizas</strong>, y tendrán distinta Bonificación Ofensiva (BO) según se usen cuerpo a cuerpo o lanzadas.
           </p>
           <div id="eq-armas-inicio-container" class="form-grid-2" style="gap: 0.75rem;">
             <div class="form-row" style="margin-bottom: 0;">
@@ -653,7 +653,7 @@
 
           <!-- Objetos especiales del historial (si existen) -->
           <div id="eq-historial-objetos-box" style="display: none; margin-top: 0.6rem; padding-top: 0.5rem; border-top: 1px dashed #cbb598; font-size: 12.5px; color: #065f46;">
-            <strong>✨ Objetos Especiales de Historial (CGT-2, adicionales a tus 2 armas normales):</strong>
+            <strong>✨ Objetos Especiales de Historial (adicionales a tus 2 armas normales):</strong>
             <span id="eq-historial-objetos-list" style="margin-left: 0.4rem;"></span>
           </div>
 
@@ -666,8 +666,8 @@
         <!-- MONEDERO Y TIENDA OFICIAL ST-4 / ST-5 -->
         <div style="background: #fdfbf7; border: 1px solid #d6c4ac; border-radius: 6px; padding: 0.8rem 0.9rem;">
           <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 0.6rem;">
-            <strong style="color: #4a3520;">💰 Monedero Inicial y Compras de Equipo (Tablas ST-4 y ST-5, Págs. 185-187)</strong>
-            <small style="color: #785834;">Equivalencia oficial: 1 mo = 10 mp = 100 mb = 1.000 mc = 10.000 me</small>
+            <strong style="color: #4a3520;">💰 Monedero Inicial y Compras de Equipo</strong>
+            <small style="color: #785834;">Equivalencia: 1 mo = 10 mp = 100 mb = 1.000 mc = 10.000 me</small>
           </div>
 
           <!-- Barra de presupuesto y monedas restantes -->
@@ -685,14 +685,14 @@
           <!-- Selector para comprar artículos de ST-4 y ST-5 -->
           <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: flex-end; margin-bottom: 0.7rem;">
             <div style="min-width: 170px; flex: 1;">
-              <label for="eq-shop-cat-select" style="font-size: 11.5px; display: block; margin-bottom: 2px;">Categoría (ST-4 / ST-5):</label>
+              <label for="eq-shop-cat-select" style="font-size: 11.5px; display: block; margin-bottom: 2px;">Categoría:</label>
               <select id="eq-shop-cat-select" class="select-prominent" style="width: 100%; font-size: 12.5px;">
                 <option value="todas">Todas las categorías</option>
-                <option value="equipo_protector">🛡️ Equipo Protector (ST-4)</option>
-                <option value="armas">⚔️ Armas adicionales (ST-4)</option>
-                <option value="accesorios">🎒 Accesorios, Ropa y Raciones (ST-4)</option>
-                <option value="transporte">🐎 Transporte y Monturas (ST-4)</option>
-                <option value="hierbas">🌿 Hierbas (ST-5)</option>
+                <option value="equipo_protector">🛡️ Equipo Protector</option>
+                <option value="armas">⚔️ Armas adicionales</option>
+                <option value="accesorios">🎒 Accesorios, Ropa y Raciones</option>
+                <option value="transporte">🐎 Transporte y Monturas</option>
+                <option value="hierbas">🌿 Hierbas</option>
               </select>
             </div>
             <div style="min-width: 260px; flex: 2.5;">
@@ -720,7 +720,7 @@
                   <th style="padding: 4px 6px; text-align: center; width: 95px;">Cantidad</th>
                   <th style="padding: 4px 6px; text-align: right; width: 85px;">Coste</th>
                   <th style="padding: 4px 6px; text-align: right; width: 85px;">Peso</th>
-                  <th style="padding: 4px 6px; text-align: center; width: 110px;" title="La ropa, armadura, yelmo, brazales o grebas llevados puestos y el equipo en montura no cuentan para la carga (Pág. 26 y 186)">¿Cuenta carga?</th>
+                  <th style="padding: 4px 6px; text-align: center; width: 110px;" title="La ropa, armadura, yelmo, brazales o grebas llevados puestos y el equipo en montura no cuentan para la carga">¿Cuenta carga?</th>
                   <th style="padding: 4px 6px; text-align: center; width: 36px;"></th>
                 </tr>
               </thead>
@@ -744,14 +744,14 @@
     <!-- ================= PASO 9: SUMAR PENALIZACIONES Y BONIFICACIONES (BT-5, PV, PP, BD) ================= -->
     <section id="step-10" class="wizard-panel">
       <div class="panel-header">
-        <h2>Paso 9: Sumar las Penalizaciones y Bonificaciones del Personaje (Págs. 26, 37-38 y Apéndice 1)</h2>
-        <p>Tira tus Puntos de Vida (Desarrollo Físico), verifica tus Puntos de Poder, ajusta las piezas de equipo protector y calcula la Bonificación Defensiva (BD) y la penalización por carga (BT-5).</p>
+        <h2>Paso 9: Sumar las Penalizaciones y Bonificaciones del Personaje</h2>
+        <p>Tira tus Puntos de Vida (Desarrollo Físico), verifica tus Puntos de Poder, ajusta las piezas de equipo protector y calcula la Bonificación Defensiva (BD) y la penalización por carga.</p>
       </div>
 
       <div class="grid-2col">
         <div class="vintage-card">
           <h3 class="card-title">Puntos de Vida (PV) — Desarrollo Físico</h3>
-          <p class="small-text">Regla oficial (Pág. 38): Por cada grado en Desarrollo Físico se tira 1d10. La suma de los dados + Bono CON + 5 base = Puntos de Vida totales.</p>
+          <p class="small-text">Por cada grado en Desarrollo Físico se tira 1d10. La suma de los dados + Bono CON + 5 base = Puntos de Vida totales.</p>
           
           <div class="form-row">
             <label>Grados en Desarrollo Físico:</label>
@@ -777,13 +777,13 @@
           <h3 class="card-title">Puntos de Poder (PP)</h3>
           <div class="calc-strip">
             <span>Dominio: <strong id="pp-dominio-name">Canalización</strong></span> |
-            <span>PP / Nivel (BT-1): <strong id="pp-nivel-rate">0</strong></span> |
+            <span>PP / Nivel: <strong id="pp-nivel-rate">0</strong></span> |
             <span class="calc-highlight">Puntos de Poder: <strong id="pp-final-total">0</strong></span>
           </div>
 
           <hr class="vintage-hr">
 
-          <h3 class="card-title">Penalización por Carga (Tabla BT-5, Pág. 37)</h3>
+          <h3 class="card-title">Penalización por Carga</h3>
           <p class="small-text">Suma del peso del equipo que no sea ropa o armadura. Si sobrepasa los 7 kg produce penalización que se reduce con el bono de FUE:</p>
           <div class="form-grid-2">
             <div class="form-row">
@@ -801,7 +801,7 @@
         </div>
 
         <div class="vintage-card">
-          <h3 class="card-title">Piezas de Equipo Protector (Págs. 26 y 196)</h3>
+          <h3 class="card-title">Piezas de Equipo Protector</h3>
           <div class="form-row">
             <label for="eq-armadura-select">Armadura:</label>
             <select id="eq-armadura-select" class="select-prominent">
@@ -817,7 +817,7 @@
             <label class="check-box-label" id="lbl-eq-escudo">
               <input type="checkbox" id="eq-escudo-check" disabled>
               <span>Lleva Escudo (+25 a la BD frontal / flanco izquierdo)</span>
-              <small id="eq-status-escudo" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralo en ST-4 (55 mb)</small>
+              <small id="eq-status-escudo" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralo en tienda (55 mb)</small>
             </label>
           </div>
 
@@ -825,7 +825,7 @@
             <label class="check-box-label" id="lbl-eq-yelmo">
               <input type="checkbox" id="eq-yelmo-check" disabled>
               <span>Lleva Yelmo (-5 a Percepción)</span>
-              <small id="eq-status-yelmo" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralo en ST-4 (desde 25 mb)</small>
+              <small id="eq-status-yelmo" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralo en tienda (desde 25 mb)</small>
             </label>
           </div>
 
@@ -833,7 +833,7 @@
             <label class="check-box-label" id="lbl-eq-brazales">
               <input type="checkbox" id="eq-brazales-check" disabled>
               <span>Lleva Brazales (-5 a BO)</span>
-              <small id="eq-status-brazales" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralos en ST-4 (desde 2 mp)</small>
+              <small id="eq-status-brazales" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralos en tienda (desde 2 mp)</small>
             </label>
           </div>
 
@@ -841,7 +841,7 @@
             <label class="check-box-label" id="lbl-eq-grebas">
               <input type="checkbox" id="eq-grebas-check" disabled>
               <span>Lleva Grebas (-5 a MM)</span>
-              <small id="eq-status-grebas" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralas en ST-4 (desde 2 mp)</small>
+              <small id="eq-status-grebas" style="margin-left: 6px; font-size: 11px; color: #92400e;">🔒 Cómpralas en tienda (desde 2 mp)</small>
             </label>
           </div>
 
@@ -921,7 +921,7 @@
             <input type="number" id="pj-nivel" min="1" max="20" value="1" class="num-box" style="width: 100%; text-align: left;">
           </div>
           <div class="form-row">
-            <label for="pj-exp" title="Sección 2.62 y Tabla ET-5: Todo personaje de Nivel 1 comienza con 10.000 puntos de experiencia.">Puntos de Experiencia:</label>
+            <label for="pj-exp" title="Todo personaje de Nivel 1 comienza con 10.000 puntos de experiencia.">Puntos de Experiencia:</label>
             <input type="number" id="pj-exp" min="0" step="500" value="10000" class="num-box" style="width: 100%; text-align: left;">
           </div>
         </div>
@@ -943,7 +943,7 @@
             <button type="button" id="btn-copiar-historia" class="btn btn-outline btn-sm">📋 Copiar</button>
           </div>
         </div>
-        <p class="small-text">Redacta automáticamente la biografía integrando tu <strong>raza y cultura</strong> (Apéndice 1), <strong>rasgos físicos y actitud</strong>, <strong>características</strong>, <strong>profesión y dominio</strong>, <strong>desarrollo de habilidades y secundarias</strong>, <strong>idiomas</strong>, <strong>sortilegios</strong>, <strong>opciones de historial (CGT-2)</strong> y <strong>equipo inicial</strong>. Puedes editar el texto libremente.</p>
+        <p class="small-text">Redacta automáticamente la biografía integrando tu <strong>raza y cultura</strong>, <strong>rasgos físicos y actitud</strong>, <strong>características</strong>, <strong>profesión y dominio</strong>, <strong>desarrollo de habilidades y secundarias</strong>, <strong>idiomas</strong>, <strong>sortilegios</strong>, <strong>opciones de historial</strong> y <strong>equipo inicial</strong>. Puedes editar el texto libremente.</p>
         <div id="historia-origen-controls" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; padding: 6px 10px; background: rgba(139, 69, 19, 0.05); border: 1px solid #d4c4a8; border-radius: 5px;">
           <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px;">
             <strong>Lugar de origen:</strong>
@@ -964,7 +964,7 @@
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-top: 8px;">
           <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px; cursor: pointer;">
             <input type="checkbox" id="chk-historia-en-rs1">
-            <span>Incluir breve extracto de la historia en el Reverso de la Hoja RS-1</span>
+            <span>Incluir breve extracto de la historia en el Reverso de la Hoja de Personaje</span>
           </label>
           <span id="historia-status-msg" class="small-text" style="margin: 0; color: #15803d; font-weight: 600;"></span>
         </div>
@@ -972,14 +972,14 @@
 
       <div class="step-nav-footer">
         <button class="btn btn-secondary btn-prev" data-prev="10">&larr; Volver a Penalizaciones y Bonificaciones</button>
-        <button class="btn btn-accent btn-next" data-next="12">Ver Hoja Oficial RS-1 (Pág. 196) &rarr;</button>
+        <button class="btn btn-accent btn-next" data-next="12">Ver Hoja de Personaje &rarr;</button>
       </div>
     </section>
 
     <!-- ================= HOJA OFICIAL RS-1 (PÁG. 196) ================= -->
     <section id="step-12" class="wizard-panel">
       <div class="panel-header">
-        <h2>Hoja de Personaje RS-1 (PDF Digital / Versión Editable en Papel)</h2>
+        <h2>Hoja de Personaje (PDF Digital / Versión Editable en Papel)</h2>
         <p>Elige entre <strong>Modo Completa (PDF / Móvil)</strong> con el diseño visual del generador adaptado a pantalla y PDF en 2 páginas, o <strong>Modo Editable en Papel</strong> optimizado para imprimir en 2 páginas A4 y actualizar a lápiz en mesa.</p>
       </div>
 
@@ -992,7 +992,7 @@
         <button id="btn-toggle-historia-view" class="btn btn-secondary">📜 Historia del PJ</button>
 
         <div class="rs1-mode-controls">
-          <div class="rs1-mode-switch" role="group" aria-label="Modo de visualización e impresión de la Hoja RS-1">
+          <div class="rs1-mode-switch" role="group" aria-label="Modo de visualización e impresión de la Hoja de Personaje">
             <button type="button" id="btn-rs1-mode-pdf" class="rs1-mode-btn active" data-mode="pdf">📄 Completa (PDF / Móvil)</button>
             <button type="button" id="btn-rs1-mode-papel" class="rs1-mode-btn" data-mode="papel">✏️ Editable en Papel</button>
           </div>
@@ -1004,7 +1004,7 @@
       </div>
 
       <div id="rs1-mode-hint" class="rs1-print-hint">
-        <strong>📄 Modo Completa (PDF):</strong> Todos los bonos y valores calculados están rellenos listos para guardar en PDF. Máximo 2 páginas A4 (Anverso RS-1 + Reverso).
+        <strong>📄 Modo Completa (PDF):</strong> Todos los bonos y valores calculados están rellenos listos para guardar en PDF. Máximo 2 páginas A4 (Anverso + Reverso).
       </div>
 
       <!-- Visor de código Python colapsable -->
@@ -1029,7 +1029,7 @@
       </div>
 
       <!-- =========================================================================
-           PÁGINA 1 (ANVERSO): HOJA OFICIAL RS-1 (RÉPLICA DE LA PÁGINA 196)
+           PÁGINA 1 (ANVERSO): HOJA DE PERSONAJE
            ========================================================================= -->
       <div class="rs1-page rs1-page-front" id="printable-rs1-sheet">
 
@@ -1052,7 +1052,7 @@
 
           <!-- Bloque Central: Título oficial RS-1 + Idiomas (1 a 8) -->
           <div class="rs1-top-cell rs1-langs-col">
-            <div class="rs1-title-banner">RS-1 - HOJA DE PERSONAJE</div>
+            <div class="rs1-title-banner">HOJA DE PERSONAJE</div>
             <table class="rs1-mini-table">
               <colgroup>
                 <col style="width: 14%;">
@@ -1198,7 +1198,7 @@
         </div>
 
         <div class="rs1-page-footer">
-          Joc Internacional • El Señor de los Anillos, el Juego de Rol de la Tierra Media (MERP) • Hoja Oficial RS-1 (Pág. 196)
+          El Señor de los Anillos • El Juego de Rol de la Tierra Media • Hoja de Personaje
         </div>
 
       </div>
@@ -1209,7 +1209,7 @@
       <div class="rs1-page rs1-page-back" id="printable-rs1-back">
 
         <div class="rs1-back-header">
-          <h3 class="rs1-back-title">RS-1 (REVERSO) — ARMAS, EQUIPO, RIQUEZA Y NOTAS</h3>
+          <h3 class="rs1-back-title">REVERSO — ARMAS, EQUIPO, RIQUEZA Y NOTAS</h3>
           <div class="rs1-back-id">
             <span><strong>PJ:</strong> <span id="rs1-back-nombre">—</span></span>
             <span><strong>Raza:</strong> <span id="rs1-back-raza">—</span></span>
@@ -1220,7 +1220,7 @@
         <!-- 1. Armas y Bonificaciones de Combate (CST-1) -->
         <div class="rs1-back-section">
           <div class="rs1-back-sec-title">
-            <span>ARMAS Y BONIFICACIONES OFENSIVAS (Tabla CST-1, Pág. 168)</span>
+            <span>ARMAS Y BONIFICACIONES OFENSIVAS</span>
             <span class="rs1-back-sec-sub">BO según modo de uso y modificadores por armadura del blanco</span>
           </div>
           <table class="rs1-back-table rs1-weapons-table">
@@ -1290,7 +1290,7 @@
         <!-- 3. Equipo y Suministros (2 columnas para aprovechar ancho A4 sin alargar páginas) -->
         <div class="rs1-back-section">
           <div class="rs1-back-sec-title">
-            <span>EQUIPO, SUMINISTROS Y OBJETOS (Tablas ST-4 y ST-5)</span>
+            <span>EQUIPO, SUMINISTROS Y OBJETOS</span>
             <span class="rs1-back-sec-sub" id="rs1-back-eq-meta">Armadura: Sin armadura • Escudo: No • Yelmo: No • Peso: 0 kg</span>
           </div>
           <div class="rs1-eq-two-cols" id="rs1-equipment-lines">
@@ -1301,7 +1301,7 @@
         <!-- 4. Historial, Capacidades Raciales, Historia y Notas de Aventura -->
         <div class="rs1-back-two-cols rs1-back-bottom-cols">
           <div id="rs1-back-hist-card" class="rs1-back-section rs1-back-hist-section">
-            <div class="rs1-back-sec-title"><span>HISTORIAL (CGT-2), APÉNDICE 1 Y RASGOS</span></div>
+            <div class="rs1-back-sec-title"><span>HISTORIAL Y RASGOS RACIALES</span></div>
             <div id="rs1-history-summary-box" class="history-summary-text">
               <!-- Resumen de historial + rasgos Apéndice 1 + secundarias extra si > 5 -->
             </div>
@@ -1335,7 +1335,7 @@
         </div>
 
         <div class="rs1-page-footer" id="rs1-back-footer">
-          Reverso RS-1 • Sección 3.71 El Equipo (Pág. 38) • Máximo 2 páginas A4 para impresión a doble cara
+          Reverso • Equipo, Armas y Notas • Máximo 2 páginas A4 para impresión a doble cara
         </div>
 
       </div>
@@ -1348,8 +1348,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261121a"></script>
-  <script src="js/dados.js?v=20261121a"></script>
-  <script src="js/app.js?v=20261121a"></script>
+  <script src="js/reglas.js?v=20261122a"></script>
+  <script src="js/dados.js?v=20261122a"></script>
+  <script src="js/app.js?v=20261122a"></script>
 </body>
 </html>
