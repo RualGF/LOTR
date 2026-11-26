@@ -176,7 +176,6 @@
                   <option value="Norte">Harad Norte</option>
                   <option value="Sur">Harad Sur</option>
                 </select>
-                <button type="button" id="btn-aplicar-rasgos-ap1" class="btn-tiny" style="font-size: 11.5px; padding: 3px 8px;" title="Sortea o rellena una combinación concreta de Estatura, Peso, Pelo, Ojos y Actitud típicos de la raza">🎲 Sortear / Aplicar rasgos típicos</button>
               </div>
             </div>
             <div id="apendice1-beornida-cambiante-wrap" style="display: none; background: #fff7ed; border: 1px solid #fb923c; border-radius: 5px; padding: 6px 9px; margin-bottom: 8px; font-size: 12px;">
@@ -621,7 +620,7 @@
           </div>
         </div>
         <div id="eq-armadura-no-gratis-banner" style="display: none; background: #fef9ec; border: 1px solid #d97706; border-radius: 6px; padding: 0.6rem 0.9rem; margin-bottom: 0.8rem;">
-          <span style="color: #92400e;">🛡️ <strong>Sin armadura gratuita desbloqueada:</strong> Ninguna armadura alcanza una bonificación total de MM ≥ +10. Comienzas <em>Sin armadura</em> gratis (o puedes comprar una armadura con tus monedas en la tienda).</span>
+          <span style="color: #92400e;">🛡️ <strong>Ninguna armadura gratuita desbloqueada:</strong> Ninguna armadura alcanza una bonificación total de MM ≥ +10. Empiezas con tu vestimenta habitual (<em>Sin armadura</em>), aunque puedes comprar una armadura con tus monedas en la tienda.</span>
         </div>
 
         <!-- 2 Armas normales gratuitas -->
@@ -707,6 +706,18 @@
               <button type="button" id="btn-eq-shop-buy" class="btn btn-secondary" style="padding: 6px 12px; font-size: 12.5px;">+ Comprar</button>
             </div>
           </div>
+
+          <!-- Ficha informativa del artículo seleccionado (hierbas, armas, equipo) -->
+          <div id="eq-shop-item-preview" style="display: none; font-size: 12px; background: #fbf6ec; border: 1px solid #d6c4ac; border-radius: 5px; padding: 0.45rem 0.7rem; margin-bottom: 0.65rem; color: #3f2d18; line-height: 1.45;"></div>
+
+          <!-- Guía rápida desplegable de hierbas (Tabla ST-5) -->
+          <details id="eq-hierbas-guia-details" style="margin-bottom: 0.75rem; background: #f6efe2; border: 1px solid #d6c4ac; border-radius: 5px; padding: 0.35rem 0.65rem; font-size: 12px;">
+            <summary style="cursor: pointer; font-weight: 600; color: #365314; user-select: none;">🌿 Consultar guía rápida de hierbas (ST-5): efectos, forma de uso y precios</summary>
+            <div style="margin-top: 0.5rem;">
+              <input type="text" id="eq-hierbas-filtro" placeholder="Filtrar hierba por nombre o efecto (ej: aturdimiento, pv, quemaduras, frío, fiebre)..." style="width: 100%; font-size: 12px; padding: 5px 8px; border: 1px solid #c9b59a; border-radius: 4px; margin-bottom: 0.45rem; background: #fffdf8;">
+              <div id="eq-hierbas-guia-body" style="max-height: 220px; overflow-y: auto; border: 1px solid #e2d5c1; border-radius: 4px; background: #fffdf8;"></div>
+            </div>
+          </details>
 
           <!-- Tabla de objetos comprados -->
           <div id="eq-comprados-empty" style="font-size: 12px; color: #785834; font-style: italic; padding: 0.3rem 0;">
@@ -932,18 +943,40 @@
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px;">
           <h3 class="card-title" style="margin: 0;">📜 Historia y Trasfondo del Personaje</h3>
           <div class="historia-actions-bar">
-            <select id="select-historia-estilo" class="select-prominent" style="font-size: 12.5px; padding: 4px 8px; min-width: 190px;">
+            <select id="select-historia-estilo" class="select-prominent" style="font-size: 12.5px; padding: 4px 8px; min-width: 175px;" title="Formato del relato">
               <option value="cronica" selected>Crónica literaria (3.ª persona)</option>
               <option value="primera_persona">Relato en 1.ª persona</option>
               <option value="ficha_dj">Resumen de mesa / Ganchos para el DJ</option>
             </select>
+            <select id="select-historia-tono" class="select-prominent" style="font-size: 12.5px; padding: 4px 8px; min-width: 165px;" title="Matiz narrativo de la redacción y del prompt para IA">
+              <option value="equilibrado" selected>Tono: Clásico / Equilibrado</option>
+              <option value="epico">Tono: Épico / Solemne</option>
+              <option value="sobrio">Tono: Sobrio / Sombrío</option>
+              <option value="picaresco">Tono: Picaresco / Aventurero</option>
+            </select>
             <button type="button" id="btn-generar-historia" class="btn btn-primary btn-sm">📜 Generar Historia</button>
-            <button type="button" id="btn-variante-historia" class="btn btn-secondary btn-sm" title="Mantiene todos los datos de tu ficha pero cambia el enfoque y ganchos narrativos">🎲 Otra variante</button>
+            <button type="button" id="btn-variante-historia" class="btn btn-secondary btn-sm" title="Mantiene todos los datos de tu ficha pero cambia el enfoque, orden y ganchos narrativos (6 variantes)">🎲 Otra variante</button>
             <button type="button" id="btn-deshacer-historia" class="btn btn-outline btn-sm" style="display: none;" title="Recupera una versión anterior generada o editada en esta sesión">↩️ Anterior</button>
             <button type="button" id="btn-copiar-historia" class="btn btn-outline btn-sm">📋 Copiar</button>
+            <button type="button" id="btn-copiar-prompt-ia" class="btn btn-accent btn-sm" title="Copia un encargo estructurado con tu ficha exacta para pegarlo en ChatGPT, Gemini o Claude sin que invente reglas ni equipo">🤖 Copiar prompt para IA</button>
           </div>
         </div>
-        <p class="small-text">Redacta automáticamente la biografía integrando tu <strong>raza y cultura</strong>, <strong>rasgos físicos y actitud</strong>, <strong>características</strong>, <strong>profesión y dominio</strong>, <strong>desarrollo de habilidades y secundarias</strong>, <strong>idiomas</strong>, <strong>sortilegios</strong>, <strong>opciones de historial</strong> y <strong>equipo inicial</strong>. Puedes editar el texto libremente.</p>
+        <p class="small-text" style="margin-bottom: 6px;">Redacta automáticamente un borrador en local combinando tu ficha mediante <strong>plantillas narrativas</strong> (sin IA externa). Si quieres un texto más literario, usa <strong>«🤖 Copiar prompt para IA»</strong> para llevar todos tus datos exactos a tu IA favorita y pega aquí el resultado.</p>
+        <details id="historia-instrucciones-box" style="margin-bottom: 8px; padding: 6px 10px; background: rgba(139, 69, 19, 0.04); border: 1px dashed #c7b293; border-radius: 5px; font-size: 12px; color: #4a3520;">
+          <summary style="cursor: pointer; font-weight: 600; color: #5c4328;">ℹ️ Cómo funciona este generador y cómo usarlo con una IA externa</summary>
+          <ul style="margin: 6px 0 2px 18px; padding: 0; line-height: 1.45;">
+            <li><strong>1. Generación instantánea en local (sin conexión ni claves):</strong> Al pulsar <em>«📜 Generar Historia»</em> se ensamblan plantillas locales leyendo raza, origen, físico, rasgos destacados, profesión, habilidades, magia, idiomas, antecedentes y equipo. Cambia <strong>Estilo</strong> o <strong>Tono</strong> y pulsa <em>«🎲 Otra variante»</em> para probar 6 combinaciones distintas de apertura, orden de párrafos y conexiones.</li>
+            <li><strong>2. Enriquecer con tu propia IA (opcional):</strong> Pulsa <em>«🤖 Copiar prompt para IA»</em>. Se copiará un guion cerrado con tu ficha completa y reglas estrictas para que la IA no altere estadísticas, armas, idiomas ni sortilegios. Pégalo en ChatGPT, Gemini o Claude, y vuelve a pegar la historia resultante en este recuadro.</li>
+            <li><strong>3. Edición libre y seguridad:</strong> Puedes modificar cualquier párrafo a mano. Si pruebas otra variante y prefieres la anterior, pulsa <em>«↩️ Anterior»</em> para recuperarla.</li>
+          </ul>
+        </details>
+        <div id="historia-prompt-fallback" style="display: none; margin-bottom: 8px; padding: 8px 10px; background: #fffbeb; border: 1px solid #d97706; border-radius: 5px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; gap: 8px;">
+            <strong style="font-size: 12px; color: #92400e;">🤖 Prompt listo para copiar y pegar en tu IA favorita:</strong>
+            <button type="button" id="btn-cerrar-prompt-fallback" class="btn btn-outline btn-sm" style="padding: 2px 8px; font-size: 11px;">Cerrar</button>
+          </div>
+          <textarea id="historia-prompt-preview" readonly rows="6" style="width: 100%; font-size: 11.5px; font-family: inherit; padding: 6px; border: 1px solid #d4c4a8; border-radius: 4px; background: #fff;"></textarea>
+        </div>
         <div id="historia-origen-controls" style="display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 8px; padding: 6px 10px; background: rgba(139, 69, 19, 0.05); border: 1px solid #d4c4a8; border-radius: 5px;">
           <label style="display: inline-flex; align-items: center; gap: 6px; font-size: 12.5px;">
             <strong>Lugar de origen:</strong>
@@ -1348,8 +1381,8 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261122a"></script>
-  <script src="js/dados.js?v=20261122a"></script>
-  <script src="js/app.js?v=20261122a"></script>
+  <script src="js/reglas.js?v=20261126b"></script>
+  <script src="js/dados.js?v=20261126b"></script>
+  <script src="js/app.js?v=20261126b"></script>
 </body>
 </html>
