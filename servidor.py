@@ -40,8 +40,10 @@ from merp.reglas import (
     TABLA_CGT5,
     TABLA_CGT1,
     TABLA_ST1,
+    TABLA_ST3,
     TABLA_ST4,
     TABLA_ST5,
+    TABLA_VENENOS,
     HABILIDADES_SECUNDARIAS,
     resolver_tirada_raza_cgt3,
     calcular_probabilidad_sortilegios,
@@ -56,6 +58,41 @@ PERSONAJES_DIR = BASE_DIR / "personajes"
 WEB_DIR = BASE_DIR / "web"
 PERSONAJES_DIR.mkdir(exist_ok=True)
 WEB_DIR.mkdir(exist_ok=True)
+
+PLANTILLAS_PROTEGIDAS = frozenset({
+    "varak_tanuk.py",
+    "mutfast_piextrano.py",
+    "wilhaet_brem.py",
+    "alf_mep.py",
+    "neniel.py",
+    "pariel.py",
+    "nari.py",
+    "aragorn.py",
+    "elrond.py",
+    "eomer.py",
+    "frodo.py",
+    "galadriel.py",
+    "gandalf.py",
+    "gimli.py",
+    "glorfindel.py",
+    "legolas.py",
+    "radagast.py",
+})
+
+
+def _resolver_archivo_personaje(raw_path: str):
+    """Valida y resuelve un nombre de archivo .py dentro de PERSONAJES_DIR sin path traversal."""
+    nombre_arch = urllib.parse.unquote(raw_path.replace("/api/personajes/", "", 1)).strip()
+    if not nombre_arch or "/" in nombre_arch or "\\" in nombre_arch or ".." in nombre_arch:
+        return None, None
+    if not nombre_arch.endswith(".py"):
+        nombre_arch += ".py"
+    if nombre_arch.startswith("__"):
+        return None, None
+    destino = (PERSONAJES_DIR / nombre_arch).resolve()
+    if destino.parent != PERSONAJES_DIR.resolve():
+        return None, None
+    return nombre_arch, destino
 
 
 class MERPHandler(SimpleHTTPRequestHandler):
@@ -102,8 +139,10 @@ class MERPHandler(SimpleHTTPRequestHandler):
                 "tabla_cgt4": TABLA_CGT4,
                 "tabla_cgt5": TABLA_CGT5,
                 "tabla_st1": TABLA_ST1,
+                "tabla_st3": TABLA_ST3,
                 "tabla_st4": TABLA_ST4,
                 "tabla_st5": TABLA_ST5,
+                "tabla_venenos": TABLA_VENENOS,
                 "hoja_rs1": HOJA_RS1_ESTRUCTURA,
             })
             return
@@ -124,15 +163,21 @@ class MERPHandler(SimpleHTTPRequestHandler):
                             nombre_pj = m.group(1)
                 except Exception:
                     pass
-                pjs.append({"archivo": f.name, "nombre_archivo": f.stem, "nombre": nombre_pj})
+                pjs.append({
+                    "archivo": f.name,
+                    "nombre_archivo": f.stem,
+                    "nombre": nombre_pj,
+                    "es_plantilla": f.name in PLANTILLAS_PROTEGIDAS,
+                })
+            pjs.sort(key=lambda item: (item["es_plantilla"], item["nombre"].lower()))
             self.send_json_response({"personajes": pjs})
             return
 
         if path.startswith("/api/personajes/"):
-            nombre_arch = path.replace("/api/personajes/", "").strip()
-            if not nombre_arch.endswith(".py"):
-                nombre_arch += ".py"
-            file_path = PERSONAJES_DIR / nombre_arch
+            nombre_arch, file_path = _resolver_archivo_personaje(path)
+            if not nombre_arch or not file_path:
+                self.send_error(400, "Nombre de archivo inválido")
+                return
             if not file_path.exists():
                 self.send_error(404, "Personaje no encontrado")
                 return
@@ -168,9 +213,41 @@ class MERPHandler(SimpleHTTPRequestHandler):
     def do_OPTIONS(self):
         self.send_response(200)
         self.send_header("Access-Control-Allow-Origin", "*")
-        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, DELETE, OPTIONS")
         self.send_header("Access-Control-Allow-Headers", "Content-Type")
         self.end_headers()
+
+    def do_DELETE(self):
+        parsed = urllib.parse.urlparse(self.path)
+        path = parsed.path
+
+        if path.startswith("/api/personajes/"):
+            nombre_arch, file_path = _resolver_archivo_personaje(path)
+            if not nombre_arch or not file_path:
+                self.send_json_response({"error": "Nombre de archivo inválido."}, status_code=400)
+                return
+            if nombre_arch in PLANTILLAS_PROTEGIDAS:
+                self.send_json_response(
+                    {"error": f"La plantilla oficial '{nombre_arch}' está protegida y no se puede borrar."},
+                    status_code=403,
+                )
+                return
+            if not file_path.exists():
+                self.send_json_response({"error": "Personaje no encontrado."}, status_code=404)
+                return
+            try:
+                file_path.unlink()
+                self.send_json_response({
+                    "status": "ok",
+                    "mensaje": f"Personaje {nombre_arch} eliminado",
+                    "archivo": nombre_arch,
+                })
+                return
+            except Exception as e:
+                self.send_error(500, f"Error borrando personaje: {e}")
+                return
+
+        self.send_error(404, "Endpoint no encontrado")
 
     def do_POST(self):
         parsed = urllib.parse.urlparse(self.path)
@@ -188,6 +265,13 @@ class MERPHandler(SimpleHTTPRequestHandler):
                 nombre_archivo = nombre_limpio.lower().replace(" ", "_") or "personaje"
                 if not nombre_archivo.endswith(".py"):
                     nombre_archivo += ".py"
+
+                if nombre_archivo in PLANTILLAS_PROTEGIDAS:
+                    self.send_json_response(
+                        {"error": f"No se puede sobrescribir la plantilla oficial '{nombre_archivo}'. Cambia el nombre del personaje para guardar una copia."},
+                        status_code=403,
+                    )
+                    return
 
                 destino = PERSONAJES_DIR / nombre_archivo
                 codigo_py = exportar_personaje_a_codigo_python(pj)

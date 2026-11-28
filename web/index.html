@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/styles.css?v=20261114d">
+  <link rel="stylesheet" href="css/styles.css?v=20261128c">
 </head>
 <body>
 
@@ -29,15 +29,33 @@
       <div class="topbar-actions">
         <div class="character-selector">
           <label for="select-guardados">Personaje:</label>
-          <select id="select-guardados" aria-label="Seleccionar personaje guardado">
-            <option value="" selected>-- Cargar guardado --</option>
-            <option value="varak_tanuk.py">Varak Tanuk (varak_tanuk.py)</option>
-            <option value="aragorn.py">Aragorn (aragorn.py)</option>
+          <select id="select-guardados" aria-label="Seleccionar personaje guardado o plantilla">
+            <option value="" selected>-- Elegir personaje / plantilla --</option>
+            <optgroup label="Plantillas oficiales">
+              <option value="varak_tanuk.py">Varak Tanuk (varak_tanuk.py)</option>
+              <option value="mutfast_piextrano.py">Mutfast Piextraño (mutfast_piextrano.py)</option>
+              <option value="wilhaet_brem.py">Wilhaet Brem (wilhaet_brem.py)</option>
+              <option value="alf_mep.py">Alf Mep (alf_mep.py)</option>
+              <option value="neniel.py">Neniel (neniel.py)</option>
+              <option value="pariel.py">Pariel (pariel.py)</option>
+              <option value="nari.py">Nari (nari.py)</option>
+              <option value="aragorn.py">Aragorn II (aragorn.py)</option>
+              <option value="elrond.py">Elrond (elrond.py)</option>
+              <option value="eomer.py">Éomer (eomer.py)</option>
+              <option value="frodo.py">Frodo Bolsón (frodo.py)</option>
+              <option value="galadriel.py">Galadriel (galadriel.py)</option>
+              <option value="gandalf.py">Gandalf (gandalf.py)</option>
+              <option value="gimli.py">Gimli (gimli.py)</option>
+              <option value="glorfindel.py">Glorfindel (glorfindel.py)</option>
+              <option value="legolas.py">Legolas (legolas.py)</option>
+              <option value="radagast.py">Radagast (radagast.py)</option>
+            </optgroup>
           </select>
-          <button id="btn-cargar-pj" class="btn btn-sm btn-secondary">Cargar</button>
+          <button id="btn-borrar-pj" class="btn btn-sm btn-danger-outline" title="Selecciona un personaje guardado para borrar (las plantillas oficiales están protegidas)" disabled>Borrar</button>
         </div>
 
         <button id="btn-nuevo-pj" class="btn btn-sm btn-secondary" title="Reiniciar todos los campos a blanco">Nuevo</button>
+        <button id="btn-st3-rapido" type="button" class="btn btn-sm btn-outline" command="show-modal" commandfor="st3-modal" title="Tabla ST-3 (Págs. 183-185): consultar bonificaciones promedio por profesión y nivel 1.º-10.º o generar un PNJ/personaje rápido">⚡ ST-3 Rápido / PNJ</button>
         <button id="btn-guardar-py" class="btn btn-sm btn-primary">Guardar (.py)</button>
         <button id="btn-descargar-py" class="btn btn-sm btn-accent">Descargar (.py)</button>
         <button id="btn-imprimir-rs1" class="btn btn-sm btn-outline">Imprimir Hoja</button>
@@ -168,10 +186,6 @@
             <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 6px; margin-bottom: 6px;">
               <div class="mini-table-title" style="margin: 0;">Descripción Racial y Rasgos:</div>
               <div id="apendice1-variante-controls" style="display: flex; align-items: center; gap: 6px; flex-wrap: wrap;">
-                <select id="ap1-sexo-select" style="font-size: 11.5px; padding: 2px 6px; border: 1px solid #bca682; border-radius: 4px; background: #fffdf8;">
-                  <option value="H">Varón</option>
-                  <option value="M">Mujer</option>
-                </select>
                 <select id="ap1-subgrupo-select" style="display: none; font-size: 11.5px; padding: 2px 6px; border: 1px solid #bca682; border-radius: 4px; background: #fffdf8;">
                   <option value="Norte">Harad Norte</option>
                   <option value="Sur">Harad Sur</option>
@@ -390,6 +404,8 @@
             <p class="small-text">Dispones de <strong id="historial-puntos-total-disp">3</strong> puntos de historial según tu raza.</p>
           </div>
         </div>
+
+        <div id="historial-caracs-resumen" class="calc-strip" style="display: none; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 12px; background: #fbf6ec; border-color: #d6c4ac;"></div>
 
         <div id="historial-slots-container">
           <!-- Ranuras dinámicas de historial -->
@@ -692,6 +708,7 @@
                 <option value="accesorios">🎒 Accesorios, Ropa y Raciones</option>
                 <option value="transporte">🐎 Transporte y Monturas</option>
                 <option value="hierbas">🌿 Hierbas</option>
+                <option value="venenos">☠️ Venenos</option>
               </select>
             </div>
             <div style="min-width: 260px; flex: 2.5;">
@@ -711,11 +728,23 @@
           <div id="eq-shop-item-preview" style="display: none; font-size: 12px; background: #fbf6ec; border: 1px solid #d6c4ac; border-radius: 5px; padding: 0.45rem 0.7rem; margin-bottom: 0.65rem; color: #3f2d18; line-height: 1.45;"></div>
 
           <!-- Guía rápida desplegable de hierbas (Tabla ST-5) -->
-          <details id="eq-hierbas-guia-details" style="margin-bottom: 0.75rem; background: #f6efe2; border: 1px solid #d6c4ac; border-radius: 5px; padding: 0.35rem 0.65rem; font-size: 12px;">
+          <details id="eq-hierbas-guia-details" style="margin-bottom: 0.45rem; background: #f6efe2; border: 1px solid #d6c4ac; border-radius: 5px; padding: 0.35rem 0.65rem; font-size: 12px;">
             <summary style="cursor: pointer; font-weight: 600; color: #365314; user-select: none;">🌿 Consultar guía rápida de hierbas (ST-5): efectos, forma de uso y precios</summary>
             <div style="margin-top: 0.5rem;">
               <input type="text" id="eq-hierbas-filtro" placeholder="Filtrar hierba por nombre o efecto (ej: aturdimiento, pv, quemaduras, frío, fiebre)..." style="width: 100%; font-size: 12px; padding: 5px 8px; border: 1px solid #c9b59a; border-radius: 4px; margin-bottom: 0.45rem; background: #fffdf8;">
               <div id="eq-hierbas-guia-body" style="max-height: 220px; overflow-y: auto; border: 1px solid #e2d5c1; border-radius: 4px; background: #fffdf8;"></div>
+            </div>
+          </details>
+
+          <!-- Guía rápida desplegable de venenos (Tabla ST-5 pág. 189) -->
+          <details id="eq-venenos-guia-details" style="margin-bottom: 0.75rem; background: #faf0ee; border: 1px solid #dec0ba; border-radius: 5px; padding: 0.35rem 0.65rem; font-size: 12px;">
+            <summary style="cursor: pointer; font-weight: 600; color: #7f1d1d; user-select: none;">☠️ Consultar guía rápida de venenos (pág. 189): nivel de ataque, forma y efectos</summary>
+            <div style="margin-top: 0.5rem;">
+              <p class="small-text" style="margin: 0 0 0.4rem 0; color: #5c2a24;">
+                <strong>Aplicación (dosis de 15 g):</strong> <em>Pasta</em> (dura 1 semana en armas o hasta golpear; requiere crítico para forzar TR salvo en comida/bebida) · <em>Líquido</em> (efectivo 1 hora) · <em>Polvo</em> (solo en comida o bebida).
+              </p>
+              <input type="text" id="eq-venenos-filtro" placeholder="Filtrar veneno por nombre, forma o efecto (ej: coma, pasta, líquido, polvo, nivel)..." style="width: 100%; font-size: 12px; padding: 5px 8px; border: 1px solid #d4b0a8; border-radius: 4px; margin-bottom: 0.45rem; background: #fffdfb;">
+              <div id="eq-venenos-guia-body" style="max-height: 220px; overflow-y: auto; border: 1px solid #ebd3ce; border-radius: 4px; background: #fffdfb;"></div>
             </div>
           </details>
 
@@ -886,9 +915,13 @@
           <button type="button" id="btn-aplicar-rasgos-identidad" class="btn btn-sm btn-secondary" title="Sortea o rellena una combinación concreta de Estatura, Peso, Pelo, Ojos y Actitud típicos de tu raza">🎲 Sortear rasgos típicos de la raza</button>
         </div>
         <div class="form-row">
-          <label for="pj-nombre">Nombre:</label>
+          <label for="pj-nombre">Nombre y Sexo:</label>
           <div style="display: flex; gap: 8px; align-items: center; flex-wrap: wrap;">
             <input type="text" id="pj-nombre" value="" placeholder="Ej. Aragorn, Varak, etc." style="flex: 1; min-width: 180px;">
+            <select id="ap1-sexo-select" title="Influye en el nombre al azar, estatura/peso típicos y concordancia de la historia" style="font-size: 12.5px; padding: 6px 10px; border: 1px solid #bca682; border-radius: 4px; background: #fffdf8;">
+              <option value="H">Varón</option>
+              <option value="M">Mujer</option>
+            </select>
             <button type="button" id="btn-sortear-nombre" class="btn btn-sm btn-secondary" title="Genera un nombre al azar acorde con la raza y el sexo elegidos">🎲 Nombre al azar</button>
           </div>
         </div>
@@ -1381,8 +1414,63 @@
 
   </main>
 
-  <script src="js/reglas.js?v=20261126b"></script>
-  <script src="js/dados.js?v=20261126b"></script>
-  <script src="js/app.js?v=20261126b"></script>
+  <!-- Modal ST-3: Tabla General de Personajes (Págs. 183-185) para PNJs y personajes rápidos -->
+  <dialog id="st3-modal" class="st3-dialog" closedby="any" aria-labelledby="st3-modal-title">
+    <div class="st3-dialog-inner">
+      <header class="st3-dialog-header">
+        <div>
+          <h1 id="st3-modal-title">ST-3: Tabla General de Personajes (Págs. 183–185)</h1>
+          <p class="small-text">Bonificaciones promedio por profesión y nivel (1.º–10.º) para generar PNJs o personajes rápidos.</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="btn btn-sm btn-secondary" aria-label="Cerrar tabla ST-3">✕ Cerrar</button>
+        </form>
+      </header>
+
+      <div class="st3-controls-bar">
+        <div class="st3-control-group">
+          <label for="st3-select-prof">Profesión:</label>
+          <select id="st3-select-prof">
+            <option value="Guerrero">Guerrero</option>
+            <option value="Explorador">Explorador</option>
+            <option value="Montaraz">Montaraz</option>
+            <option value="Bardo">Bardo</option>
+            <option value="Mago">Mago</option>
+            <option value="Animista">Animista</option>
+          </select>
+        </div>
+        <div class="st3-control-group">
+          <label for="st3-select-nivel">Nivel (1.º–10.º):</label>
+          <select id="st3-select-nivel">
+            <option value="1">1.º (10.000 PE)</option>
+            <option value="2">2.º (20.000 PE)</option>
+            <option value="3">3.º (30.000 PE)</option>
+            <option value="4">4.º (40.000 PE)</option>
+            <option value="5">5.º (50.000 PE)</option>
+            <option value="6">6.º (70.000 PE)</option>
+            <option value="7">7.º (90.000 PE)</option>
+            <option value="8">8.º (110.000 PE)</option>
+            <option value="9">9.º (130.000 PE)</option>
+            <option value="10">10.º (150.000 PE)</option>
+          </select>
+        </div>
+        <div class="st3-control-group st3-control-grow">
+          <label for="st3-inp-nombre">Nombre (opcional):</label>
+          <input id="st3-inp-nombre" type="text" placeholder="Ej. Capitán orco / Montaraz del paso">
+        </div>
+        <button id="btn-st3-generar" type="button" class="btn btn-sm btn-accent" autofocus>⚡ Generar en Hoja</button>
+      </div>
+
+      <div id="st3-prof-meta" class="st3-prof-meta"></div>
+
+      <div id="st3-table-region" tabindex="0" role="region" aria-labelledby="st3-table-caption" class="st3-table-wrapper">
+        <!-- Tabla ST-3 renderizada dinámicamente desde REGLAS_MERP.tablaST3 -->
+      </div>
+    </div>
+  </dialog>
+
+  <script src="js/reglas.js?v=20261128c"></script>
+  <script src="js/dados.js?v=20261128c"></script>
+  <script src="js/app.js?v=20261128c"></script>
 </body>
 </html>

@@ -45,8 +45,10 @@ const REGLAS_MERP = {
         this.tablaCGT4 = data.tabla_cgt4 || {};
         this.tablaCGT5 = data.tabla_cgt5 || {};
         this.tablaST1 = data.tabla_st1 || {};
+        this.tablaST3 = data.tabla_st3 || {};
         this.tablaST4 = data.tabla_st4 || {};
         this.tablaST5 = data.tabla_st5 || [];
+        this.tablaVenenos = data.tabla_venenos || [];
         this.habilidadesSecundarias = data.habilidades_secundarias || [];
         this.hojaRS1 = data.hoja_rs1 || {};
         this.cargado = true;
@@ -824,6 +826,26 @@ REGLAS_MERP.historiaData = (() => {
     presencia: "un trato discreto al que cuesta imponerse en una sala"
   };
 
+  const TITULOS_CORTOS_CAPACIDADES = {
+    '01-50': 'Bonificación +5 a Habilidad Primaria',
+    '51-55': 'Bonificación +15 a Habilidad Secundaria',
+    '56-60': 'Empatía con una especie animal',
+    '61-65': 'Infravisión (30 metros)',
+    '66-70': 'Resistencia (+10 a TR)',
+    '71-75': 'Eficacia con los sortilegios',
+    '76-80': 'Buenas aptitudes para MM (+10)',
+    '81-85': 'Muy observador (+10 Percepción/Rastrear)',
+    '86-90': 'Reflejos rápidos (+5 BD / +5 BO)',
+    '91-95': 'Carismático (+10 Liderazgo/Influencia)',
+    '96-00': 'Resistencia al dolor (+3 PV por D10)'
+  };
+
+  const TITULOS_CORTOS_OBJETOS = {
+    '01-60': 'Objeto mágico +10 (o sortilegio adicional)',
+    '61-89': 'Objeto con sortilegios diarios',
+    '90-00': 'Objeto mágico +15 (o 2 sortilegios adicionales)'
+  };
+
   return {
     NOMBRES_RAZAS_HISTORIA,
     CULTURA_ORIGEN_HISTORIA,
@@ -831,12 +853,15 @@ REGLAS_MERP.historiaData = (() => {
     DESCRIPCIONES_SECUNDARIAS_HISTORIA,
     NOMBRES_CARACS_HISTORIA,
     CARAC_FORTALEZA_NARR,
-    CARAC_DEBILIDAD_NARR
+    CARAC_DEBILIDAD_NARR,
+    TITULOS_CORTOS_CAPACIDADES,
+    TITULOS_CORTOS_OBJETOS
   };
 })();
 
 REGLAS_MERP.historiaLib = (() => {
   const {
+    NOMBRES_CARACS_HISTORIA,
     CARAC_FORTALEZA_NARR,
     CARAC_DEBILIDAD_NARR,
     DESCRIPCIONES_PRIMARIAS_HISTORIA,
@@ -857,6 +882,107 @@ REGLAS_MERP.historiaLib = (() => {
     if (clean.length === 2) return `${clean[0]}${yEs(clean[1])}${clean[1]}`;
     const last = clean[clean.length - 1];
     return `${clean.slice(0, -1).join(', ')}${yEs(last)}${last}`;
+  }
+
+  function adaptarHabilidadGenero(frase, esMujer) {
+    const s = String(frase || '');
+    if (!esMujer) return s;
+    return s
+      .replace(/\bsin ser visto ni oído\b/gi, 'sin ser vista ni oída')
+      .replace(/\bembutido en\b/gi, 'embutida en')
+      .replace(/\bprotegido con\b/gi, 'protegida con')
+      .replace(/\benfundado en\b/gi, 'enfundada en');
+  }
+
+  function describirHistorialConsolidado(slots, modoNarrativo, varIdx, ctx) {
+    const lista = Array.isArray(slots) ? slots : [];
+    const describirUno = ctx && typeof ctx.describirEleccionHistorial === 'function' ? ctx.describirEleccionHistorial : null;
+    const incSlots = lista.filter(sl => sl && sl.tipo === 'incremento_caracteristicas');
+    const incTotals = {};
+    incSlots.forEach(sl => {
+      if (!sl.submodo || sl.submodo === 'una_carac_2') {
+        const k = sl.carac_1 || sl.hab || 'fuerza';
+        incTotals[k] = (incTotals[k] || 0) + 2;
+      } else {
+        const keys = Array.from(new Set([sl.carac_1 || 'fuerza', sl.carac_2 || 'agilidad', sl.carac_3 || 'constitucion']));
+        keys.forEach(k => { incTotals[k] = (incTotals[k] || 0) + 1; });
+      }
+    });
+    const incEntries = Object.entries(incTotals).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
+    let incFrase = null;
+    if (incEntries.length > 0) {
+      if (!modoNarrativo) {
+        const descLista = incEntries.map(([k, v]) => `${NOMBRES_CARACS_HISTORIA[k] || k} +${v}`);
+        incFrase = `incremento acumulado en historial: ${unirListaEs(descLista)}${incSlots.length > 1 ? ` (en ${incSlots.length} opciones)` : ''}`;
+      } else if (incEntries.length === 1) {
+        const [k, pts] = incEntries[0];
+        const fort = CARAC_FORTALEZA_NARR[k] || ('su ' + (NOMBRES_CARACS_HISTORIA[k] || k).toLowerCase());
+        incFrase = pts >= 4
+          ? `cultivó desde muy joven y con constancia ${fort}, llevándola muy por encima de lo común`
+          : `destacó ya desde temprano por ${fort}`;
+      } else {
+        const totalPts = incEntries.reduce((acc, [, v]) => acc + v, 0);
+        const noms = incEntries.map(([k]) => (NOMBRES_CARACS_HISTORIA[k] || k).toLowerCase());
+        if (incSlots.length >= 2 && totalPts >= 5) {
+          incFrase = `consolidó en varias etapas un desarrollo sostenido de su ${unirListaEs(noms)}`;
+        } else if (incSlots.length >= 2) {
+          incFrase = `reforzó en distintas etapas su temple en ${unirListaEs(noms)}`;
+        } else {
+          incFrase = `forjó un temple equilibrado entre ${unirListaEs(noms)}`;
+        }
+      }
+    }
+
+    const res = [];
+    let incInsertado = false;
+    lista.forEach(sl => {
+      if (!sl || !sl.tipo) return;
+      if (sl.tipo === 'incremento_caracteristicas') {
+        if (incFrase && !incInsertado) {
+          res.push(incFrase);
+          incInsertado = true;
+        }
+        return;
+      }
+      if (describirUno) {
+        const txt = describirUno(sl, modoNarrativo, varIdx);
+        if (txt) res.push(txt);
+      }
+    });
+    return Array.from(new Set(res));
+  }
+
+  function construirResumenHistorialHtml(state, caracsKeys, obtenerBonoBT1Fn) {
+    const slots = (state && state.elecciones_historial) || [];
+    const incSlots = slots.filter(s => s && s.tipo === 'incremento_caracteristicas');
+    const bonos = (state && state.historial_bonos_carac) || {};
+    const acumulados = (caracsKeys || []).map(c => {
+      const inc = bonos[c.key] || 0;
+      if (inc <= 0) return null;
+      const obj = (state.caracteristicas && state.caracteristicas[c.key]) || {};
+      const base = obj.tirada_base !== undefined ? obj.tirada_base : Math.max(1, (obj.valor || 50) - inc);
+      const nuevo = base + inc;
+      const bAntes = typeof obtenerBonoBT1Fn === 'function' ? obtenerBonoBT1Fn(base).bono : 0;
+      const bDespues = typeof obtenerBonoBT1Fn === 'function' ? obtenerBonoBT1Fn(nuevo).bono : 0;
+      const bonoShift = bAntes !== bDespues
+        ? `Bono ${bAntes >= 0 ? '+' : ''}${bAntes} ➔ <strong>${bDespues >= 0 ? '+' : ''}${bDespues}</strong>`
+        : `Bono ${bDespues >= 0 ? '+' : ''}${bDespues}`;
+      return `<span class="badge-tag" style="background: #fffdf8; border-color: #c8b698;"><strong>${c.label}:</strong> +${inc} (${base} ➔ ${nuevo} · ${bonoShift})</span>`;
+    }).filter(Boolean);
+
+    if (incSlots.length === 0 && acumulados.length === 0) return '';
+    const totalPts = acumulados.length > 0
+      ? (caracsKeys || []).reduce((acc, c) => acc + (bonos[c.key] || 0), 0)
+      : 0;
+    const pillsHtml = acumulados.length > 0
+      ? `<div style="display: flex; flex-wrap: wrap; gap: 6px; margin-top: 3px;">${acumulados.join('')}</div>`
+      : '';
+    return `
+      <div><strong>📈 Incremento acumulado en características por Antecedentes (${incSlots.length} opc., +${totalPts} pts totales):</strong></div>
+      ${pillsHtml}
+      <div class="small-text" style="color: #5c4a32; margin-top: 2px;">
+        💡 <em>Regla MERP:</em> elegir <strong>+1 a tres</strong> reparte <strong>+3 pts por opción</strong> (3 veces = +3 a esas 3 carac., +9 pts en total); elegir <strong>+2 a una</strong> concentra <strong>+2 pts</strong> para cruzar justo un umbral de bono BT-1 (3 veces en distintas = +2 a 3 carac., +6 pts en total).
+      </div>`;
   }
 
   function contraerPreposicionesEs(texto) {
@@ -1035,7 +1161,7 @@ REGLAS_MERP.historiaLib = (() => {
     const contrasteTxt = explicarContrasteVocacion(perfil, false);
     if (contrasteTxt) vocacionTxt += ` ${contrasteTxt}`;
 
-    const habsFrases = perfil.topHabs.map(h => DESCRIPCIONES_PRIMARIAS_HISTORIA[h.id] || h.nombre.toLowerCase());
+    const habsFrases = perfil.topHabs.map(h => adaptarHabilidadGenero(DESCRIPCIONES_PRIMARIAS_HISTORIA[h.id] || h.nombre.toLowerCase(), perfil.esMujer));
     const enlHabs = [
       `Su adiestramiento se dejó sentir especialmente en la pericia para`,
       `La práctica constante curtió su pulso para`,
@@ -1060,9 +1186,7 @@ REGLAS_MERP.historiaLib = (() => {
 
     // Párrafo 3: Historial, dones de sangre y temores/prejuicios culturales (redacción singular natural)
     const piezasHist = [];
-    const histDetallesVar = (perfil.historialSlots || [])
-      .map(sl => describirEleccionHistorial(sl, true, varIdx))
-      .filter(Boolean);
+    const histDetallesVar = describirHistorialConsolidado(perfil.historialSlots || [], true, varIdx, ctx);
     const detallesP3Raw = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetallesNarr;
     const detallesP3 = Array.from(new Set(detallesP3Raw));
     if (detallesP3.length > 0) {
@@ -1176,7 +1300,7 @@ REGLAS_MERP.historiaLib = (() => {
     const contrasteTxt = explicarContrasteVocacion(perfil, true);
     if (contrasteTxt) p2 += ` ${contrasteTxt}`;
 
-    const habsFrases = perfil.topHabs.map(h => DESCRIPCIONES_PRIMARIAS_HISTORIA[h.id] || h.nombre.toLowerCase());
+    const habsFrases = perfil.topHabs.map(h => adaptarHabilidadGenero(DESCRIPCIONES_PRIMARIAS_HISTORIA[h.id] || h.nombre.toLowerCase(), perfil.esMujer));
     if (habsFrases.length > 0) {
       p2 += ` Con los años me volqué en ${unirListaEs(habsFrases)}.`;
     }
@@ -1195,9 +1319,7 @@ REGLAS_MERP.historiaLib = (() => {
     if (sinergiaTxt) p2 += ` ${sinergiaTxt}`;
 
     const p3Partes = [];
-    const histDetallesVar = (perfil.historialSlots || [])
-      .map(sl => describirEleccionHistorial(sl, true, varIdx))
-      .filter(Boolean);
+    const histDetallesVar = describirHistorialConsolidado(perfil.historialSlots || [], true, varIdx, ctx);
     const detallesP3Raw = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetallesNarr;
     const detallesP3 = Array.from(new Set(detallesP3Raw));
     if (detallesP3.length > 0) {
@@ -1232,9 +1354,7 @@ REGLAS_MERP.historiaLib = (() => {
     const idiomasArr = [...perfil.idiomasNativos, ...perfil.idiomasAprendidos];
     const armasTxt = perfil.armasNombres.length > 0 ? unirListaEs(perfil.armasNombres) : "Ninguna seleccionada";
     const protTxt = perfil.protectores.length > 0 ? ` + ${unirListaEs(perfil.protectores)}` : '';
-    const histDetallesVar = (perfil.historialSlots || [])
-      .map(sl => describirEleccionHistorial(sl, false, varIdx))
-      .filter(Boolean);
+    const histDetallesVar = describirHistorialConsolidado(perfil.historialSlots || [], false, varIdx, ctx);
     const histLista = histDetallesVar.length > 0 ? histDetallesVar : perfil.historialDetalles;
     const tierraElegida = resolverOrigenCultura(perfil, varIdx);
     const linajeElegido = resolverLinajeCultura(perfil, varIdx);
@@ -1383,12 +1503,14 @@ REGLAS_MERP.historiaLib = (() => {
     if ((perfil.profesion === 'Mago' || perfil.profesion === 'Animista') && esFisicoTop) {
       return primeraPersona
         ? 'Pese a que mi vigor parecía llamarme a oficios de espada y marcha, un encuentro decisivo y la disciplina de mis maestros me inclinaron hacia el estudio de lo arcano.'
-        : 'Aunque su vigor natural parecía destinarlo a las armas, la huella de un maestro y una obstinada vocación de estudio lo inclinaron hacia los saberes arcanos.';
+        : (perfil.esMujer
+          ? 'Aunque su vigor natural parecía destinarla a las armas, la huella de un maestro y una obstinada vocación de estudio la inclinaron hacia los saberes arcanos.'
+          : 'Aunque su vigor natural parecía destinarlo a las armas, la huella de un maestro y una obstinada vocación de estudio lo inclinaron hacia los saberes arcanos.');
     }
     if (['Guerrero', 'Montaraz', 'Explorador'].includes(perfil.profesion) && esMentalTop) {
       return primeraPersona
         ? 'No me llevó a este oficio la fuerza bruta, sino el deber y el ingenio en un tiempo en que la pluma o la elocuencia ya no bastaban para defender los caminos.'
-        : 'No eligió este camino por mera pujanza física, sino movido por la necesidad de los tiempos, supliendo con táctica, temple y lectura del terreno lo que otros confían al músculo.';
+        : `No eligió este camino por mera pujanza física, sino ${perfil.esMujer ? 'movida' : 'movido'} por la necesidad de los tiempos, supliendo con táctica, temple y lectura del terreno lo que otros confían al músculo.`;
     }
     if (perfil.profesion === 'Guerrero' && top.key === 'agilidad') {
       return primeraPersona
@@ -1481,14 +1603,17 @@ REGLAS_MERP.historiaLib = (() => {
     const ganchoElegido = elegirDeLista(perfil.cultura.gancho, varIdx);
     const fortalezas = perfil.topCaracs.map(c => CARAC_FORTALEZA_NARR[c.key] || c.label.toLowerCase());
     const debilidades = perfil.lowCaracs.map(c => CARAC_DEBILIDAD_NARR[c.key] || c.label.toLowerCase());
-    const habs = perfil.topHabs.map(h => DESCRIPCIONES_PRIMARIAS_HISTORIA[h.id] || h.nombre.toLowerCase());
+    const habs = perfil.topHabs.map(h => adaptarHabilidadGenero(DESCRIPCIONES_PRIMARIAS_HISTORIA[h.id] || h.nombre.toLowerCase(), perfil.esMujer));
     const secs = perfil.secundarias.map(s => DESCRIPCIONES_SECUNDARIAS_HISTORIA[s.id] || s.nombre.toLowerCase());
     const idiomas = (perfil.idiomasConOrigen || []).map(i => {
       if (i.mejorado) return `${i.nombreNarr} (materno, pulido con esmero)`;
       if (i.esNativo) return `${i.nombreNarr} (materno)`;
       return `${i.nombreNarr} (aprendido)`;
     });
-    const antecedentes = Array.from(new Set(perfil.historialDetallesNarr.length > 0 ? perfil.historialDetallesNarr : perfil.historialDetalles));
+    const antecedentesCons = describirHistorialConsolidado(perfil.historialSlots || [], true, varIdx, ctx);
+    const antecedentes = antecedentesCons.length > 0
+      ? antecedentesCons
+      : Array.from(new Set(perfil.historialDetallesNarr.length > 0 ? perfil.historialDetallesNarr : perfil.historialDetalles));
     const armas = perfil.armasNombres.map(limpiarNombreArmaNarrativo).filter(Boolean);
     const prot = formatearProtectoresNarrativo(perfil.protectores);
     const eqExtra = perfil.equipoCompradoNombres.map(limpiarNombreObjetoNarrativo).filter(Boolean);
@@ -1539,6 +1664,8 @@ REGLAS_MERP.historiaLib = (() => {
     describirMagiaNarrativo,
     describirIdiomasNarrativo,
     construirPromptHistoriaIA,
+    describirHistorialConsolidado,
+    construirResumenHistorialHtml,
     contraerPreposicionesEs,
     formatearProtectoresNarrativo,
     TONOS_HISTORIA_LABELS,
@@ -1549,6 +1676,272 @@ REGLAS_MERP.historiaLib = (() => {
     construirHistoriaPrimeraPersona,
     construirHistoriaFichaDJ
   };
+})();
+
+REGLAS_MERP.st3Lib = (function () {
+  const ET5_XP_POR_NIVEL = [0, 10000, 20000, 30000, 40000, 50000, 70000, 90000, 110000, 130000, 150000];
+  const BONO_TO_VALOR_BASE = { 15: 95, 10: 90, 5: 75, 0: 50 };
+
+  function escapeHtml(txt) {
+    return String(txt || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function renderizarTablaST3Html(profNombre, nivelSel) {
+    const st3 = REGLAS_MERP.tablaST3 || {};
+    const prof = (st3.profesiones && st3.profesiones[profNombre]) || null;
+    if (!prof) return { metaHtml: '', tableHtml: '<p class="small-text">Tabla ST-3 no disponible.</p>' };
+    const lvlIdx = Math.max(0, Math.min(9, (parseInt(nivelSel, 10) || 1) - 1));
+    const filas = st3.filas || [];
+    const niveles = (st3.meta && st3.meta.niveles) || [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
+
+    const metaHtml = `
+      <div><strong>${escapeHtml(profNombre)}</strong> — Bonos de características: <strong>${escapeHtml(prof.caracs_resumen)}</strong></div>
+      <div class="small-text" style="margin-top:3px;">${(prof.suposiciones || []).map(escapeHtml).join(' • ')}</div>
+    `;
+
+    const headersNivel = niveles.map((nv, idx) => {
+      const cls = idx === lvlIdx ? ' class="st3-col-btn st3-col-active"' : ' class="st3-col-btn"';
+      return `<th scope="col"${cls} data-st3-nivel="${nv}" title="Seleccionar Nivel ${nv}.º">${nv}.º</th>`;
+    }).join('');
+
+    const bodyRows = filas.map(f => {
+      const vals = (prof.valores && prof.valores[f.id]) || [];
+      const celdas = niveles.map((nv, idx) => {
+        const v = vals[idx] !== undefined ? vals[idx] : 0;
+        const txt = (f.id !== 'num_idiomas' && f.id !== 'num_listas_sortilegios' && f.id !== 'bonificacion_defensiva' && v > 0)
+          ? String(v)
+          : (f.id === 'bonificacion_defensiva' && v > 0 ? `+${v}` : String(v));
+        const cls = idx === lvlIdx ? ' class="st3-col-active"' : '';
+        return `<td${cls}>${txt}</td>`;
+      }).join('');
+      return `<tr><th scope="row">${escapeHtml(f.nombre)}</th>${celdas}</tr>`;
+    }).join('');
+
+    const tableHtml = `
+      <table class="st3-table">
+        <caption id="st3-table-caption">ST-3 ${escapeHtml(profNombre)} (Niveles 1.º a 10.º — columna activa: ${lvlIdx + 1}.º). Haz clic en una cabecera de nivel para resaltarla.</caption>
+        <thead>
+          <tr><th scope="col">Habilidad / Rasgo</th>${headersNivel}</tr>
+        </thead>
+        <tbody>${bodyRows}</tbody>
+      </table>
+    `;
+    return { metaHtml, tableHtml };
+  }
+
+  function construirPersonajeST3(profNombre, nivelSel, nombreCustom = '') {
+    const st3 = REGLAS_MERP.tablaST3 || {};
+    const prof = (st3.profesiones && st3.profesiones[profNombre]) || null;
+    if (!prof) return null;
+    const nivel = Math.max(1, Math.min(10, parseInt(nivelSel, 10) || 1));
+    const lvlIdx = nivel - 1;
+    const vals = prof.valores || {};
+    const raza = prof.raza_ejemplo || 'Campesinos';
+    const cgt5Key = raza;
+    const cgt5 = (REGLAS_MERP.tablaCGT5 && REGLAS_MERP.tablaCGT5[cgt5Key]) || {};
+    const bt3Caracs = (REGLAS_MERP.tablaBT3 && REGLAS_MERP.tablaBT3[raza] && REGLAS_MERP.tablaBT3[raza].caracteristicas) || {};
+    const nombre = (nombreCustom || '').trim() || `${profNombre} Nv.${nivel} (ST-3)`;
+
+    const caracs = {};
+    const bonosTarget = prof.bonos_carac || {};
+    ['fuerza', 'agilidad', 'constitucion', 'inteligencia', 'intuicion', 'presencia'].forEach(ck => {
+      const modRaza = bt3Caracs[ck] || 0;
+      const bonoNormNecesario = (bonosTarget[ck] || 0) - modRaza;
+      const valBase = BONO_TO_VALOR_BASE[bonoNormNecesario] !== undefined ? BONO_TO_VALOR_BASE[bonoNormNecesario] : (bonoNormNecesario >= 20 ? 98 : 50);
+      const bt1 = REGLAS_MERP.obtenerBonoBT1 ? REGLAS_MERP.obtenerBonoBT1(valBase) : { bono: bonoNormNecesario, pp: 0 };
+      caracs[ck] = { tirada_base: valBase, valor: valBase, bono_normal: bt1.bono, mod_raza: modRaza, bono_total: bt1.bono + modRaza, pp: bt1.pp || 0 };
+    });
+    const bonoPre = caracs.presencia.bono_total || 0;
+    caracs.apariencia = { valor: 55, bono_presencia: bonoPre, total: 55 + bonoPre };
+
+    const dominio = (profNombre === 'Mago' || profNombre === 'Bardo') ? 'Esencia' : 'Canalización';
+    const caracPP = dominio === 'Esencia' ? caracs.inteligencia : caracs.intuicion;
+    const ppPorNivel = (caracPP && caracPP.pp) || 0;
+    const armaduraPorProf = {
+      Guerrero: nivel <= 2 ? 'Cuero endurecido' : (nivel <= 4 ? 'Cota de malla' : 'Coraza'),
+      Explorador: 'Cuero',
+      Montaraz: nivel <= 2 ? 'Cuero' : 'Cuero endurecido',
+      Animista: 'Cuero',
+      Mago: 'Sin armadura',
+      Bardo: 'Sin armadura'
+    };
+    const armadura = armaduraPorProf[profNombre] || 'Sin armadura';
+
+    const gradosAdol = {};
+    ['mm', 'armas', 'generales', 'subterfugio', 'magicas', 'otras'].forEach(cat => {
+      Object.assign(gradosAdol, cgt5[cat] || {});
+    });
+
+    const gradosDes = {};
+    const pdProf = (REGLAS_MERP.profesiones && REGLAS_MERP.profesiones[profNombre] && REGLAS_MERP.profesiones[profNombre].puntos_desarrollo) || {};
+    const armaPrincId = profNombre === 'Montaraz' ? 'de_filo' : (profNombre === 'Mago' || profNombre === 'Animista' ? 'armas_de_asta' : 'de_filo');
+    const armaSecId = profNombre === 'Guerrero' ? 'armas_de_asta' : 'proyectiles';
+    if (profNombre === 'Guerrero' || profNombre === 'Explorador' || profNombre === 'Montaraz') {
+      gradosDes[armaPrincId] = (pdProf.armas || 2) * nivel >= 2 ? Math.min(12, Math.max(2, Math.round(nivel * 1.6))) : nivel;
+      gradosDes[armaSecId] = Math.min(10, nivel);
+      gradosDes.percepcion = Math.max(1, nivel);
+      gradosDes.trepar = Math.max(1, Math.floor(nivel * 0.8));
+      gradosDes.rastrear = Math.max(1, Math.floor(nivel * 0.8));
+      gradosDes.acechar_esconderse = Math.max(1, Math.floor(nivel * (profNombre === 'Explorador' ? 1.5 : 0.8)));
+      if (profNombre === 'Explorador') {
+        gradosDes.abrir_cerraduras = nivel;
+        gradosDes.desactivar_trampas = nivel;
+        gradosDes.emboscar = nivel;
+      }
+    } else {
+      gradosDes.leer_runas = Math.min(12, Math.max(1, nivel));
+      gradosDes.usar_objetos = Math.min(12, Math.max(1, nivel));
+      gradosDes.sortilegios_dirigidos = Math.min(12, Math.max(1, nivel));
+      gradosDes.percepcion = Math.max(1, nivel);
+      gradosDes[armaPrincId] = Math.min(6, Math.max(1, Math.floor((nivel + 1) / 2)));
+    }
+
+    const pvObjetivo = (vals.desarrollo_fisico && vals.desarrollo_fisico[lvlIdx]) || 30;
+    const bonoCon = caracs.constitucion.bono_total || 0;
+    const adolDF = gradosAdol.desarrollo_fisico || 0;
+    const targetDados = Math.max(1, pvObjetivo - 5 - bonoCon);
+    const totalDF = Math.max(adolDF + 1, Math.min(30, Math.ceil(targetDados / 6)));
+    gradosDes.desarrollo_fisico = Math.max(0, totalDF - adolDF);
+    const tiradasPV = new Array(totalDF).fill(1);
+    let restPV = Math.max(0, targetDados - totalDF);
+    for (let i = 0; i < totalDF && restPV > 0; i++) {
+      const add = Math.min(9, restPV);
+      tiradasPV[i] += add;
+      restPV -= add;
+    }
+
+    const tieneReflejos = profNombre === 'Guerrero' || profNombre === 'Explorador' || profNombre === 'Montaraz';
+    const secId = tieneReflejos ? 'forrajear' : 'meditacion';
+    const secNombre = tieneReflejos ? 'Forrajear' : 'Meditación';
+    const secCarac = tieneReflejos ? 'intuicion' : 'presencia';
+    const secAbr = tieneReflejos ? 'I' : 'PRE';
+    const eleccionesHistorial = tieneReflejos
+      ? [
+          { tipo: 'objetos_especiales', rango: '01-60', subtipo_obj: 'arma_magica', arma_id_obj: armaPrincId === 'de_filo' ? 'espada_ancha' : 'daga', nombre_obj: 'Arma principal +10 (ST-3)' },
+          { tipo: 'capacidades_especiales', rango: '86-90', titulo_corto: 'Reflejos rápidos (+5 BD / +5 BO)' },
+          { tipo: 'opcion_monetaria', rango: '36-45', mo: 30 },
+          { tipo: 'grados_no_profesionales', subopcion: 'secundaria', hab: secId }
+        ]
+      : [
+          { tipo: 'capacidades_especiales', rango: '71-75', titulo_corto: 'Eficacia con los sortilegios' },
+          { tipo: 'objetos_especiales', rango: '61-89', subtipo_obj: 'sortilegios_diarios', obj_sortilegio: 'Sumando +2 sortilegios/día (ST-3)', nombre_obj: 'Amuleto ST-3 (+2 sortilegios)' },
+          { tipo: 'opcion_monetaria', rango: '36-45', mo: 30 },
+          { tipo: 'grados_no_profesionales', subopcion: 'secundaria', hab: secId }
+        ];
+
+    const listasDisp = {
+      Guerrero: ['Enaltecimiento físico'],
+      Explorador: ['Percepciones de la Esencia'],
+      Montaraz: ['Dominio de las sendas', 'Vías de movimiento', 'Maneras de la naturaleza', 'Vías de la naturaleza', 'Movimiento de la naturaleza'],
+      Bardo: ['Canciones de control', 'Conocimiento de los objetos', 'Sabiduría', 'Control del sonido', 'Ilusiones', 'Vías de apertura', 'Vías de los sortilegios', 'Percepciones de la Esencia'],
+      Mago: ['Ley de la luz', 'Ley del fuego', 'Ley de la tierra', 'Ley del hielo', 'Puente sublime', 'Ley del agua', 'Cambios vitales', 'Ley del viento', 'Mano de la Esencia', 'Enaltecimiento físico', 'Vías de la Esencia', 'Vías de apertura', 'Ilusiones', 'Percepciones de la Esencia'],
+      Animista: ['Purificaciones', 'Canalización directa', 'Dominio de las plantas', 'Dominio de los animales', 'Vías de la sangre', 'Vías de los músculos y huesos', 'Vías de los órganos', 'Creaciones', 'Protecciones', 'Serenar espíritus', 'Vías de la luz y del sonido']
+    }[profNombre] || [];
+    const numListas = (vals.num_listas_sortilegios && vals.num_listas_sortilegios[lvlIdx]) || 0;
+    const listasAprendidas = listasDisp.slice(0, numListas);
+
+    const idiomasPool = ['Oestron', 'Sindarin', 'Quenya', 'Adunaico', 'Rohírrico', 'Kuduk', 'Silvano'];
+    const numIdiomas = Math.max(1, (vals.num_idiomas && vals.num_idiomas[lvlIdx]) || 2);
+    const idiomas = {};
+    idiomasPool.slice(0, numIdiomas).forEach((idN, idx) => { idiomas[idN] = idx === 0 ? 5 : 4; });
+
+    const bdValor = (vals.bonificacion_defensiva && vals.bonificacion_defensiva[lvlIdx]) || (caracs.agilidad.bono_total + (tieneReflejos ? 5 : 0));
+    const textoSuposiciones = `Personaje rápido / PNJ generado desde Tabla ST-3 (${profNombre}, Nivel ${nivel}.º). Raza base: ${raza}. Arma principal: BO ${vals.arma_principal ? vals.arma_principal[lvlIdx] : 0}. Desarrollo físico (PV): ${pvObjetivo}.`;
+
+    return {
+      datos_generales: {
+        nombre,
+        raza,
+        profesion: profNombre,
+        nivel,
+        puntos_experiencia: ET5_XP_POR_NIVEL[nivel] || 10000,
+        estatura: '1,75 m',
+        peso: '75 kg',
+        pelo: 'Castaño',
+        ojos: 'Pardos',
+        actitud: 'Práctico y resuelto',
+        especial: `Plantilla rápida ST-3 (${profNombre} Niv.${nivel}.º)`,
+        sexo: 'H',
+        idiomas
+      },
+      caracteristicas: caracs,
+      combate: {
+        dominio,
+        armadura,
+        bonificacion_defensiva_bd: bdValor,
+        puntos_vida: pvObjetivo,
+        tiradas_pv: tiradasPV,
+        puntos_poder: ppPorNivel * nivel,
+        peso_equipo: armadura === 'Sin armadura' ? 3.0 : 10.0,
+        penalizacion_peso: 0,
+        penalizacion_carga: 0,
+        equipo_protector: { armadura, escudo: false, yelmo: false, brazales: false, grebas: false }
+      },
+      grados_adolescencia: gradosAdol,
+      grados_desarrollo: gradosDes,
+      transferencias_desarrollo: [],
+      elecciones_historial: eleccionesHistorial,
+      bonos_objeto: {},
+      bonos_objeto_manual: {},
+      habilidades_secundarias: [
+        { id: secId, nombre: secNombre, carac: secCarac, abr: secAbr, sufijo: 'ME', grados_historial: 5, grados_desarrollo: 0, bono_esp: 0, bono_obj: 0, agregada_manualmente: false }
+      ],
+      listas_sortilegios: listasAprendidas,
+      lista_sortilegio_historial: (!tieneReflejos && listasAprendidas.length > 0) ? listasAprendidas[listasAprendidas.length - 1] : null,
+      armas_inicio: { arma1: profNombre === 'Mago' || profNombre === 'Animista' ? 'baston' : 'espada_ancha', arma2: 'daga' },
+      monedas: { me: 0, mc: 0, mb: 0, mp: 0, mo: 30, mm: 0, gemas: 0 },
+      equipo: [
+        `${tieneReflejos ? 'Arma principal +10 (ST-3)' : 'Amuleto ST-3 (+2 sortilegios diarios)'}`,
+        `Armadura: ${armadura}`,
+        'Equipo básico de campaña y 30 monedas de oro'
+      ],
+      apendice1_opciones: { beornida_cambiante: false, omitir_restricciones_dj: false, clima_umli: 'templado', luz_entorno: 'oscuridad' },
+      historia_estilo: 'ficha_dj',
+      historia_tono: 'equilibrado',
+      historia_personaje: textoSuposiciones
+    };
+  }
+
+  function initModal(doc, getNivelProf, onAplicar) {
+    const dlg = doc.getElementById('st3-modal'), btnOpen = doc.getElementById('btn-st3-rapido');
+    const selP = doc.getElementById('st3-select-prof'), selN = doc.getElementById('st3-select-nivel');
+    const regEl = doc.getElementById('st3-table-region'), btnGen = doc.getElementById('btn-st3-generar');
+    if (!dlg || !btnOpen) return () => {};
+    if (selP && !selP.value) selP.value = (getNivelProf().profesion) || 'Guerrero';
+    if (selN && !selN.value) selN.value = String(Math.max(1, Math.min(10, getNivelProf().nivel || 1)));
+    const render = () => {
+      const p = (selP && selP.value) || 'Guerrero', n = parseInt(selN && selN.value, 10) || 1;
+      const { metaHtml, tableHtml } = renderizarTablaST3Html(p, n);
+      const metaEl = doc.getElementById('st3-prof-meta');
+      if (metaEl) metaEl.innerHTML = metaHtml;
+      if (regEl) regEl.innerHTML = tableHtml;
+    };
+    btnOpen.addEventListener('click', () => {
+      render();
+      if (!('commandForElement' in HTMLButtonElement.prototype) && !dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
+    });
+    dlg.addEventListener('close', () => { dlg.returnValue = ''; });
+    if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+      let downOut = false;
+      const isOut = ev => { const r = dlg.getBoundingClientRect(); return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom; };
+      dlg.addEventListener('pointerdown', ev => { downOut = isOut(ev); });
+      dlg.addEventListener('pointerup', ev => { if (downOut && isOut(ev) && typeof dlg.close === 'function') dlg.close(); });
+    }
+    if (selP) selP.addEventListener('change', render);
+    if (selN) selN.addEventListener('change', render);
+    if (regEl) regEl.addEventListener('click', ev => {
+      const th = ev.target && ev.target.closest ? ev.target.closest('[data-st3-nivel]') : null;
+      if (th && selN) { selN.value = th.dataset.st3Nivel; render(); }
+    });
+    if (btnGen) btnGen.addEventListener('click', () => {
+      const inpNom = doc.getElementById('st3-inp-nombre');
+      onAplicar((selP && selP.value) || 'Guerrero', (selN && selN.value) || 1, inpNom ? inpNom.value : '');
+      if (typeof dlg.close === 'function') dlg.close('generar');
+    });
+    return render;
+  }
+
+  return { escapeHtml, renderizarTablaST3Html, construirPersonajeST3, initModal };
 })();
 
 if (typeof module !== 'undefined' && module.exports) {

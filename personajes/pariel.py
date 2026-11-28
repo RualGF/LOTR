@@ -1,0 +1,125 @@
+# pariel.py
+# Ficha oficial M-3.5 PJ 5: Pariel — Pág. 143 del manual de MERP
+
+pariel = {
+    "datos_generales": {
+        "nombre": "Pariel",
+        "raza": "Dúnedain",
+        "profesion": "Mago",
+        "nivel": 1,
+        "puntos_experiencia": 10166,
+        "estatura": "1,70 m",
+        "peso": "62 kg",
+        "pelo": "Negro",
+        "ojos": "Grises",
+        "actitud": "Orgullosa",
+        "especial": "Su ojo izquierdo se vuelve de color verde justo antes de llover",
+        "sexo": "M",
+        "idiomas": {
+            "Oestron": 5,
+            "Sindarin": 4,
+            "Adunaico": 3,
+        },
+    },
+    "caracteristicas": {
+        "fuerza": {"tirada_base": 74, "valor": 74, "bono_normal": 0, "mod_raza": 5, "bono_total": 5},
+        "agilidad": {"tirada_base": 94, "valor": 94, "bono_normal": 10, "mod_raza": 0, "bono_total": 10},
+        "constitucion": {"tirada_base": 79, "valor": 79, "bono_normal": 5, "mod_raza": 10, "bono_total": 15},
+        "inteligencia": {"tirada_base": 100, "valor": 100, "bono_normal": 25, "mod_raza": 0, "bono_total": 25, "pp": 3},
+        "intuicion": {"tirada_base": 76, "valor": 76, "bono_normal": 5, "mod_raza": 0, "bono_total": 5},
+        "presencia": {"tirada_base": 95, "valor": 95, "bono_normal": 15, "mod_raza": 5, "bono_total": 20},
+        "apariencia": {"valor": 77, "bono_presencia": 20, "total": 97},
+    },
+    "combate": {
+        "dominio": "Esencia",
+        "armadura": "Sin armadura",
+        "bonificacion_defensiva_bd": 10,  # AGI +10 (sin escudo)
+        "puntos_vida": 36,  # 3 grados DF (6+5+5 = 16) + CON +15 + 5 base = 36
+        "tiradas_pv": [6, 5, 5],
+        "puntos_poder": 3,  # 3 PP base (6 PP con la varita x2)
+        "peso_equipo": 2.0,
+        "penalizacion_peso": 0,
+        "penalizacion_carga": 0,
+        "equipo_protector": {
+            "armadura": "Sin armadura",
+            "escudo": False,
+            "yelmo": False,
+            "brazales": False,
+            "grebas": False,
+        },
+    },
+    "grados_adolescencia": {
+        "sin_armadura": 1,
+        "cuero_endurecido": 1,
+        "cota_de_malla": 2,
+        "de_filo": 2,
+        "armas_de_asta": 1,
+        "montar": 1,
+        "nadar": 1,
+        "leer_runas": 1,
+        "usar_objetos": 1,
+        "desarrollo_fisico": 3,
+    },
+    "grados_desarrollo": {
+        "arrojadizas": 1,
+        "proyectiles": 1,
+        "trepar": 1,
+        "rastrear": 1,
+        "leer_runas": 1,
+        "usar_objetos": 1,
+        "sortilegios_dirigidos": 2,
+        "percepcion": 2,
+    },
+    "grados_habilidad": {
+        "sin_armadura": 1,
+        "cuero_endurecido": 1,
+        "cota_de_malla": 2,
+        "de_filo": 2,
+        "arrojadizas": 1,
+        "proyectiles": 1,
+        "armas_de_asta": 1,
+        "trepar": 1,
+        "montar": 1,
+        "nadar": 1,
+        "rastrear": 1,
+        "leer_runas": 2,
+        "usar_objetos": 2,
+        "sortilegios_dirigidos": 2,
+        "percepcion": 2,
+        "desarrollo_fisico": 3,
+    },
+    "elecciones_historial": [
+        {"tipo": "objetos_especiales", "rango": "61-89", "subtipo_obj": "sortilegios_diarios", "obj_sortilegio": "3 Rayos de Electricidad/día (Ley de Luz); multiplicador x2 PP (6 PP)", "nombre_obj": "Pequeña varita mágica de zafiro (+10 BO dirigida, x2 PP)"},
+        {"tipo": "objetos_especiales", "rango": "01-60", "subtipo_obj": "arma_magica", "arma_id_obj": "daga", "nombre_obj": "Daga mágica retornable (+10 BO, alcance 15 m)"},
+        {"tipo": "capacidades_especiales", "rango": "71-75", "titulo_corto": "Eficacia con los sortilegios"},
+    ],
+    "bonos_objeto": {"sortilegios_dirigidos": 10},
+    "bonos_objeto_manual": {"sortilegios_dirigidos": 10},
+    "habilidades_secundarias": [],
+    "listas_sortilegios": [
+        "Puente sublime",
+        "Ley de la tierra",
+    ],
+    "armas_inicio": {"arma1": "daga", "arma2": "baston"},
+    "equipo_comprado": [],
+    "monedas": {"mo": 2, "mp": 0, "mb": 0, "mc": 0, "me": 0, "mm": 0, "gemas": 0},
+    "equipo": [
+        "Pequeña varita mágica con incrustaciones de zafiro (+10 BO rayos, x2 PP -> 6 PP, 3 Rayos de Electricidad/día)",
+        "Daga mágica retornable (+10 BO cuerpo a cuerpo/arrojadiza hasta 15 m sin penalización, vuelve en el asalto siguiente)",
+    ],
+    "apendice1_opciones": {
+        "beornida_cambiante": False,
+        "omitir_restricciones_dj": False,
+        "clima_umli": "templado",
+        "luz_entorno": "oscuridad",
+    },
+    "historia_estilo": "cronica",
+    "historia_tono": "sobrio",
+    "historia_origen": "mithlond_noldo",
+    "historia_estirpe": "noble_gondor",
+    "historia_personaje": "Hija menor de un cónsul humano en el reino élfico de Lindon, Pariel casó con el señor dúnadan Enach, asesinado por unos bandidos al sur de Bree menos de dos semanas después de la boda. Escapó por el Gran Camino del Este hacia la Última Posada en Rhudaur tras la pista de los Bandidos del Camino Bajo para vengar a su esposo.",
+}
+
+if __name__ == "__main__":
+    print(f"=== Ficha de {pariel['datos_generales']['nombre']} ===")
+    print(f"PV: {pariel['combate']['puntos_vida']} | BD: {pariel['combate']['bonificacion_defensiva_bd']} | PP: {pariel['combate']['puntos_poder']}")

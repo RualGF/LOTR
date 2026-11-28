@@ -37,6 +37,7 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
         f'        "ojos": "{datos.get("ojos", "Marrones")}",',
         f'        "actitud": "{datos.get("actitud", "Resuelta")}",',
         f'        "especial": "{datos.get("especial", "")}",',
+        f'        "sexo": "{datos.get("sexo", "H")}",',
         '        "idiomas": {',
     ]
 
@@ -115,6 +116,7 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
         f'        "armadura": "{combate.get("armadura", pj.get("equipo_protector", {}).get("armadura", "Sin armadura"))}",',
         f'        "bonificacion_defensiva_bd": {combate.get("bonificacion_defensiva_bd", 0)},',
         f'        "puntos_vida": {combate.get("puntos_vida", 20)},',
+        f'        "tiradas_pv": {repr(combate.get("tiradas_pv", []))},',
         f'        "puntos_poder": {combate.get("puntos_poder", 0)},',
         f'        "peso_equipo": {combate.get("peso_equipo", 0)},',
         f'        "penalizacion_peso": {combate.get("penalizacion_peso", 0)},',
@@ -124,7 +126,11 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
 
     eq_prot = combate.get("equipo_protector", pj.get("equipo_protector", {}))
     for ep_k, ep_v in eq_prot.items():
-        lineas.append(f'            "{ep_k}": "{ep_v}",')
+        if isinstance(ep_v, str) and ep_v.strip().lower() in ("true", "false"):
+            val_repr = "True" if ep_v.strip().lower() == "true" else "False"
+        else:
+            val_repr = repr(ep_v)
+        lineas.append(f'            "{ep_k}": {val_repr},')
 
     lineas.extend([
         '        },',
@@ -188,7 +194,8 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
     for sec in secundarias:
         if isinstance(sec, dict) and sec.get("nombre") and sec.get("nombre").strip():
             total_g = sec.get("grados", 0) if ("grados" in sec and sec.get("grados") is not None) else (sec.get("grados_historial", 0) + sec.get("grados_desarrollo", 0))
-            lineas.append(f'        {{"id": "{sec.get("id", "")}", "nombre": "{sec.get("nombre")}", "carac": "{sec.get("carac", "")}", "abr": "{sec.get("abr", "")}", "sufijo": "{sec.get("sufijo", "ME")}", "grados": {total_g}, "grados_historial": {sec.get("grados_historial", 0)}, "grados_desarrollo": {sec.get("grados_desarrollo", 0)}, "bono_esp": {sec.get("bono_esp", 0)}, "obj": {sec.get("bono_obj", sec.get("obj", 0))}, "origen_racial": {bool(sec.get("origen_racial", False))}}},')
+            agr_man = bool(sec.get("agregada_manualmente", True))
+            lineas.append(f'        {{"id": "{sec.get("id", "")}", "nombre": "{sec.get("nombre")}", "carac": "{sec.get("carac", "")}", "abr": "{sec.get("abr", "")}", "sufijo": "{sec.get("sufijo", "ME")}", "grados": {total_g}, "grados_historial": {sec.get("grados_historial", 0)}, "grados_desarrollo": {sec.get("grados_desarrollo", 0)}, "bono_esp": {sec.get("bono_esp", 0)}, "obj": {sec.get("bono_obj", sec.get("obj", 0))}, "origen_racial": {bool(sec.get("origen_racial", False))}, "agregada_manualmente": {agr_man}}},')
 
     lineas.extend([
         '    ],',
@@ -214,7 +221,13 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
     ])
 
     for item in pj.get("equipo", []):
-        lineas.append(f'        "{item}",')
+        lineas.append(f'        {json.dumps(item, ensure_ascii=False)},')
+
+    lineas.append('    ],')
+
+    for clave_opt in ("grados_adolescencia", "grados_desarrollo", "transferencias_desarrollo", "elecciones_historial", "intentos_sortilegios", "armas_inicio", "equipo_comprado", "monedas"):
+        if clave_opt in pj and pj[clave_opt]:
+            lineas.append(f'    "{clave_opt}": {repr(pj[clave_opt])},')
 
     ap1_ops = pj.get("apendice1_opciones", {})
     historia_pj = pj.get("historia_personaje", "")
@@ -223,7 +236,6 @@ def exportar_personaje_a_codigo_python(pj: dict) -> str:
     historia_origen = pj.get("historia_origen", "")
     historia_estirpe = pj.get("historia_estirpe", "")
     lineas.extend([
-        '    ],',
         '    "apendice1_opciones": {',
         f'        "beornida_cambiante": {bool(ap1_ops.get("beornida_cambiante", pj.get("beornida_cambiante", False)))},',
         f'        "omitir_restricciones_dj": {bool(ap1_ops.get("omitir_restricciones_dj", pj.get("omitir_restricciones_dj", False)))},',

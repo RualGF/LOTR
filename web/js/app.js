@@ -446,6 +446,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (elSexoAp1) {
       elSexoAp1.addEventListener('change', () => {
         renderizarChipsRasgosRaza();
+        recalcularTodo();
       });
     }
 
@@ -2170,7 +2171,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  function aplicarProfesion(nombreProf) {
+  function aplicarProfesion(nombreProf, preservarDesarrollo = false) {
     if (!esProfesionPermitidaRaza(nombreProf, state.raza).permitida) {
       nombreProf = "Guerrero";
     }
@@ -2182,7 +2183,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (reglaMagia.dominio_fijo) {
       state.dominio_magia = reglaMagia.dominio_fijo;
-    } else {
+    } else if (!preservarDesarrollo || !state.dominio_magia) {
       // Si la profesión permite elegir dominio (Guerrero, Explorador),
       // seleccionamos inicialmente el que otorgue más PP según las tiradas actuales de INT e I
       const valINT = (state.caracteristicas["inteligencia"] && state.caracteristicas["inteligencia"].valor) || 0;
@@ -2204,9 +2205,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (profData.puntos_desarrollo) {
       state.puntos_desarrollo_profesion = Object.assign({}, profData.puntos_desarrollo);
-      state.transferencias_desarrollo = [];
-      state.grados_desarrollo = {};
-      state.puntos_desarrollo_gastados = { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, idiomas_profesion_en_percepcion: 0, percepcion_stack: [], percepcion_origen: {}, secundarias_stack: [] };
+      if (!preservarDesarrollo) {
+        state.transferencias_desarrollo = [];
+        state.grados_desarrollo = {};
+        state.puntos_desarrollo_gastados = { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, idiomas_profesion_en_percepcion: 0, percepcion_stack: [], percepcion_origen: {}, secundarias_stack: [] };
+      }
     }
 
     state.bonificaciones_profesion = Object.assign({}, profData.bonificaciones_nivel || {});
@@ -2687,25 +2690,7 @@ document.addEventListener('DOMContentLoaded', () => {
     return `Objeto mágico (+${bono} ${formatearNombreHab(targetId)})`;
   }
 
-  const TITULOS_CORTOS_CAPACIDADES = {
-    '01-50': 'Bonificación +5 a Habilidad Primaria',
-    '51-55': 'Bonificación +15 a Habilidad Secundaria',
-    '56-60': 'Empatía con una especie animal',
-    '61-65': 'Infravisión (30 metros)',
-    '66-70': 'Resistencia (+10 a TR)',
-    '71-75': 'Eficacia con los sortilegios',
-    '76-80': 'Buenas aptitudes para MM (+10)',
-    '81-85': 'Muy observador (+10 Percepción/Rastrear)',
-    '86-90': 'Reflejos rápidos (+5 BD / +5 BO)',
-    '91-95': 'Carismático (+10 Liderazgo/Influencia)',
-    '96-00': 'Resistencia al dolor (+3 PV por D10)'
-  };
-
-  const TITULOS_CORTOS_OBJETOS = {
-    '01-60': 'Objeto mágico +10 (o sortilegio adicional)',
-    '61-89': 'Objeto con sortilegios diarios',
-    '90-00': 'Objeto mágico +15 (o 2 sortilegios adicionales)'
-  };
+  const { TITULOS_CORTOS_CAPACIDADES, TITULOS_CORTOS_OBJETOS } = REGLAS_MERP.historiaData;
 
   function renderizarSubopcionHistorial(idx) {
     const slot = state.elecciones_historial[idx];
@@ -2850,7 +2835,7 @@ document.addEventListener('DOMContentLoaded', () => {
           </div>
         </div>
         <p class="small-text" style="margin: 6px 0 0 0; color: #5c4a32; font-style: italic;">
-          ℹ️ <strong>Aumento de característica:</strong> Este incremento aumenta directamente el <strong>valor numérico</strong> de la característica (única forma de superar <strong>100</strong>, hasta <strong>101</strong> o <strong>102</strong>), recalculando automáticamente sus bonificaciones normales y Puntos de Poder.${hayAlguna90 ? ' <span style="color: #0369a1;">🔒 La característica sustituida por 90 de profesión no puede incrementarse aquí.</span>' : ''}
+          ℹ️ <strong>Aumento de característica:</strong> Suma al valor base (única forma de superar <strong>100</strong>). <strong>+1 a tres</strong> reparte <strong>+3 pts</strong> por opción (3 veces = +3 a 3 carac., +9 pts totales); <strong>+2 a una</strong> concentra <strong>+2 pts</strong> cuando necesitas cruzar un umbral exacto de bono BT-1.${hayAlguna90 ? ' <span style="color: #0369a1;">🔒 La característica sustituida por 90 de profesión no puede incrementarse aquí.</span>' : ''}
         </p>
       `;
 
@@ -3599,6 +3584,12 @@ document.addEventListener('DOMContentLoaded', () => {
     sincronizarTiradasPV(false);
     renderizarWizardSecundarias();
     actualizarIndicadoresIdiomas();
+    const resHistEl = document.getElementById('historial-caracs-resumen');
+    if (resHistEl && REGLAS_MERP.historiaLib && REGLAS_MERP.historiaLib.construirResumenHistorialHtml) {
+      const htmlRes = REGLAS_MERP.historiaLib.construirResumenHistorialHtml(state, CARACS_KEYS, k => REGLAS_MERP.obtenerBonoBT1(k));
+      resHistEl.innerHTML = htmlRes;
+      resHistEl.style.display = htmlRes ? 'flex' : 'none';
+    }
   }
 
   // =========================================================================
@@ -5766,6 +5757,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function obtenerCatalogoTiendaPorCategoria(catFiltro) {
     const st4 = REGLAS_MERP.tablaST4 || {};
     const st5 = REGLAS_MERP.tablaST5 || [];
+    const venenos = REGLAS_MERP.tablaVenenos || [];
     const grupos = [];
 
     if (!catFiltro || catFiltro === "todas" || catFiltro === "equipo_protector") {
@@ -5787,6 +5779,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!catFiltro || catFiltro === "todas" || catFiltro === "hierbas") {
       const items = st5.map(x => Object.assign({}, x, { cat: "hierbas", puesto_sin_peso: true, nota: `${x.forma} — ${x.efecto}` }));
       if (items.length) grupos.push({ label: "🌿 Hierbas", items });
+    }
+    if (!catFiltro || catFiltro === "todas" || catFiltro === "venenos") {
+      const items = venenos.map(x => Object.assign({}, x, { cat: "venenos", puesto_sin_peso: true, nota: `Niv. ${x.nivel} (${x.forma}) — ${x.efecto}` }));
+      if (items.length) grupos.push({ label: "☠️ Venenos (pág. 189)", items });
     }
     return grupos;
   }
@@ -5816,9 +5812,11 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    if (item.cat === "hierbas") {
+    if (item.cat === "hierbas" || item.cat === "venenos") {
+      const esVeneno = item.cat === "venenos";
       const partes = [
-        `<strong>🌿 ${escapeHtmlSimple(item.nombre)}</strong> (${escapeHtmlSimple(item.precio)})`,
+        `<strong>${esVeneno ? "☠️" : "🌿"} ${escapeHtmlSimple(item.nombre)}</strong> (${escapeHtmlSimple(item.precio)})`,
+        esVeneno && item.nivel !== undefined ? `Nivel ataque: <strong>${escapeHtmlSimple(String(item.nivel))}</strong>` : "",
         item.forma ? `Forma: <em>${escapeHtmlSimple(item.forma)}</em>` : "",
         item.codigo ? `Código ST-5: <code>${escapeHtmlSimple(item.codigo)}</code>` : ""
       ].filter(Boolean);
@@ -5842,34 +5840,36 @@ document.addEventListener('DOMContentLoaded', () => {
     previewEl.style.display = "block";
   }
 
-  /** Pobla la guía rápida desplegable de hierbas (Tabla ST-5) con filtro por nombre o efecto. */
-  function poblarGuiaHierbasTienda() {
-    const bodyEl = document.getElementById("eq-hierbas-guia-body");
+  /** Pobla una guía rápida filtrable (hierbas o venenos de ST-5) y enlaza la selección rápida en tienda. */
+  function poblarGuiaSustanciasTienda({ lista, cat, bodyId, filtroId, tituloCol, filtroVacioMsg, headBg, borderColor, esVeneno }) {
+    const bodyEl = document.getElementById(bodyId);
     if (!bodyEl) return;
-    const st5 = REGLAS_MERP.tablaST5 || [];
-    const filtroEl = document.getElementById("eq-hierbas-filtro");
+    const datos = lista || [];
+    const filtroEl = document.getElementById(filtroId);
     const q = (filtroEl ? filtroEl.value : "").trim().toLowerCase();
     const { restanteMe } = calcularPresupuestoYRestanteME();
 
     const filtradas = q
-      ? st5.filter(h =>
+      ? datos.filter(h =>
         String(h.nombre || "").toLowerCase().includes(q)
         || String(h.efecto || "").toLowerCase().includes(q)
         || String(h.forma || "").toLowerCase().includes(q)
         || String(h.codigo || "").toLowerCase().includes(q)
+        || (esVeneno && (`nivel ${h.nivel}`.includes(q) || `niv. ${h.nivel}`.includes(q)))
       )
-      : st5;
+      : datos;
 
     if (filtradas.length === 0) {
-      bodyEl.innerHTML = '<div style="padding: 8px; color: #785834; font-style: italic;">Ninguna hierba coincide con ese filtro.</div>';
+      bodyEl.innerHTML = `<div style="padding: 8px; color: #785834; font-style: italic;">${escapeHtmlSimple(filtroVacioMsg)}</div>`;
       return;
     }
 
     bodyEl.innerHTML = `
       <table style="width: 100%; border-collapse: collapse; font-size: 11.5px;">
         <thead>
-          <tr style="background: #efe5d3; border-bottom: 1px solid #d6c4ac; text-align: left; position: sticky; top: 0;">
-            <th style="padding: 4px 6px;">Hierba</th>
+          <tr style="background: ${headBg}; border-bottom: 1px solid ${borderColor}; text-align: left; position: sticky; top: 0;">
+            <th style="padding: 4px 6px;">${tituloCol}</th>
+            ${esVeneno ? '<th style="padding: 4px 6px; text-align: center;">Nivel</th>' : ""}
             <th style="padding: 4px 6px;">Forma</th>
             <th style="padding: 4px 6px; text-align: right;">Precio</th>
             <th style="padding: 4px 6px;">Efecto</th>
@@ -5880,32 +5880,33 @@ document.addEventListener('DOMContentLoaded', () => {
           ${filtradas.map(h => {
       const asequible = (h.precio_me || 0) <= restanteMe;
       return `
-            <tr style="border-bottom: 1px solid #f0e6d6;${asequible ? "" : " opacity: 0.72;"}">
+            <tr style="border-bottom: 1px solid ${borderColor};${asequible ? "" : " opacity: 0.72;"}">
               <td style="padding: 4px 6px; font-weight: 600; white-space: nowrap;">${escapeHtmlSimple(h.nombre)}${h.codigo ? ` <small style="font-weight: 400; color: #785834;">(${escapeHtmlSimple(h.codigo)})</small>` : ""}</td>
+              ${esVeneno ? `<td style="padding: 4px 6px; text-align: center; font-weight: 600;">${escapeHtmlSimple(String(h.nivel))}</td>` : ""}
               <td style="padding: 4px 6px; color: #5c4328; white-space: nowrap;">${escapeHtmlSimple(h.forma || "-")}</td>
               <td style="padding: 4px 6px; text-align: right; white-space: nowrap;">${escapeHtmlSimple(h.precio)}</td>
               <td style="padding: 4px 6px;">${escapeHtmlSimple(h.efecto || "")}</td>
               <td style="padding: 4px 6px; text-align: center;">
-                <button type="button" class="btn btn-secondary btn-elegir-hierba-guia" data-hierba-id="${escapeHtmlSimple(h.id)}" style="padding: 2px 7px; font-size: 11px;">${asequible ? "Elegir" : "Ver"}</button>
+                <button type="button" class="btn btn-secondary btn-elegir-sustancia-guia" data-item-id="${escapeHtmlSimple(h.id)}" style="padding: 2px 7px; font-size: 11px;">${asequible ? "Elegir" : "Ver"}</button>
               </td>
             </tr>`;
     }).join("")}
         </tbody>
       </table>`;
 
-    bodyEl.querySelectorAll(".btn-elegir-hierba-guia").forEach(btn => {
+    bodyEl.querySelectorAll(".btn-elegir-sustancia-guia").forEach(btn => {
       btn.addEventListener("click", () => {
-        const hId = btn.dataset.hierbaId;
-        const herb = st5.find(x => x.id === hId);
-        if (!herb) return;
+        const sId = btn.dataset.itemId;
+        const found = datos.find(x => x.id === sId);
+        if (!found) return;
         const selCat = document.getElementById("eq-shop-cat-select");
         const selItem = document.getElementById("eq-shop-item-select");
-        if (selCat && selCat.value !== "hierbas" && selCat.value !== "todas") {
-          selCat.value = "hierbas";
+        if (selCat && selCat.value !== cat && selCat.value !== "todas") {
+          selCat.value = cat;
           poblarSelectorTienda();
         }
         if (selItem) {
-          const valBuscado = `hierbas::${hId}`;
+          const valBuscado = `${cat}::${sId}`;
           const opt = Array.from(selItem.options).find(o => o.value === valBuscado && !o.disabled);
           if (opt) {
             selItem.value = valBuscado;
@@ -5913,8 +5914,36 @@ document.addEventListener('DOMContentLoaded', () => {
             return;
           }
         }
-        actualizarPreviewArticuloTienda(Object.assign({}, herb, { cat: "hierbas" }));
+        actualizarPreviewArticuloTienda(Object.assign({}, found, { cat }));
       });
+    });
+  }
+
+  function poblarGuiaHierbasTienda() {
+    poblarGuiaSustanciasTienda({
+      lista: REGLAS_MERP.tablaST5 || [],
+      cat: "hierbas",
+      bodyId: "eq-hierbas-guia-body",
+      filtroId: "eq-hierbas-filtro",
+      tituloCol: "Hierba",
+      filtroVacioMsg: "Ninguna hierba coincide con ese filtro.",
+      headBg: "#efe5d3",
+      borderColor: "#d6c4ac",
+      esVeneno: false
+    });
+  }
+
+  function poblarGuiaVenenosTienda() {
+    poblarGuiaSustanciasTienda({
+      lista: REGLAS_MERP.tablaVenenos || [],
+      cat: "venenos",
+      bodyId: "eq-venenos-guia-body",
+      filtroId: "eq-venenos-filtro",
+      tituloCol: "Veneno",
+      filtroVacioMsg: "Ningún veneno coincide con ese filtro.",
+      headBg: "#f5dfdc",
+      borderColor: "#dec0ba",
+      esVeneno: true
     });
   }
 
@@ -6021,9 +6050,11 @@ document.addEventListener('DOMContentLoaded', () => {
       const disAttr = asequible ? "" : " disabled";
       const lockPrefix = asequible ? "" : "🔒 ";
       const lockSuffix = asequible ? "" : " — Sin saldo suficiente";
-      if (it.cat === "hierbas") {
-        const efTxt = (it.efecto || "").trim();
-        return `<option value="${it.cat}::${it.id}"${disAttr}>${lockPrefix}${it.nombre} — ${it.precio}${efTxt ? ` · ${efTxt}` : ""}${lockSuffix}</option>`;
+      if (it.cat === "hierbas" || it.cat === "venenos") {
+        const efRaw = (it.efecto || "").trim();
+        const efTxt = efRaw.length > 72 ? `${efRaw.slice(0, 69)}…` : efRaw;
+        const nivTxt = it.cat === "venenos" && it.nivel !== undefined ? `Niv. ${it.nivel}` : "";
+        return `<option value="${it.cat}::${it.id}"${disAttr}>${lockPrefix}${it.nombre} — ${it.precio}${nivTxt ? ` · ${nivTxt}` : ""}${efTxt ? ` · ${efTxt}` : ""}${lockSuffix}</option>`;
       }
       return `<option value="${it.cat}::${it.id}"${disAttr}>${lockPrefix}${it.nombre} — ${it.precio} (${pesoTxt})${extraArma}${lockSuffix}</option>`;
     }).join("")}
@@ -6039,6 +6070,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     actualizarEstadoBotonCompra();
     poblarGuiaHierbasTienda();
+    poblarGuiaVenenosTienda();
   }
 
   /** Recalcula y muestra el panel de equipo inicial, armaduras gratuitas, tienda ST-4/ST-5 y peso cargado. */
@@ -6693,6 +6725,13 @@ document.addEventListener('DOMContentLoaded', () => {
       });
     }
 
+    const inpFiltroVenenos = document.getElementById('eq-venenos-filtro');
+    if (inpFiltroVenenos) {
+      inpFiltroVenenos.addEventListener('input', () => {
+        poblarGuiaVenenosTienda();
+      });
+    }
+
     const inpShopQty = document.getElementById('eq-shop-qty-input');
     if (inpShopQty) {
       inpShopQty.addEventListener('input', () => {
@@ -6901,24 +6940,20 @@ document.addEventListener('DOMContentLoaded', () => {
     const selGuardados = document.getElementById('select-guardados');
     if (selGuardados) {
       selGuardados.addEventListener('change', e => {
-        if (e.target.value) {
-          cargarPersonajeDesdeServidor(e.target.value);
-        }
+        actualizarEstadoBotonBorrar();
+        if (e.target.value) cargarPersonajeDesdeServidor(e.target.value);
       });
     }
-
-    const btnCargar = document.getElementById('btn-cargar-pj');
-    if (btnCargar) {
-      btnCargar.addEventListener('click', () => {
+    const btnBorrar = document.getElementById('btn-borrar-pj');
+    if (btnBorrar) {
+      btnBorrar.addEventListener('click', () => {
         const sel = document.getElementById('select-guardados');
         const arch = sel ? sel.value : "";
-        if (arch) {
-          cargarPersonajeDesdeServidor(arch);
-        } else {
-          alert("Selecciona un personaje guardado del desplegable para cargarlo.");
-        }
+        if (arch) borrarPersonajeServidor(arch);
       });
     }
+    actualizarEstadoBotonBorrar();
+    initModalST3();
   }
 
   // =========================================================================
@@ -7120,6 +7155,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const bonoBdObj = (state.bonos_objeto && state.bonos_objeto.bonificacion_defensiva) || 0;
     const bonoBdHist = (state.historial_bonos_habilidades && state.historial_bonos_habilidades.bonificacion_defensiva) || 0;
     const bdFinal = bonoAGI + bonoEscudo + bonoBdRacial + bonoBdObj + bonoBdHist;
+    state.combate.bonificacion_defensiva_bd = bdFinal;
 
     const elBdAgi = document.getElementById('bd-agi-disp');
     const elBdEsc = document.getElementById('bd-escudo-disp');
@@ -8318,6 +8354,13 @@ document.addEventListener('DOMContentLoaded', () => {
     if (esHierbaST5 || /^(mirenna|athelas|ul-naur|arlan|miruvor|jojoba|jojojopo|regglen|delrean|suranie|kelventari|rewk|vinuk|witan|thurl)$/i.test(low)) {
       return `una dosis de ${low}`;
     }
+    const esVenenoST5 = (REGLAS_MERP.tablaVenenos || []).some(v => {
+      const nV = String(v.nombre || '').replace(/\s*\([^)]*\)/g, '').trim().toLowerCase();
+      return nV && (nV === low || low.startsWith(nV));
+    });
+    if (esVenenoST5) {
+      return /^veneno\b/i.test(low) ? `una dosis de ${low}` : `una dosis de veneno ${low}`;
+    }
     if (/^(escarpias|estacas)\b/i.test(low)) return `unas ${low}`;
     if (/^(pantalones|pivotes|brazales)\b/i.test(low)) return `unos ${low}`;
     if (/^(boleadoras|provisiones|raciones|ropas|herramientas|flechas|alforjas|botas|grebas|pieles|hierbas|vendas|virotes|saetas|monedas)/i.test(low)) {
@@ -8422,7 +8465,7 @@ document.addEventListener('DOMContentLoaded', () => {
         };
         return modoNarrativo
           ? `desarrolló una entereza sorprendente frente a ${trMap[slot.tr_elegida] || 'la adversidad'}`
-          : `forjó una temple inusual frente a ${trMap[slot.tr_elegida] || 'adversidades'} (+10 TR)`;
+          : `forjó un temple inusual frente a ${trMap[slot.tr_elegida] || 'adversidades'} (+10 TR)`;
       }
       if (slot.rango === '01-50') {
         const nomPrim = formatearHabNarrativa(slot.hab_primaria_esp || 'una habilidad primaria');
@@ -8436,7 +8479,7 @@ document.addEventListener('DOMContentLoaded', () => {
       }
       const titLimpio = tit.replace(/\s*\([^)]*\)/g, '').replace(/\.$/, '').trim();
       if (/muy observador/i.test(titLimpio)) return 'posee una mirada penetrante a la que rara vez escapa un detalle o una huella';
-      if (/empat[íi]a.*animal/i.test(titLimpio)) return 'mantiene un vínculo singular con un leal compañero animal que lo sigue desde joven';
+      if (/empat[íi]a.*animal/i.test(titLimpio)) return 'mantiene un vínculo singular con un leal compañero animal que camina a su lado desde joven';
       if (/resistencia al dolor/i.test(titLimpio)) return 'soporta golpes y heridas graves con un estoicismo asombroso';
       if (/o[íi]do.*agudo/i.test(titLimpio)) return 'goza de un oído tan fino que percibe pasos en el silencio más denso';
       if (/eficacia.*sortilegio/i.test(titLimpio)) return 'posee una afinidad innata con la magia que le abrió una lista de sortilegios adicional';
@@ -9379,6 +9422,13 @@ document.addEventListener('DOMContentLoaded', () => {
       aplicarHistoriaGenerada,
       recalcularHistorialEfectos,
       recalcularTodo,
+      cargarPersonajeEnEstado,
+      cargarListaGuardados,
+      borrarPersonajeServidor,
+      actualizarEstadoBotonBorrar,
+      esPlantillaProtegida,
+      renderizarModalST3,
+      generarPersonajeRapidoST3,
       describirEleccionHistorial,
       actualizarSelectoresCulturaHistoria,
       estimarPesoAcordeRaza,
@@ -9392,113 +9442,49 @@ document.addEventListener('DOMContentLoaded', () => {
   // PERSISTENCIA Y NUEVO PERSONAJE
   // =========================================================================
   function nuevoPersonaje() {
-    state.datos_generales = {
-      nombre: "",
-      raza: "Campesinos",
-      profesion: "Guerrero",
-      nivel: 1,
-      puntos_experiencia: 10000,
-      estatura: "",
-      peso: "75 kg",
-      pelo: "",
-      ojos: "",
-      actitud: "",
-      especial: ""
-    };
-    state.raza = "Campesinos";
-    state.profesion = "Guerrero";
-    state.dominio_magia = "Canalización";
-
+    state.datos_generales = { nombre: "", raza: "Campesinos", profesion: "Guerrero", nivel: 1, puntos_experiencia: 10000, estatura: "", peso: "75 kg", pelo: "", ojos: "", actitud: "", especial: "", sexo: "H" };
+    state.raza = "Campesinos"; state.profesion = "Guerrero"; state.dominio_magia = "Canalización";
     CARACS_KEYS.forEach(c => {
       state.caracteristicas[c.key] = { valor: 50, tirada_base: 50, inc_historial: 0, bono_normal: 0, mod_raza: 0, bono_total: 0, cp_sustituido_90: false };
     });
     state.caracteristicas.apariencia = { valor: 50, bono_presencia: 0, total: 50 };
-
-    state.grados_adolescencia = {};
-    state.grados_desarrollo = {};
-    state.transferencias_desarrollo = [];
-    state.historial_grados_primaria = {};
-    state.habilidades_secundarias = [];
-    state.elecciones_historial = [];
+    state.grados_adolescencia = {}; state.grados_desarrollo = {}; state.transferencias_desarrollo = [];
+    state.historial_grados_primaria = {}; state.habilidades_secundarias = []; state.elecciones_historial = [];
     state.puntos_desarrollo_gastados = { mm: 0, armas: 0, generales: 0, subterfugio: 0, magicas: 0, df: 0, idiomas_profesion_en_percepcion: 0, percepcion_stack: [], percepcion_origen: {}, secundarias_stack: [] };
-    state.historial_bonos_habilidades = {};
-    state.historial_resistencia_dolor = false;
-    state.listas_sortilegios = [];
-    state.intentos_sortilegios = [];
-    state.lista_sortilegio_historial = null;
-    state.sortilegio_prob_total = 0;
-    state.combate = {
-      puntos_vida: 0,
-      tiradas_pv: [],
-      puntos_poder: 0,
-      peso_equipo: 0,
-      penalizacion_peso: 0,
-      penalizacion_carga: 0
-    };
-    state.equipo_protector = {
-      armadura: "Sin armadura",
-      escudo: false,
-      yelmo: false,
-      brazales: false,
-      grebas: false
-    };
+    state.historial_bonos_habilidades = {}; state.historial_resistencia_dolor = false;
+    state.listas_sortilegios = []; state.intentos_sortilegios = []; state.lista_sortilegio_historial = null; state.sortilegio_prob_total = 0;
+    state.combate = { puntos_vida: 0, tiradas_pv: [], puntos_poder: 0, bonificacion_defensiva_bd: 0, peso_equipo: 0, penalizacion_peso: 0, penalizacion_carga: 0 };
+    state.equipo_protector = { armadura: "Sin armadura", escudo: false, yelmo: false, brazales: false, grebas: false };
     state.monedas = { me: 0, mc: 0, mb: 0, mp: 0, mo: 2, mm: 0, gemas: 0 };
-    state.equipo_texto = "";
-    state.armas_inicio = { arma1: "", arma2: "" };
-    state.equipo_comprado = [];
-    state.carga_en_transporte = true;
-    state.peso_manual_override = false;
-    state.inventario_manual_override = false;
-    state.monedas_manual_override = false;
-    state.armadura_manual_override = false;
-    state.beornida_cambiante = false;
-    state.omitir_restricciones_dj = false;
-    state.clima_umli = "templado";
-    state.luz_entorno = "oscuridad";
-    state.historia_personaje = "";
-    state.historia_estilo = "cronica";
-    state.historia_tono = "equilibrado";
-    state.historia_origen = "";
-    state.historia_estirpe = "";
-    state.historia_variante = 0;
-    state.historia_incluir_rs1 = false;
-    state.historia_versiones = [];
+    state.equipo_texto = ""; state.armas_inicio = { arma1: "", arma2: "" }; state.equipo_comprado = [];
+    state.carga_en_transporte = true; state.peso_manual_override = false; state.inventario_manual_override = false;
+    state.monedas_manual_override = false; state.armadura_manual_override = false;
+    state.beornida_cambiante = false; state.omitir_restricciones_dj = false;
+    state.clima_umli = "templado"; state.luz_entorno = "oscuridad";
+    state.historia_personaje = ""; state.historia_estilo = "cronica"; state.historia_tono = "equilibrado";
+    state.historia_origen = ""; state.historia_estirpe = ""; state.historia_variante = 0;
+    state.historia_incluir_rs1 = false; state.historia_versiones = [];
     actualizarSelectoresCulturaHistoria();
     state.armadura_cargada_servidor = false;
     state.protectores_cargados_servidor = { escudo: false, yelmo: false, brazales: false, grebas: false };
-    state.bonos_objeto = {};
-    state.bonos_objeto_manual = {};
+    state.bonos_objeto = {}; state.bonos_objeto_manual = {};
     actualizarBotonDeshacerHistoria();
     sincronizarTiradasPV(true);
 
-    // Actualizar inputs del DOM
-    document.getElementById('pj-nombre').value = "";
-    document.getElementById('pj-estatura').value = "";
-    document.getElementById('pj-peso').value = "75 kg";
-    document.getElementById('pj-pelo').value = "";
-    document.getElementById('pj-ojos').value = "";
-    document.getElementById('pj-actitud').value = "";
-    document.getElementById('pj-especial').value = "";
-    const inpNivel = document.getElementById('pj-nivel');
-    if (inpNivel) inpNivel.value = "1";
-    const inpExp = document.getElementById('pj-exp');
-    if (inpExp) inpExp.value = "10000";
+    ['nombre', 'estatura', 'peso', 'pelo', 'ojos', 'actitud', 'especial'].forEach(k => {
+      const el = document.getElementById(`pj-${k}`);
+      if (el) el.value = k === 'peso' ? '75 kg' : '';
+    });
+    const inpNivel = document.getElementById('pj-nivel'); if (inpNivel) inpNivel.value = "1";
+    const inpExp = document.getElementById('pj-exp'); if (inpExp) inpExp.value = "10000";
     document.getElementById('select-raza').value = "Campesinos";
-
-    // Reiniciar Apariencia (APA) en DOM
-    const inpAp = document.getElementById('input-ap-val');
-    if (inpAp) inpAp.value = "50";
-
-    const selGuard = document.getElementById('select-guardados');
-    if (selGuard) selGuard.value = "";
-    const bCGT3 = document.getElementById('cgt3-roll-display');
-    if (bCGT3) bCGT3.style.display = 'none';
-    const selHistEst = document.getElementById('select-historia-estilo');
-    if (selHistEst) selHistEst.value = "cronica";
-    const selHistTono = document.getElementById('select-historia-tono');
-    if (selHistTono) selHistTono.value = "equilibrado";
-    const boxFallback = document.getElementById('historia-prompt-fallback');
-    if (boxFallback) boxFallback.style.display = "none";
+    const inpAp = document.getElementById('input-ap-val'); if (inpAp) inpAp.value = "50";
+    const selGuard = document.getElementById('select-guardados'); if (selGuard) selGuard.value = "";
+    actualizarEstadoBotonBorrar();
+    const bCGT3 = document.getElementById('cgt3-roll-display'); if (bCGT3) bCGT3.style.display = 'none';
+    const selHistEst = document.getElementById('select-historia-estilo'); if (selHistEst) selHistEst.value = "cronica";
+    const selHistTono = document.getElementById('select-historia-tono'); if (selHistTono) selHistTono.value = "equilibrado";
+    const boxFallback = document.getElementById('historia-prompt-fallback'); if (boxFallback) boxFallback.style.display = "none";
     const txtHist = document.getElementById('historia-personaje-text');
     if (txtHist) txtHist.value = "";
     const chkHistRs1 = document.getElementById('chk-historia-en-rs1');
@@ -9557,7 +9543,8 @@ ${nomVar} = {
         "pelo": "${s.datos_generales.pelo}",
         "ojos": "${s.datos_generales.ojos}",
         "actitud": "${s.datos_generales.actitud}",
-        "especial": "${s.datos_generales.especial}"
+        "especial": "${s.datos_generales.especial}",
+        "sexo": "${obtenerSexoSeleccionado()}"
     },
     "caracteristicas": {
         "fuerza": ${JSON.stringify(s.caracteristicas.fuerza)},
@@ -9572,6 +9559,8 @@ ${nomVar} = {
     "asignacion_dados": ${JSON.stringify(s.asignacion_dados)},
     "combate": {
         "dominio": "${s.dominio_magia}",
+        "armadura": "${(s.equipo_protector && s.equipo_protector.armadura) || 'Sin armadura'}",
+        "bonificacion_defensiva_bd": ${s.combate.bonificacion_defensiva_bd || 0},
         "puntos_vida": ${s.combate.puntos_vida},
         "tiradas_pv": ${JSON.stringify(s.combate.tiradas_pv || [])},
         "puntos_poder": ${s.combate.puntos_poder},
@@ -9610,33 +9599,46 @@ ${nomVar} = {
 `;
   }
 
+  const PLANTILLAS_PROTEGIDAS = new Set(["varak_tanuk.py","mutfast_piextrano.py","wilhaet_brem.py","alf_mep.py","neniel.py","pariel.py","nari.py","aragorn.py","elrond.py","eomer.py","frodo.py","galadriel.py","gandalf.py","gimli.py","glorfindel.py","legolas.py","radagast.py"]);
+  const personajesGuardadosMeta = {};
+
+  function esPlantillaProtegida(arch) {
+    if (!arch) return false;
+    return personajesGuardadosMeta[arch] ? Boolean(personajesGuardadosMeta[arch].es_plantilla) : PLANTILLAS_PROTEGIDAS.has(arch);
+  }
+
+  function actualizarEstadoBotonBorrar() {
+    const sel = document.getElementById('select-guardados'), btn = document.getElementById('btn-borrar-pj');
+    if (!btn) return;
+    const arch = sel ? sel.value : "";
+    const prot = esPlantillaProtegida(arch);
+    btn.disabled = !arch || prot;
+    btn.title = !arch ? "Selecciona un personaje guardado para borrar (las plantillas oficiales están protegidas)" : (prot ? "Las plantillas oficiales están protegidas y no se pueden borrar" : `Borrar el personaje guardado (${arch})`);
+  }
+
   async function guardarPersonajeServidor() {
     try {
-      const resp = await fetch('/api/personajes', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ personaje: state })
-      });
+      const resp = await fetch('/api/personajes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ personaje: state }) });
       if (resp.ok) {
         const res = await resp.json();
         alert(`¡Personaje guardado con éxito como ${res.archivo} en la carpeta personajes/!`);
-        cargarListaGuardados();
+        await cargarListaGuardados();
+        const sel = document.getElementById('select-guardados');
+        if (sel && res.archivo) sel.value = res.archivo;
+        actualizarEstadoBotonBorrar();
       } else {
-        alert("Error guardando el personaje en el servidor.");
+        let msg = "Error guardando el personaje en el servidor.";
+        try { const err = await resp.json(); if (err && err.error) msg = err.error; } catch (_) {}
+        alert(msg);
       }
-    } catch (e) {
-      alert("Error de conexión al guardar personaje: " + e);
-    }
+    } catch (e) { alert("Error de conexión al guardar personaje: " + e); }
   }
 
   function descargarPython() {
-    const code = generarCodigoPython();
-    const blob = new Blob([code], { type: 'text/x-python' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    const nomArch = (state.datos_generales.nombre || "personaje").toLowerCase().replace(/\s+/g, '_') + '.py';
+    const blob = new Blob([generarCodigoPython()], { type: 'text/x-python' });
+    const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url;
-    a.download = nomArch;
+    a.download = (state.datos_generales.nombre || "personaje").toLowerCase().replace(/\s+/g, '_') + '.py';
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -9644,26 +9646,329 @@ ${nomVar} = {
   async function cargarListaGuardados() {
     try {
       const resp = await fetch('/api/personajes');
-      if (resp.ok) {
-        const data = await resp.json();
-        const sel = document.getElementById('select-guardados');
-        if (!sel) return;
-        const actualVal = sel.value;
-        sel.innerHTML = '<option value="">-- Cargar guardado --</option>';
-        (data.personajes || []).forEach(p => {
+      if (!resp.ok) return;
+      const data = await resp.json(), sel = document.getElementById('select-guardados');
+      if (!sel) return;
+      const actualVal = sel.value;
+      sel.innerHTML = '<option value="">-- Elegir personaje / plantilla --</option>';
+      Object.keys(personajesGuardadosMeta).forEach(k => delete personajesGuardadosMeta[k]);
+      const propios = [], plantillas = [];
+      (data.personajes || []).forEach(raw => {
+        const p = typeof raw === 'string' ? { archivo: raw, nombre: raw.replace(/\.py$/, ''), es_plantilla: PLANTILLAS_PROTEGIDAS.has(raw) } : Object.assign({ es_plantilla: PLANTILLAS_PROTEGIDAS.has(raw.archivo) }, raw);
+        personajesGuardadosMeta[p.archivo] = p;
+        (p.es_plantilla ? plantillas : propios).push(p);
+      });
+      const appendGrupo = (titulo, items) => {
+        if (!items.length) return;
+        const og = document.createElement('optgroup');
+        og.label = titulo;
+        items.forEach(p => {
           const opt = document.createElement('option');
           opt.value = p.archivo;
-          const display = p.nombre ? `${p.nombre} (${p.archivo})` : p.archivo;
-          opt.textContent = display;
-          if (actualVal && actualVal === p.archivo) {
-            opt.selected = true;
-          }
-          sel.appendChild(opt);
+          opt.textContent = p.nombre ? `${p.nombre} (${p.archivo})` : p.archivo;
+          if (actualVal && actualVal === p.archivo) opt.selected = true;
+          og.appendChild(opt);
         });
-      }
-    } catch (e) {
-      console.warn("No se pudo obtener lista de personajes:", e);
+        sel.appendChild(og);
+      };
+      appendGrupo('Tus personajes guardados', propios);
+      appendGrupo('Plantillas oficiales', plantillas);
+      if (actualVal) sel.value = actualVal;
+      actualizarEstadoBotonBorrar();
+    } catch (e) { console.warn("No se pudo obtener lista de personajes:", e); }
+  }
+
+  async function borrarPersonajeServidor(nombreArch) {
+    if (!nombreArch) return;
+    if (esPlantillaProtegida(nombreArch)) {
+      alert(`La plantilla oficial '${nombreArch}' está protegida y no se puede borrar.`);
+      actualizarEstadoBotonBorrar();
+      return;
     }
+    const nombreVis = (personajesGuardadosMeta[nombreArch] && personajesGuardadosMeta[nombreArch].nombre) || nombreArch;
+    if (!confirm(`¿Seguro que quieres borrar el personaje "${nombreVis}" (${nombreArch})?`)) return;
+    try {
+      const resp = await fetch(`/api/personajes/${encodeURIComponent(nombreArch)}`, { method: 'DELETE' });
+      if (resp.ok) {
+        const sel = document.getElementById('select-guardados');
+        if (sel) sel.value = "";
+        await cargarListaGuardados();
+        actualizarEstadoBotonBorrar();
+        alert(`Personaje "${nombreVis}" (${nombreArch}) eliminado.`);
+      } else {
+        let msg = "No se pudo borrar el personaje.";
+        try { const err = await resp.json(); if (err && err.error) msg = err.error; } catch (_) {}
+        alert(msg);
+      }
+    } catch (e) { alert("Error al borrar personaje: " + e); }
+  }
+
+  let _renderST3Fn = () => {};
+  function renderizarModalST3() {
+    _renderST3Fn();
+  }
+
+  function generarPersonajeRapidoST3(profNombre, nivelSel, nombreCustom = '') {
+    if (!REGLAS_MERP.st3Lib) return null;
+    const pj = REGLAS_MERP.st3Lib.construirPersonajeST3(profNombre, nivelSel, nombreCustom);
+    if (!pj) return null;
+    cargarPersonajeEnEstado(pj, '');
+    const selG = document.getElementById('select-guardados');
+    if (selG) selG.value = '';
+    actualizarEstadoBotonBorrar();
+    activarPaso(12);
+    return pj;
+  }
+
+  function initModalST3() {
+    if (REGLAS_MERP.st3Lib && REGLAS_MERP.st3Lib.initModal) {
+      _renderST3Fn = REGLAS_MERP.st3Lib.initModal(document, () => ({ profesion: state.profesion, nivel: state.datos_generales && state.datos_generales.nivel }), generarPersonajeRapidoST3);
+    }
+  }
+
+  function _parseBoolEP(val) {
+    if (typeof val === 'boolean') return val;
+    if (typeof val === 'string') {
+      const low = val.trim().toLowerCase();
+      return Boolean(low && low !== 'false' && low !== 'no' && low !== '0' && low !== 'ninguno');
+    }
+    return Boolean(val);
+  }
+
+  function _sintetizarTiradasPV(pvObjetivo, gDF, extraFijo) {
+    const n = Math.max(1, gDF || 1);
+    let rest = Math.max(n, Math.round((pvObjetivo || 20) - extraFijo));
+    const arr = new Array(n).fill(1);
+    rest -= n;
+    for (let i = 0; i < n && rest > 0; i++) {
+      const add = Math.min(9, rest);
+      arr[i] += add;
+      rest -= add;
+    }
+    return arr;
+  }
+
+  function cargarPersonajeEnEstado(pj, nombreArch = '') {
+    if (!pj || typeof pj !== 'object') return;
+    state.datos_generales = { nombre: "", raza: "Campesinos", profesion: "Guerrero", nivel: 1, puntos_experiencia: 10000, estatura: "", peso: "75 kg", pelo: "", ojos: "", actitud: "", especial: "", sexo: "H" };
+    state.grados_adolescencia = {}; state.grados_desarrollo = {}; state.historial_grados_primaria = {};
+    state.transferencias_desarrollo = []; state.habilidades_secundarias = []; state.elecciones_historial = [];
+    state.listas_sortilegios = []; state.intentos_sortilegios = []; state.lista_sortilegio_historial = null;
+    state.bonos_objeto = {}; state.bonos_objeto_manual = {}; state.historial_bonos_habilidades = {};
+    state.equipo_comprado = []; state.armas_inicio = { arma1: "", arma2: "" };
+    state.equipo_protector = { armadura: "Sin armadura", escudo: false, yelmo: false, brazales: false, grebas: false };
+    state.combate = { puntos_vida: 20, tiradas_pv: [], puntos_poder: 0, bonificacion_defensiva_bd: 0, peso_equipo: 0, penalizacion_carga: 0 };
+
+    if (pj.datos_generales) Object.assign(state.datos_generales, pj.datos_generales);
+    if (pj.caracteristicas) {
+      CARACS_KEYS.forEach(c => {
+        if (pj.caracteristicas[c.key]) state.caracteristicas[c.key] = Object.assign({ valor: 50, mod_raza: 0, bono_normal: 0, bono_total: 0, pp: 0 }, pj.caracteristicas[c.key]);
+      });
+      if (pj.caracteristicas.apariencia) state.caracteristicas.apariencia = Object.assign({ valor: 50, bono_presencia: 0, total: 50 }, pj.caracteristicas.apariencia);
+    }
+    state.raza = pj.raza || (pj.datos_generales && pj.datos_generales.raza) || "Campesinos";
+    state.profesion = pj.profesion || (pj.datos_generales && pj.datos_generales.profesion) || "Guerrero";
+    const sexoCargado = (pj.datos_generales && pj.datos_generales.sexo) === 'M' ? 'M' : 'H';
+    state.datos_generales.sexo = sexoCargado;
+    const elSexoSel = document.getElementById('ap1-sexo-select');
+    if (elSexoSel) elSexoSel.value = sexoCargado;
+
+    const rawIdiomas = pj.idiomas || (pj.datos_generales && pj.datos_generales.idiomas);
+    if (Array.isArray(rawIdiomas)) {
+      state.idiomas = rawIdiomas.map(i => ({ nombre: i.nombre, grado: i.grado || 1, min_grado: i.min_grado !== undefined ? i.min_grado : i.grado, materna: i.materna || false }));
+    } else if (rawIdiomas && typeof rawIdiomas === 'object') {
+      state.idiomas = Object.entries(rawIdiomas).map(([nombre, grado]) => ({ nombre, grado: typeof grado === 'number' ? grado : 1, min_grado: typeof grado === 'number' ? grado : 1, materna: nombre.toLowerCase().includes("oestron") }));
+    }
+
+    const listasLoaded = Array.isArray(pj.listas_sortilegios) ? pj.listas_sortilegios.slice() : [];
+    const intentosLoaded = Array.isArray(pj.intentos_sortilegios)
+      ? pj.intentos_sortilegios.map(it => Object.assign({}, it, { lista: it.lista || it.nombre || '' })).filter(it => it.lista)
+      : [];
+    const histListaLoaded = pj.lista_sortilegio_historial || null;
+    const tiradasPvLoaded = (pj.combate && Array.isArray(pj.combate.tiradas_pv)) ? pj.combate.tiradas_pv.slice() : null;
+    state.listas_sortilegios = listasLoaded.slice();
+    state.intentos_sortilegios = intentosLoaded.slice();
+    state.lista_sortilegio_historial = histListaLoaded;
+    if (Array.isArray(pj.habilidades_secundarias)) {
+      state.habilidades_secundarias = pj.habilidades_secundarias.map(s => {
+        if (typeof s === 'string') {
+          const def = (REGLAS_MERP.habilidadesSecundarias || []).find(x => x.id === s) || { id: s, nombre: formatearNombreHab(s), carac: 'intuicion', abr: 'I', sufijo: 'ME' };
+          return { id: def.id, nombre: def.nombre, carac: def.carac, abr: def.abr, sufijo: def.sufijo || 'ME', desc: def.desc || '', categoria_pd: def.sufijo === 'MM' ? 'mm' : (def.sufijo === 'PE' ? 'subterfugio' : 'generales'), grados_historial: 5, grados_desarrollo: 0, bono_esp: 0, bono_obj: 0, agregada_manualmente: true };
+        }
+        if (s && typeof s === 'object') {
+          const def = (REGLAS_MERP.habilidadesSecundarias || []).find(x => x.id === s.id || x.nombre === s.nombre) || {};
+          const gTot = s.grados_historial !== undefined ? s.grados_historial : (s.grados !== undefined ? s.grados : 0);
+          return Object.assign({ id: s.id || def.id || (s.nombre ? s.nombre.toLowerCase().replace(/\s+/g, '_') : 'secundaria'), nombre: s.nombre || def.nombre || 'Secundaria', carac: s.carac || def.carac || 'intuicion', abr: s.abr || def.abr || 'I', sufijo: s.sufijo || def.sufijo || 'ME', desc: s.desc || def.desc || '', categoria_pd: (s.sufijo || def.sufijo) === 'MM' ? 'mm' : ((s.sufijo || def.sufijo) === 'PE' ? 'subterfugio' : 'generales'), grados_historial: gTot, grados_desarrollo: s.grados_desarrollo || 0, bono_esp: s.bono_esp || 0, bono_obj: s.bono_obj || s.obj || 0, agregada_manualmente: s.agregada_manualmente !== undefined ? Boolean(s.agregada_manualmente) : true }, s);
+        }
+        return s;
+      });
+    }
+    const secLoaded = state.habilidades_secundarias.slice();
+    const histLoaded = Array.isArray(pj.elecciones_historial) ? pj.elecciones_historial.slice() : null;
+    const adolLoaded = pj.grados_adolescencia ? Object.assign({}, pj.grados_adolescencia) : null;
+    const desLoaded = pj.grados_desarrollo ? Object.assign({}, pj.grados_desarrollo) : null;
+    const transfLoaded = Array.isArray(pj.transferencias_desarrollo) ? pj.transferencias_desarrollo.slice() : [];
+    const domLoaded = (pj.combate && pj.combate.dominio) || pj.dominio_magia || "";
+
+    state.armas_inicio = (pj.armas_inicio && typeof pj.armas_inicio === 'object') ? { arma1: pj.armas_inicio.arma1 || "", arma2: pj.armas_inicio.arma2 || "" } : { arma1: "", arma2: "" };
+    state.equipo_comprado = Array.isArray(pj.equipo_comprado) ? pj.equipo_comprado : [];
+    const tieneComprasNuevoSistema = state.equipo_comprado.length > 0 || Boolean(state.armas_inicio.arma1 || state.armas_inicio.arma2);
+
+    if (pj.monedas && typeof pj.monedas === 'object') {
+      state.monedas = Object.assign({ me: 0, mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 }, pj.monedas);
+      state.monedas_manual_override = !tieneComprasNuevoSistema;
+    } else if (nombreArch.includes('varak')) {
+      state.monedas = { me: 0, mc: 0, mb: 0, mp: 15, mo: 0, mm: 0, gemas: 2 };
+      state.monedas_manual_override = true;
+    } else {
+      state.monedas = { me: 0, mc: 0, mb: 0, mp: 0, mo: 2, mm: 0, gemas: 0 };
+      state.monedas_manual_override = false;
+    }
+    state.historia_versiones = [];
+    actualizarBotonDeshacerHistoria();
+
+    if (pj.bonos_objeto_manual && typeof pj.bonos_objeto_manual === 'object') state.bonos_objeto_manual = Object.assign({}, pj.bonos_objeto_manual);
+    else if (pj.bonos_objeto && typeof pj.bonos_objeto === 'object') state.bonos_objeto_manual = Object.assign({}, pj.bonos_objeto);
+    if (pj.bonos_objeto && typeof pj.bonos_objeto === 'object') state.bonos_objeto = Object.assign({}, pj.bonos_objeto);
+
+    if (pj.equipo_texto) {
+      state.equipo_texto = pj.equipo_texto;
+      state.inventario_manual_override = !tieneComprasNuevoSistema;
+    } else if (Array.isArray(pj.equipo)) {
+      state.equipo_texto = pj.equipo.join('\n');
+      state.inventario_manual_override = true;
+    }
+
+    if (pj.combate) {
+      if (pj.combate.dominio) state.dominio_magia = pj.combate.dominio;
+      if (pj.combate.puntos_vida) state.combate.puntos_vida = pj.combate.puntos_vida;
+      if (Array.isArray(pj.combate.tiradas_pv)) state.combate.tiradas_pv = pj.combate.tiradas_pv.slice();
+      if (pj.combate.puntos_poder !== undefined) state.combate.puntos_poder = pj.combate.puntos_poder;
+      if (pj.combate.peso_equipo !== undefined) {
+        state.combate.peso_equipo = parseFloat(pj.combate.peso_equipo) || 0;
+        state.peso_manual_override = !tieneComprasNuevoSistema;
+      }
+      if (pj.combate.equipo_protector) {
+        const ep = pj.combate.equipo_protector;
+        state.equipo_protector.armadura = ep.armadura || "Sin armadura";
+        state.equipo_protector.escudo = _parseBoolEP(ep.escudo);
+        state.equipo_protector.yelmo = _parseBoolEP(ep.yelmo);
+        state.equipo_protector.brazales = _parseBoolEP(ep.brazales);
+        state.equipo_protector.grebas = _parseBoolEP(ep.grebas);
+        state.armadura_cargada_servidor = Boolean(ep.armadura && ep.armadura !== "Sin armadura");
+        state.armadura_manual_override = state.armadura_cargada_servidor;
+        state.protectores_cargados_servidor = { escudo: state.equipo_protector.escudo, yelmo: state.equipo_protector.yelmo, brazales: state.equipo_protector.brazales, grebas: state.equipo_protector.grebas };
+      }
+    }
+    sincronizarDOMCombateYEquipo();
+
+    ['nombre', 'estatura', 'peso', 'pelo', 'ojos', 'actitud', 'especial'].forEach(k => {
+      const el = document.getElementById(`pj-${k}`);
+      if (el) el.value = state.datos_generales[k] || (k === 'peso' ? '75 kg' : '');
+    });
+    const inpNivel = document.getElementById('pj-nivel');
+    if (inpNivel) inpNivel.value = state.datos_generales.nivel || 1;
+    const xpVal = (state.datos_generales.puntos_experiencia !== undefined && state.datos_generales.puntos_experiencia !== null) ? state.datos_generales.puntos_experiencia : 10000;
+    state.datos_generales.puntos_experiencia = xpVal;
+    const inpExp = document.getElementById('pj-exp');
+    if (inpExp) inpExp.value = xpVal;
+    document.getElementById('select-raza').value = state.raza || "Campesinos";
+    const inpAp = document.getElementById('input-ap-val');
+    if (inpAp) inpAp.value = (state.caracteristicas.apariencia && state.caracteristicas.apariencia.valor) || 50;
+
+    if (pj.tiradas_disponibles && Array.isArray(pj.tiradas_disponibles)) {
+      state.tiradas_disponibles = pj.tiradas_disponibles.slice();
+      if (pj.asignacion_dados && typeof pj.asignacion_dados === 'object') state.asignacion_dados = Object.assign({}, pj.asignacion_dados);
+    } else if (nombreArch.includes('varak')) {
+      state.tiradas_disponibles = [91, 98, 28, 44, 85, 63];
+      state.asignacion_dados = { fuerza: 1, agilidad: 0, constitucion: null, inteligencia: 3, intuicion: 4, presencia: 5 };
+    } else {
+      state.tiradas_disponibles = CARACS_KEYS.map(c => (state.caracteristicas[c.key] && (state.caracteristicas[c.key].tirada_base ?? state.caracteristicas[c.key].valor)) || 50);
+      state.asignacion_dados = {};
+      CARACS_KEYS.forEach((c, idx) => { state.asignacion_dados[c.key] = idx; });
+    }
+
+    const ap1Ops = (pj.apendice1_opciones && typeof pj.apendice1_opciones === 'object') ? pj.apendice1_opciones : {};
+    state.beornida_cambiante = Boolean(ap1Ops.beornida_cambiante !== undefined ? ap1Ops.beornida_cambiante : pj.beornida_cambiante);
+    state.omitir_restricciones_dj = Boolean(ap1Ops.omitir_restricciones_dj !== undefined ? ap1Ops.omitir_restricciones_dj : pj.omitir_restricciones_dj);
+    state.clima_umli = ap1Ops.clima_umli || pj.clima_umli || "templado";
+    state.luz_entorno = ap1Ops.luz_entorno || pj.luz_entorno || "oscuridad";
+    state.historia_estilo = pj.historia_estilo || "cronica";
+    state.historia_tono = normalizarTonoHistoria(pj.historia_tono);
+    state.historia_origen = pj.historia_origen || "";
+    state.historia_estirpe = pj.historia_estirpe || "";
+    state.historia_personaje = typeof pj.historia_personaje === 'string' ? pj.historia_personaje : "";
+    state.historia_variante = 0;
+    const selHistEst = document.getElementById('select-historia-estilo');
+    if (selHistEst) selHistEst.value = state.historia_estilo;
+    const selHistTono = document.getElementById('select-historia-tono');
+    if (selHistTono) selHistTono.value = state.historia_tono;
+    const txtHist = document.getElementById('historia-personaje-text');
+    if (txtHist) txtHist.value = state.historia_personaje;
+    const msgHist = document.getElementById('historia-status-msg');
+    if (msgHist) msgHist.textContent = state.historia_personaje ? "Historia cargada desde el archivo del personaje." : "";
+
+    renderizarPoolDados();
+    renderizarPoolDadosMini();
+    aplicarRaza(state.raza, false);
+    if (adolLoaded) state.grados_adolescencia = adolLoaded;
+    state.elecciones_historial = histLoaded || [];
+    state.habilidades_secundarias = secLoaded;
+    if (desLoaded) {
+      state.grados_desarrollo = desLoaded;
+    } else if (pj.grados_habilidad && typeof pj.grados_habilidad === 'object') {
+      Object.entries(pj.grados_habilidad).forEach(([hId, val]) => {
+        const num = parseInt(val, 10) || 0;
+        const adol = state.grados_adolescencia[hId] || 0;
+        if (num > adol) state.grados_desarrollo[hId] = num - adol;
+      });
+    }
+    state.transferencias_desarrollo = transfLoaded;
+    if (domLoaded) state.dominio_magia = domLoaded;
+
+    actualizarSelectoresCulturaHistoria();
+    aplicarProfesion(state.profesion, true);
+
+    if (histLoaded) state.elecciones_historial = histLoaded.map(s => Object.assign({}, s));
+    recalcularHistorialEfectos();
+
+    state.intentos_sortilegios = intentosLoaded.slice();
+    state.lista_sortilegio_historial = histListaLoaded;
+    if (listasLoaded.length > 0) {
+      if (state.historial_sortilegio_extra && !state.lista_sortilegio_historial) {
+        const yaEnIntentos = new Set(state.intentos_sortilegios.filter(x => x.exito || x.prob >= 100).map(x => x.lista));
+        const libre = listasLoaded.find(l => !yaEnIntentos.has(l)) || listasLoaded[0];
+        if (libre) state.lista_sortilegio_historial = libre;
+      }
+      listasLoaded.forEach(ls => {
+        if (ls === state.lista_sortilegio_historial) return;
+        const ex = state.intentos_sortilegios.find(it => it.lista === ls);
+        if (ex) {
+          ex.exito = true;
+          if (!ex.prob || ex.prob < 100) ex.prob = ex.prob || 100;
+        } else {
+          state.intentos_sortilegios.push({ lista: ls, prob: 100, tirada: null, exito: true });
+        }
+      });
+    }
+
+    if (tiradasPvLoaded && tiradasPvLoaded.length > 0) {
+      state.combate.tiradas_pv = tiradasPvLoaded.slice();
+    } else if (pj.combate && pj.combate.puntos_vida) {
+      const gDF = (state.grados_adolescencia.desarrollo_fisico || 0) + (state.grados_desarrollo.desarrollo_fisico || 0) + (state.historial_grados_primaria.desarrollo_fisico || 0);
+      const bonoCON = state.caracteristicas.constitucion.bono_total || ((state.caracteristicas.constitucion.bono_normal || 0) + (state.caracteristicas.constitucion.mod_raza || 0));
+      const bonoDFExtra = (state.historial_bonos_habilidades && state.historial_bonos_habilidades.desarrollo_fisico) || 0;
+      const bonoRes = state.historial_resistencia_dolor ? 3 * gDF : 0;
+      state.combate.tiradas_pv = _sintetizarTiradasPV(pj.combate.puntos_vida, gDF, 5 + bonoCON + bonoDFExtra + bonoRes);
+    }
+
+    renderizarTablaIdiomas();
+    renderizarInputsCaracteristicas();
+    renderizarHabilidadesInteractivas();
+    renderizarWizardSecundarias();
+    if (histLoaded) renderizarRanurasHistorial();
+    renderizarResumenAdolescencia();
+    recalcularTodo();
   }
 
   async function cargarPersonajeDesdeServidor(nombreArch) {
@@ -9673,247 +9978,10 @@ ${nomVar} = {
         const data = await resp.json();
         const pj = data.personaje;
         if (!pj) return;
-
-        if (pj.datos_generales) Object.assign(state.datos_generales, pj.datos_generales);
-        if (pj.caracteristicas) Object.assign(state.caracteristicas, pj.caracteristicas);
-        if (pj.raza) state.raza = pj.raza;
-        else if (pj.datos_generales && pj.datos_generales.raza) state.raza = pj.datos_generales.raza;
-
-        if (pj.profesion) state.profesion = pj.profesion;
-        else if (pj.datos_generales && pj.datos_generales.profesion) state.profesion = pj.datos_generales.profesion;
-
-        // Manejo robusto de idiomas (dict o array, en datos_generales o en raíz)
-        const rawIdiomas = pj.idiomas || (pj.datos_generales && pj.datos_generales.idiomas);
-        if (rawIdiomas) {
-          if (Array.isArray(rawIdiomas)) {
-            state.idiomas = rawIdiomas.map(i => ({
-              nombre: i.nombre,
-              grado: i.grado || 1,
-              min_grado: i.min_grado !== undefined ? i.min_grado : i.grado,
-              materna: i.materna || false
-            }));
-          } else if (typeof rawIdiomas === 'object') {
-            state.idiomas = Object.entries(rawIdiomas).map(([nombre, grado]) => ({
-              nombre,
-              grado: typeof grado === 'number' ? grado : 1,
-              min_grado: typeof grado === 'number' ? grado : 1,
-              materna: nombre.toLowerCase().includes("oestron")
-            }));
-          }
-        }
-
-        if (pj.listas_sortilegios) state.listas_sortilegios = pj.listas_sortilegios;
-        if (pj.intentos_sortilegios) state.intentos_sortilegios = pj.intentos_sortilegios;
-        if (pj.lista_sortilegio_historial) state.lista_sortilegio_historial = pj.lista_sortilegio_historial;
-        if (pj.habilidades_secundarias && Array.isArray(pj.habilidades_secundarias)) {
-          state.habilidades_secundarias = pj.habilidades_secundarias.map(s => {
-            if (typeof s === 'string') {
-              const def = (REGLAS_MERP.habilidadesSecundarias || []).find(x => x.id === s) || { id: s, nombre: formatearNombreHab(s), carac: 'intuicion', abr: 'I', sufijo: 'ME' };
-              return {
-                id: def.id,
-                nombre: def.nombre,
-                carac: def.carac,
-                abr: def.abr,
-                sufijo: def.sufijo || 'ME',
-                desc: def.desc || '',
-                categoria_pd: def.sufijo === 'MM' ? 'mm' : (def.sufijo === 'PE' ? 'subterfugio' : 'generales'),
-                grados_historial: 5,
-                grados_desarrollo: 0,
-                bono_esp: 0,
-                bono_obj: 0,
-                agregada_manualmente: false
-              };
-            }
-            if (s && typeof s === 'object') {
-              const def = (REGLAS_MERP.habilidadesSecundarias || []).find(x => x.id === s.id) || {};
-              return Object.assign({
-                id: s.id || (s.nombre ? s.nombre.toLowerCase().replace(/\s+/g, '_') : 'secundaria'),
-                nombre: s.nombre || (def.nombre || 'Secundaria'),
-                carac: s.carac || def.carac || 'intuicion',
-                abr: s.abr || def.abr || 'I',
-                sufijo: s.sufijo || def.sufijo || 'ME',
-                desc: s.desc || def.desc || '',
-                categoria_pd: def.sufijo === 'MM' ? 'mm' : (def.sufijo === 'PE' ? 'subterfugio' : 'generales'),
-                grados_historial: s.grados_historial !== undefined ? s.grados_historial : (s.grados || 0),
-                grados_desarrollo: s.grados_desarrollo || 0,
-                bono_esp: s.bono_esp || 0,
-                bono_obj: s.bono_obj || s.obj || 0,
-                agregada_manualmente: s.agregada_manualmente || false
-              }, s);
-            }
-            return s;
-          });
-        }
-        if (pj.elecciones_historial) state.elecciones_historial = pj.elecciones_historial;
-
-        if (pj.grados_adolescencia) state.grados_adolescencia = pj.grados_adolescencia;
-        if (pj.grados_desarrollo) state.grados_desarrollo = pj.grados_desarrollo;
-        if (pj.transferencias_desarrollo && Array.isArray(pj.transferencias_desarrollo)) {
-          state.transferencias_desarrollo = pj.transferencias_desarrollo;
-        } else {
-          state.transferencias_desarrollo = [];
-        }
-
-        // Si viene con grados_habilidad consolidados
-        if (pj.grados_habilidad && typeof pj.grados_habilidad === 'object') {
-          Object.entries(pj.grados_habilidad).forEach(([hId, val]) => {
-            const num = parseInt(val, 10) || 0;
-            const adol = state.grados_adolescencia[hId] || 0;
-            if (num > adol) {
-              state.grados_desarrollo[hId] = num - adol;
-            }
-          });
-        }
-
-        state.armas_inicio = (pj.armas_inicio && typeof pj.armas_inicio === 'object')
-          ? { arma1: pj.armas_inicio.arma1 || "", arma2: pj.armas_inicio.arma2 || "" }
-          : { arma1: "", arma2: "" };
-        state.equipo_comprado = Array.isArray(pj.equipo_comprado) ? pj.equipo_comprado : [];
-        const tieneComprasNuevoSistema = state.equipo_comprado.length > 0 || Boolean(state.armas_inicio.arma1 || state.armas_inicio.arma2);
-
-        if (pj.monedas && typeof pj.monedas === 'object') {
-          state.monedas = Object.assign({ me: 0, mc: 0, mb: 0, mp: 0, mo: 0, mm: 0, gemas: 0 }, pj.monedas);
-          state.monedas_manual_override = !tieneComprasNuevoSistema;
-        } else if (nombreArch.includes('varak')) {
-          state.monedas = { me: 0, mc: 0, mb: 0, mp: 15, mo: 0, mm: 0, gemas: 2 };
-          state.monedas_manual_override = true;
-        } else {
-          state.monedas = { me: 0, mc: 0, mb: 0, mp: 0, mo: 2, mm: 0, gemas: 0 };
-          state.monedas_manual_override = false;
-        }
-
-        state.historia_versiones = [];
-        actualizarBotonDeshacerHistoria();
-
-        if (pj.bonos_objeto_manual && typeof pj.bonos_objeto_manual === 'object') {
-          state.bonos_objeto_manual = Object.assign({}, pj.bonos_objeto_manual);
-        } else if (pj.bonos_objeto && typeof pj.bonos_objeto === 'object') {
-          state.bonos_objeto_manual = Object.assign({}, pj.bonos_objeto);
-        } else {
-          state.bonos_objeto_manual = {};
-        }
-
-        if (pj.bonos_objeto && typeof pj.bonos_objeto === 'object') {
-          state.bonos_objeto = Object.assign({}, pj.bonos_objeto);
-        } else {
-          state.bonos_objeto = {};
-        }
-
-        if (pj.equipo_texto) {
-          state.equipo_texto = pj.equipo_texto;
-          state.inventario_manual_override = !tieneComprasNuevoSistema;
-        } else if (Array.isArray(pj.equipo)) {
-          state.equipo_texto = pj.equipo.join('\n');
-          state.inventario_manual_override = true;
-        } else {
-          state.equipo_texto = "";
-          state.inventario_manual_override = false;
-        }
-
-        if (pj.combate) {
-          if (pj.combate.dominio) state.dominio_magia = pj.combate.dominio;
-          if (pj.combate.puntos_vida) state.combate.puntos_vida = pj.combate.puntos_vida;
-          if (Array.isArray(pj.combate.tiradas_pv)) state.combate.tiradas_pv = pj.combate.tiradas_pv;
-          if (pj.combate.puntos_poder !== undefined) state.combate.puntos_poder = pj.combate.puntos_poder;
-          if (pj.combate.peso_equipo !== undefined) {
-            state.combate.peso_equipo = parseFloat(pj.combate.peso_equipo) || 0;
-            state.peso_manual_override = !tieneComprasNuevoSistema;
-          }
-          if (pj.combate.equipo_protector) {
-            const ep = pj.combate.equipo_protector;
-            state.equipo_protector.armadura = ep.armadura || "Sin armadura";
-            state.equipo_protector.escudo = typeof ep.escudo === 'boolean' ? ep.escudo : Boolean(ep.escudo && ep.escudo !== "No" && ep.escudo !== "");
-            state.equipo_protector.yelmo = typeof ep.yelmo === 'boolean' ? ep.yelmo : Boolean(ep.yelmo && ep.yelmo !== "No" && ep.yelmo !== "");
-            state.equipo_protector.brazales = typeof ep.brazales === 'boolean' ? ep.brazales : Boolean(ep.brazales && ep.brazales !== "No" && ep.brazales !== "");
-            state.equipo_protector.grebas = typeof ep.grebas === 'boolean' ? ep.grebas : Boolean(ep.grebas && ep.grebas !== "No" && ep.grebas !== "");
-            state.armadura_cargada_servidor = Boolean(ep.armadura && ep.armadura !== "Sin armadura");
-            state.armadura_manual_override = state.armadura_cargada_servidor;
-            state.protectores_cargados_servidor = {
-              escudo: state.equipo_protector.escudo,
-              yelmo: state.equipo_protector.yelmo,
-              brazales: state.equipo_protector.brazales,
-              grebas: state.equipo_protector.grebas
-            };
-          }
-        }
-        sincronizarDOMCombateYEquipo();
-
-        // Actualizar inputs del DOM
-        document.getElementById('pj-nombre').value = state.datos_generales.nombre || "";
-        document.getElementById('pj-estatura').value = state.datos_generales.estatura || "";
-        document.getElementById('pj-peso').value = state.datos_generales.peso || "75 kg";
-        document.getElementById('pj-pelo').value = state.datos_generales.pelo || "";
-        document.getElementById('pj-ojos').value = state.datos_generales.ojos || "";
-        document.getElementById('pj-actitud').value = state.datos_generales.actitud || "";
-        document.getElementById('pj-especial').value = state.datos_generales.especial || "";
-        const inpNivel = document.getElementById('pj-nivel');
-        if (inpNivel) inpNivel.value = state.datos_generales.nivel || 1;
-        const inpExp = document.getElementById('pj-exp');
-        const xpVal = (state.datos_generales.puntos_experiencia !== undefined && state.datos_generales.puntos_experiencia !== null)
-          ? state.datos_generales.puntos_experiencia
-          : 10000;
-        state.datos_generales.puntos_experiencia = xpVal;
-        if (inpExp) inpExp.value = xpVal;
-        document.getElementById('select-raza').value = state.raza || "Campesinos";
-
-        // Apariencia (APA) en DOM
-        const inpAp = document.getElementById('input-ap-val');
-        if (inpAp) {
-          const apVal = (state.caracteristicas.apariencia && state.caracteristicas.apariencia.valor) || 50;
-          inpAp.value = apVal;
-        }
-
-        if (pj.tiradas_disponibles && Array.isArray(pj.tiradas_disponibles)) {
-          state.tiradas_disponibles = pj.tiradas_disponibles;
-          if (pj.asignacion_dados && typeof pj.asignacion_dados === 'object') {
-            state.asignacion_dados = Object.assign({}, pj.asignacion_dados);
-          }
-        } else if (nombreArch.includes('varak')) {
-          state.tiradas_disponibles = [98, 91, 28, 44, 85, 63];
-          state.asignacion_dados = { fuerza: 0, agilidad: 1, constitucion: 2, inteligencia: 3, intuicion: 4, presencia: 5 };
-        } else {
-          state.tiradas_disponibles = CARACS_KEYS.map(c => (state.caracteristicas[c.key] && state.caracteristicas[c.key].valor) || 50);
-          state.asignacion_dados = {};
-          CARACS_KEYS.forEach((c, idx) => { state.asignacion_dados[c.key] = idx; });
-        }
-
-        const ap1Ops = (pj.apendice1_opciones && typeof pj.apendice1_opciones === 'object') ? pj.apendice1_opciones : {};
-        state.beornida_cambiante = Boolean(ap1Ops.beornida_cambiante !== undefined ? ap1Ops.beornida_cambiante : pj.beornida_cambiante);
-        state.omitir_restricciones_dj = Boolean(ap1Ops.omitir_restricciones_dj !== undefined ? ap1Ops.omitir_restricciones_dj : pj.omitir_restricciones_dj);
-        state.clima_umli = ap1Ops.clima_umli || pj.clima_umli || "templado";
-        state.luz_entorno = ap1Ops.luz_entorno || pj.luz_entorno || "oscuridad";
-
-        state.historia_estilo = pj.historia_estilo || "cronica";
-        state.historia_tono = normalizarTonoHistoria(pj.historia_tono);
-        state.historia_origen = pj.historia_origen || "";
-        state.historia_estirpe = pj.historia_estirpe || "";
-        state.historia_personaje = typeof pj.historia_personaje === 'string' ? pj.historia_personaje : "";
-        state.historia_variante = 0;
-        const selHistEst = document.getElementById('select-historia-estilo');
-        if (selHistEst) selHistEst.value = state.historia_estilo;
-        const selHistTono = document.getElementById('select-historia-tono');
-        if (selHistTono) selHistTono.value = state.historia_tono;
-        const txtHist = document.getElementById('historia-personaje-text');
-        if (txtHist) txtHist.value = state.historia_personaje;
-        const msgHist = document.getElementById('historia-status-msg');
-        if (msgHist) msgHist.textContent = state.historia_personaje ? "Historia cargada desde el archivo del personaje." : "";
-
-        renderizarPoolDados();
-        renderizarPoolDadosMini();
-
-        aplicarRaza(state.raza, false);
-        actualizarSelectoresCulturaHistoria();
-        aplicarProfesion(state.profesion);
-        renderizarTablaIdiomas();
-        renderizarInputsCaracteristicas();
-        renderizarHabilidadesInteractivas();
-        renderizarWizardSecundarias();
-        inicializarRanurasHistorial();
-        recalcularTodo();
-
+        cargarPersonajeEnEstado(pj, nombreArch);
         const selG = document.getElementById('select-guardados');
         if (selG) selG.value = nombreArch;
-
+        actualizarEstadoBotonBorrar();
         alert(`¡Personaje ${state.datos_generales.nombre || nombreArch} cargado con éxito!`);
       }
     } catch (e) {
