@@ -11,6 +11,11 @@ __pycache__/
 *.so
 .pytest_cache/
 
+# Empaquetado PyInstaller
+build/
+dist/
+*.spec
+
 # IDE y sistema
 .DS_Store
 .idea/

@@ -6,15 +6,28 @@ Sirve la interfaz web visual y expone la API para gestionar reglas y personajes 
 
 import sys
 import os
+import re
 import json
+import html as html_lib
+import shutil
+import socket
+import subprocess
+import tempfile
+import threading
+import webbrowser
 import importlib.util
 from pathlib import Path
 from http.server import HTTPServer, SimpleHTTPRequestHandler
 import urllib.parse
 
-# Asegurar que el directorio raíz está en el path
-BASE_DIR = Path(__file__).resolve().parent
-sys.path.insert(0, str(BASE_DIR))
+# Rutas compatibles tanto en ejecución directa desde Python como empaquetado con PyInstaller (.exe)
+IS_FROZEN = getattr(sys, "frozen", False)
+BASE_DIR = Path(sys.executable).resolve().parent if IS_FROZEN else Path(__file__).resolve().parent
+RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", BASE_DIR))
+if str(RESOURCE_DIR) not in sys.path:
+    sys.path.insert(0, str(RESOURCE_DIR))
+if str(BASE_DIR) not in sys.path:
+    sys.path.insert(0, str(BASE_DIR))
 
 from merp.reglas import (
     ABREVIATURAS_CARACS,
@@ -49,15 +62,35 @@ from merp.reglas import (
     calcular_probabilidad_sortilegios,
     ARMADURAS,
     LISTAS_SORTILEGIOS,
+    DETALLES_LISTAS_SORTILEGIOS,
     HABILIDADES_RS1,
     HOJA_RS1_ESTRUCTURA,
 )
 from merp.exportador_python import exportar_personaje_a_codigo_python
 
-PERSONAJES_DIR = BASE_DIR / "personajes"
-WEB_DIR = BASE_DIR / "web"
-PERSONAJES_DIR.mkdir(exist_ok=True)
-WEB_DIR.mkdir(exist_ok=True)
+def _resolver_dir_personajes(base_dir: Path, is_frozen: bool) -> Path:
+    """Devuelve una carpeta escribible para guardar los personajes del jugador."""
+    if not is_frozen:
+        p = base_dir / "personajes"
+        p.mkdir(exist_ok=True)
+        return p
+    for cand in (base_dir / "personajes", Path.home() / "MERP_Personajes"):
+        try:
+            cand.mkdir(parents=True, exist_ok=True)
+            probe = cand / ".write_test"
+            probe.write_text("ok", encoding="utf-8")
+            probe.unlink()
+            return cand
+        except OSError:
+            continue
+    return Path.home()
+
+
+WEB_DIR = RESOURCE_DIR / "web"
+PLANTILLAS_DIR = RESOURCE_DIR / "personajes"
+PERSONAJES_DIR = _resolver_dir_personajes(BASE_DIR, IS_FROZEN)
+if not IS_FROZEN:
+    WEB_DIR.mkdir(exist_ok=True)
 
 PLANTILLAS_PROTEGIDAS = frozenset({
     "varak_tanuk.py",
@@ -95,6 +128,84 @@ def _resolver_archivo_personaje(raw_path: str):
     return nombre_arch, destino
 
 
+def _construir_html_pdf_rs1(html_front: str, html_back: str, titulo: str) -> str:
+    """Compone un documento HTML autocontenido con styles.css local para renderizar RS-1 en A4 (2 págs.)."""
+    styles_path = WEB_DIR / "css" / "styles.css"
+    css_text = styles_path.read_text(encoding="utf-8") if styles_path.exists() else ""
+    limpiar_scripts = lambda s: re.sub(r"<script\b[^>]*>[\s\S]*?</script>", "", s or "", flags=re.IGNORECASE)
+    front_clean = limpiar_scripts(html_front)
+    back_clean = limpiar_scripts(html_back)
+    title_safe = html_lib.escape(titulo or "Hoja RS-1 MERP")
+    return (
+        "<!DOCTYPE html>\n"
+        '<html lang="es">\n<head>\n'
+        '<meta charset="utf-8">\n'
+        f"<title>{title_safe}</title>\n"
+        "<style>\n"
+        f"{css_text}\n"
+        "@page { size: A4 portrait; margin: 6mm; }\n"
+        "body.pdf-export-body { background: #fff !important; margin: 0 !important; padding: 0 !important; }\n"
+        "</style>\n</head>\n"
+        '<body class="pdf-export-body">\n'
+        '<main class="main-container">\n'
+        '<section id="step-12" class="wizard-panel active">\n'
+        f"{front_clean}\n{back_clean}\n"
+        "</section>\n</main>\n</body>\n</html>"
+    )
+
+
+def _renderizar_pdf_desde_html(doc_html: str) -> bytes:
+    """Genera un PDF A4 usando WeasyPrint o, en su defecto, un navegador headless local."""
+    try:
+        import weasyprint  # type: ignore
+        return weasyprint.HTML(string=doc_html, base_url=str(WEB_DIR)).write_pdf()
+    except ImportError:
+        pass
+
+    navegadores = [
+        shutil.which(cmd)
+        for cmd in ("google-chrome", "chromium", "chromium-browser", "msedge")
+    ]
+    navegador = next((p for p in navegadores if p), None)
+    if not navegador and os.name == "nt":
+        for cand in (
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
+            r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+        ):
+            if os.path.exists(cand):
+                navegador = cand
+                break
+
+    if navegador:
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            html_path = Path(tmp_dir) / "hoja_rs1.html"
+            pdf_path = Path(tmp_dir) / "hoja_rs1.pdf"
+            html_path.write_text(doc_html, encoding="utf-8")
+            sub_kwargs = {}
+            if os.name == "nt" and hasattr(subprocess, "CREATE_NO_WINDOW"):
+                sub_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+            subprocess.run(
+                [
+                    navegador,
+                    "--headless",
+                    "--disable-gpu",
+                    "--no-pdf-header-footer",
+                    f"--print-to-pdf={pdf_path}",
+                    html_path.as_uri(),
+                ],
+                check=True,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                timeout=20,
+                **sub_kwargs,
+            )
+            if pdf_path.exists():
+                return pdf_path.read_bytes()
+
+    raise RuntimeError("pdf_engine_unavailable")
+
+
 class MERPHandler(SimpleHTTPRequestHandler):
     """Manejador HTTP para la aplicación web y API REST de MERP."""
 
@@ -119,6 +230,7 @@ class MERPHandler(SimpleHTTPRequestHandler):
                 "profesiones": PROFESIONES,
                 "armaduras": ARMADURAS,
                 "listas_sortilegios": LISTAS_SORTILEGIOS,
+                "detalles_listas_sortilegios": DETALLES_LISTAS_SORTILEGIOS,
                 "habilidades_rs1": HABILIDADES_RS1,
                 "habilidades_secundarias": HABILIDADES_SECUNDARIAS,
                 "caracteristicas_habilidades": CARACTERISTICAS_HABILIDADES,
@@ -148,28 +260,35 @@ class MERPHandler(SimpleHTTPRequestHandler):
             return
 
         if path == "/api/personajes":
-            # Listar archivos .py en personajes/
-            pjs = []
-            import re
-            for f in sorted(PERSONAJES_DIR.glob("*.py")):
-                if f.name.startswith("__"):
+            # Listar personajes propios (PERSONAJES_DIR) + plantillas oficiales (PLANTILLAS_DIR)
+            por_archivo = {}
+            directorios = [PERSONAJES_DIR]
+            if PLANTILLAS_DIR.resolve() != PERSONAJES_DIR.resolve() and PLANTILLAS_DIR.exists():
+                directorios.insert(0, PLANTILLAS_DIR)
+            for carpeta in directorios:
+                if not carpeta.exists():
                     continue
-                nombre_pj = f.stem.replace("_", " ").title()
-                try:
-                    with open(f, "r", encoding="utf-8") as pf:
-                        content = pf.read()
+                for f in sorted(carpeta.glob("*.py")):
+                    if f.name.startswith("__"):
+                        continue
+                    es_tpl = f.name in PLANTILLAS_PROTEGIDAS
+                    if carpeta != PLANTILLAS_DIR and es_tpl and f.name in por_archivo:
+                        continue
+                    nombre_pj = f.stem.replace("_", " ").title()
+                    try:
+                        content = f.read_text(encoding="utf-8")
                         m = re.search(r'["\']nombre["\']:\s*["\']([^"\']+)["\']', content)
                         if m:
                             nombre_pj = m.group(1)
-                except Exception:
-                    pass
-                pjs.append({
-                    "archivo": f.name,
-                    "nombre_archivo": f.stem,
-                    "nombre": nombre_pj,
-                    "es_plantilla": f.name in PLANTILLAS_PROTEGIDAS,
-                })
-            pjs.sort(key=lambda item: (item["es_plantilla"], item["nombre"].lower()))
+                    except Exception:
+                        pass
+                    por_archivo[f.name] = {
+                        "archivo": f.name,
+                        "nombre_archivo": f.stem,
+                        "nombre": nombre_pj,
+                        "es_plantilla": es_tpl,
+                    }
+            pjs = sorted(por_archivo.values(), key=lambda item: (item["es_plantilla"], item["nombre"].lower()))
             self.send_json_response({"personajes": pjs})
             return
 
@@ -178,6 +297,8 @@ class MERPHandler(SimpleHTTPRequestHandler):
             if not nombre_arch or not file_path:
                 self.send_error(400, "Nombre de archivo inválido")
                 return
+            if nombre_arch in PLANTILLAS_PROTEGIDAS and (PLANTILLAS_DIR / nombre_arch).exists():
+                file_path = PLANTILLAS_DIR / nombre_arch
             if not file_path.exists():
                 self.send_error(404, "Personaje no encontrado")
                 return
@@ -253,6 +374,38 @@ class MERPHandler(SimpleHTTPRequestHandler):
         parsed = urllib.parse.urlparse(self.path)
         path = parsed.path
 
+        if path == "/api/exportar_pdf":
+            content_length = int(self.headers.get("Content-Length", 0))
+            post_data = self.rfile.read(content_length)
+            try:
+                data = json.loads(post_data.decode("utf-8"))
+                html_front = data.get("html_front", "")
+                html_back = data.get("html_back", "")
+                if not html_front.strip() or not html_back.strip():
+                    self.send_json_response({"error": "Faltan bloques de la hoja RS-1."}, status_code=400)
+                    return
+                nombre = str(data.get("nombre", "personaje")).strip()
+                slug = "".join(c for c in nombre if c.isalnum() or c in (" ", "_", "-")).strip().lower().replace(" ", "_") or "personaje"
+                doc_html = _construir_html_pdf_rs1(html_front, html_back, f"Hoja RS-1 — {nombre or slug}")
+                pdf_bytes = _renderizar_pdf_desde_html(doc_html)
+                self.send_response(200)
+                self.send_header("Content-Type", "application/pdf")
+                self.send_header("Content-Disposition", f'attachment; filename="{slug}_RS1.pdf"')
+                self.send_header("Content-Length", str(len(pdf_bytes)))
+                self.send_header("Access-Control-Allow-Origin", "*")
+                self.end_headers()
+                self.wfile.write(pdf_bytes)
+                return
+            except RuntimeError as err:
+                if "pdf_engine_unavailable" in str(err):
+                    self.send_json_response({"error": "pdf_engine_unavailable"}, status_code=501)
+                    return
+                self.send_json_response({"error": str(err)}, status_code=500)
+                return
+            except Exception as e:
+                self.send_json_response({"error": f"Error generando PDF: {e}"}, status_code=500)
+                return
+
         if path in ("/api/guardar", "/api/personajes"):
             content_length = int(self.headers.get("Content-Length", 0))
             post_data = self.rfile.read(content_length)
@@ -302,21 +455,72 @@ class MERPHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
 
-def main():
-    puerto = 8080
-    if len(sys.argv) > 1:
+def _puerto_disponible(puerto: int) -> bool:
+    """Comprueba si un puerto TCP local está libre para aceptar conexiones."""
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
         try:
-            puerto = int(sys.argv[1])
+            sock.bind(("", puerto))
+            return True
+        except OSError:
+            return False
+
+
+def _seleccionar_puerto(puerto_inicial: int, permitir_alternativo: bool = True) -> int:
+    """Devuelve puerto_inicial si está libre o busca el siguiente disponible hasta +20."""
+    if _puerto_disponible(puerto_inicial) or not permitir_alternativo:
+        return puerto_inicial
+    for candidato in range(puerto_inicial + 1, puerto_inicial + 21):
+        if _puerto_disponible(candidato):
+            return candidato
+    return puerto_inicial
+
+
+def main():
+    if hasattr(sys.stdout, "reconfigure"):
+        try:
+            sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
+    puerto_base = 8080
+    puerto_explicito = False
+    abrir_navegador = os.environ.get("MERP_NO_BROWSER", "").strip().lower() not in ("1", "true", "yes")
+
+    env_port = os.environ.get("PORT", "").strip()
+    if env_port:
+        try:
+            puerto_base = int(env_port)
+            puerto_explicito = True
         except ValueError:
             pass
 
+    for arg in sys.argv[1:]:
+        if arg in ("--no-browser", "--sin-navegador"):
+            abrir_navegador = False
+            continue
+        try:
+            puerto_base = int(arg)
+            puerto_explicito = True
+        except ValueError:
+            pass
+
+    puerto = _seleccionar_puerto(puerto_base, permitir_alternativo=not puerto_explicito)
     server_address = ("", puerto)
     httpd = HTTPServer(server_address, MERPHandler)
-    print(f"============================================================")
-    print(f"🏰 Servidor MERP iniciado con éxito")
-    print(f"📜 Abre tu navegador en: http://localhost:{puerto}")
+    url = f"http://localhost:{puerto}"
+    print("=" * 60)
+    print("🏰 Generador de Personajes MERP iniciado con éxito")
+    if puerto != puerto_base:
+        print(f"ℹ️  El puerto {puerto_base} estaba ocupado; usando el puerto {puerto}.")
+    print(f"📜 Abre tu navegador en: {url}")
     print(f"⚔️  Directorio de personajes: {PERSONAJES_DIR}")
-    print(f"============================================================")
+    print("ℹ️  Cierra esta ventana o pulsa Ctrl+C cuando termines de jugar.")
+    print("=" * 60)
+
+    if abrir_navegador:
+        timer = threading.Timer(0.4, lambda: webbrowser.open(url))
+        timer.daemon = True
+        timer.start()
+
     try:
         httpd.serve_forever()
     except KeyboardInterrupt:

@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
   
-  <link rel="stylesheet" href="css/styles.css?v=20261128c">
+  <link rel="stylesheet" href="css/styles.css?v=20261130b">
 </head>
 <body>
 
@@ -32,33 +32,36 @@
           <select id="select-guardados" aria-label="Seleccionar personaje guardado o plantilla">
             <option value="" selected>-- Elegir personaje / plantilla --</option>
             <optgroup label="Plantillas oficiales">
-              <option value="varak_tanuk.py">Varak Tanuk (varak_tanuk.py)</option>
-              <option value="mutfast_piextrano.py">Mutfast Piextraño (mutfast_piextrano.py)</option>
-              <option value="wilhaet_brem.py">Wilhaet Brem (wilhaet_brem.py)</option>
-              <option value="alf_mep.py">Alf Mep (alf_mep.py)</option>
-              <option value="neniel.py">Neniel (neniel.py)</option>
-              <option value="pariel.py">Pariel (pariel.py)</option>
-              <option value="nari.py">Nari (nari.py)</option>
-              <option value="aragorn.py">Aragorn II (aragorn.py)</option>
-              <option value="elrond.py">Elrond (elrond.py)</option>
-              <option value="eomer.py">Éomer (eomer.py)</option>
-              <option value="frodo.py">Frodo Bolsón (frodo.py)</option>
-              <option value="galadriel.py">Galadriel (galadriel.py)</option>
-              <option value="gandalf.py">Gandalf (gandalf.py)</option>
-              <option value="gimli.py">Gimli (gimli.py)</option>
-              <option value="glorfindel.py">Glorfindel (glorfindel.py)</option>
-              <option value="legolas.py">Legolas (legolas.py)</option>
-              <option value="radagast.py">Radagast (radagast.py)</option>
+              <option value="varak_tanuk.py">Varak Tanuk</option>
+              <option value="mutfast_piextrano.py">Mutfast Piextraño</option>
+              <option value="wilhaet_brem.py">Wilhaet Brem</option>
+              <option value="alf_mep.py">Alf Mep</option>
+              <option value="neniel.py">Neniel</option>
+              <option value="pariel.py">Pariel</option>
+              <option value="nari.py">Nari</option>
+              <option value="aragorn.py">Aragorn II</option>
+              <option value="elrond.py">Elrond</option>
+              <option value="eomer.py">Éomer</option>
+              <option value="frodo.py">Frodo Bolsón</option>
+              <option value="galadriel.py">Galadriel</option>
+              <option value="gandalf.py">Gandalf</option>
+              <option value="gimli.py">Gimli</option>
+              <option value="glorfindel.py">Glorfindel</option>
+              <option value="legolas.py">Legolas</option>
+              <option value="radagast.py">Radagast</option>
             </optgroup>
           </select>
-          <button id="btn-borrar-pj" class="btn btn-sm btn-danger-outline" title="Selecciona un personaje guardado para borrar (las plantillas oficiales están protegidas)" disabled>Borrar</button>
+          <button id="btn-borrar-pj" type="button" class="btn btn-sm btn-danger-outline" title="Selecciona un personaje guardado para borrar (las plantillas oficiales están protegidas)" disabled>Borrar</button>
         </div>
 
-        <button id="btn-nuevo-pj" class="btn btn-sm btn-secondary" title="Reiniciar todos los campos a blanco">Nuevo</button>
-        <button id="btn-st3-rapido" type="button" class="btn btn-sm btn-outline" command="show-modal" commandfor="st3-modal" title="Tabla ST-3 (Págs. 183-185): consultar bonificaciones promedio por profesión y nivel 1.º-10.º o generar un PNJ/personaje rápido">⚡ ST-3 Rápido / PNJ</button>
-        <button id="btn-guardar-py" class="btn btn-sm btn-primary">Guardar (.py)</button>
-        <button id="btn-descargar-py" class="btn btn-sm btn-accent">Descargar (.py)</button>
-        <button id="btn-imprimir-rs1" class="btn btn-sm btn-outline">Imprimir Hoja</button>
+        <button id="btn-nuevo-pj" type="button" class="btn btn-sm btn-secondary" title="Empezar una ficha en blanco desde cero">Nuevo</button>
+        <button id="btn-st3-rapido" type="button" class="btn btn-sm btn-outline" command="show-modal" commandfor="st3-modal" title="Tabla ST-3 (Págs. 183-185): consultar bonificaciones promedio por profesión y nivel 1.º-10.º o generar un PNJ/personaje rápido">⚡ PNJ / Rápido</button>
+        <button id="btn-importar-pj" type="button" class="btn btn-sm btn-secondary" title="Cargar una ficha guardada anteriormente desde un archivo de tu dispositivo (.py o .json)">📂 Importar</button>
+        <input id="inp-importar-pj" type="file" accept=".py,.json,application/json,text/x-python" class="visually-hidden" tabindex="-1" aria-label="Seleccionar archivo de ficha de personaje para importar">
+        <button id="btn-guardar-py" type="button" class="btn btn-sm btn-primary" title="Guardar este personaje en tu lista de personajes guardados">💾 Guardar</button>
+        <button id="btn-descargar-py" type="button" class="btn btn-sm btn-accent" title="Descargar la ficha como archivo para enviarla o hacer copia de seguridad">📤 Exportar</button>
+        <button id="btn-pdf-pj" type="button" class="btn btn-sm btn-accent" title="Descargar directamente la hoja oficial en PDF (2 páginas A4)">📄 PDF</button>
+        <button id="btn-imprimir-rs1" type="button" class="btn btn-sm btn-outline" title="Abrir diálogo de impresión de la hoja RS-1">🖨️ Imprimir</button>
       </div>
     </div>
 
@@ -598,8 +601,11 @@
 
         <!-- Catálogo de Listas Accesibles (Sección 4.5) -->
         <div id="sp-selector-section">
-          <h3 class="card-title" style="margin-bottom: 4px;">2. Catálogo de Listas Accesibles para <span id="sp-prof-cat-title">tu Profesión</span></h3>
-          <p class="small-text" style="margin-bottom: 12px;">Haz clic en <strong>"+ Estudiar lista"</strong> para seleccionarla y adjudicarle probabilidad de aprendizaje de tu reserva disponible:</p>
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 4px;">
+            <h3 class="card-title" style="margin: 0;">2. Catálogo de Listas Accesibles para <span id="sp-prof-cat-title">tu Profesión</span></h3>
+            <button id="btn-ver-todas-listas" type="button" class="btn btn-sm btn-outline" command="show-modal" commandfor="spell-detail-modal">📖 Explorar todas las listas (1–10)</button>
+          </div>
+          <p class="small-text" style="margin-bottom: 12px;">Haz clic en <strong>"📖 Ver sortilegios (1–10)"</strong> para consultar los hechizos de cada lista, o en <strong>"+ Estudiar lista"</strong> para seleccionarla:</p>
           <div id="spells-interactive-grid"></div>
         </div>
       </div>
@@ -1051,11 +1057,13 @@
 
       <!-- Barra de herramientas de la ficha -->
       <div class="sheet-toolbar">
-        <button id="btn-guardar-sheet" class="btn btn-primary">🏰 Guardar en carpeta personajes/ (.py)</button>
-        <button id="btn-descargar-sheet" class="btn btn-accent">💾 Descargar Archivo Python (.py)</button>
-        <button id="btn-print-sheet" class="btn btn-outline">🖨️ Imprimir / Guardar como PDF</button>
-        <button id="btn-toggle-python-view" class="btn btn-secondary">👁️ Ver Diccionario Python</button>
-        <button id="btn-toggle-historia-view" class="btn btn-secondary">📜 Historia del PJ</button>
+        <button id="btn-guardar-sheet" type="button" class="btn btn-primary" title="Guardar personaje en la lista del programa">🏰 Guardar personaje</button>
+        <button id="btn-descargar-sheet" type="button" class="btn btn-accent" title="Descargar la ficha en un archivo para compartirla o guardarla aparte">💾 Descargar ficha</button>
+        <button id="btn-importar-sheet" type="button" class="btn btn-secondary" title="Cargar una ficha desde un archivo (.py o .json)">📂 Importar ficha</button>
+        <button id="btn-pdf-sheet" type="button" class="btn btn-accent" title="Descargar directamente la hoja oficial en PDF (2 páginas A4, sin diálogo de impresión)">📄 Descargar PDF</button>
+        <button id="btn-print-sheet" type="button" class="btn btn-outline">🖨️ Imprimir</button>
+        <button id="btn-toggle-python-view" type="button" class="btn btn-secondary">👁️ Código técnico (.py)</button>
+        <button id="btn-toggle-historia-view" type="button" class="btn btn-secondary">📜 Historia del PJ</button>
 
         <div class="rs1-mode-controls">
           <div class="rs1-mode-switch" role="group" aria-label="Modo de visualización e impresión de la Hoja de Personaje">
@@ -1469,8 +1477,40 @@
     </div>
   </dialog>
 
-  <script src="js/reglas.js?v=20261128c"></script>
-  <script src="js/dados.js?v=20261128c"></script>
-  <script src="js/app.js?v=20261128c"></script>
+  <!-- Modal Detalle de Listas de Sortilegios (Págs. 67-85) -->
+  <dialog id="spell-detail-modal" class="st3-dialog spell-detail-dialog" closedby="any" aria-labelledby="spell-detail-title">
+    <div class="st3-dialog-inner">
+      <header class="st3-dialog-header">
+        <div>
+          <h1 id="spell-detail-title">Listas de Sortilegios (Sección 7, Págs. 67–85)</h1>
+          <p class="small-text">Consulta los 10 sortilegios de cada lista, su clase (E/F/P/U/I), área de efecto, duración, alcance y descripción.</p>
+        </div>
+        <form method="dialog">
+          <button type="submit" class="btn btn-sm btn-secondary" aria-label="Cerrar detalle de sortilegios">✕ Cerrar</button>
+        </form>
+      </header>
+
+      <div class="st3-controls-bar">
+        <div class="st3-control-group st3-control-grow">
+          <label for="spell-detail-select">Lista de sortilegios:</label>
+          <select id="spell-detail-select"></select>
+        </div>
+        <div class="st3-control-group st3-control-grow">
+          <label for="spell-detail-filter">Buscar sortilegio o efecto:</label>
+          <input id="spell-detail-filter" type="search" placeholder="Ej. escudo, curar, fuego, invisible...">
+        </div>
+      </div>
+
+      <div id="spell-detail-meta" class="st3-prof-meta"></div>
+
+      <div id="spell-detail-region" tabindex="0" role="region" aria-labelledby="spell-detail-caption" class="st3-table-wrapper"></div>
+    </div>
+  </dialog>
+
+  <div id="app-status-toast" class="app-status-toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="js/reglas.js?v=20261130b"></script>
+  <script src="js/dados.js?v=20261130b"></script>
+  <script src="js/app.js?v=20261130b"></script>
 </body>
 </html>

@@ -1,0 +1,51 @@
+name: Compilar GeneradorMERP (.exe Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+    paths:
+      - "servidor.py"
+      - "empaquetar.py"
+      - "merp/**"
+      - "web/**"
+      - "personajes/**"
+      - ".github/workflows/build-windows.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar PyInstaller
+        run: python -m pip install --upgrade pip pyinstaller
+
+      - name: Verificar sintaxis antes de empaquetar
+        run: |
+          python -m py_compile servidor.py empaquetar.py
+          python -c "import glob, py_compile; [py_compile.compile(p, doraise=True) for p in glob.glob('merp/*.py') + glob.glob('personajes/*.py')]"
+
+      - name: Empaquetar GeneradorMERP.exe y ZIP para Windows
+        run: python empaquetar.py
+
+      - name: Subir artefacto GeneradorMERP-Windows.zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeneradorMERP-Windows
+          path: |
+            dist/GeneradorMERP-Windows.zip
+            dist/GeneradorMERP.exe
+          retention-days: 30

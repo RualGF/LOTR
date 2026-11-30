@@ -4115,7 +4115,8 @@ document.addEventListener('DOMContentLoaded', () => {
             <span>${aprendida ? '⭐' : (fallida ? '❌' : '📜')} ${it.lista}</span>
             <span class="spell-level-badge" style="font-size: 11px;">${meta.tipo} ${meta.maxNivel ? '• ' + meta.maxNivel : ''}</span>
           </div>
-          <div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button type="button" class="btn btn-sm btn-outline btn-cat-info" style="width:auto;" data-lista-info="${it.lista}" title="Ver los 10 sortilegios de esta lista">📖 Sortilegios</button>
             <button class="btn btn-sm btn-outline btn-remove-attempt" data-idx="${idx}" title="Quitar lista y liberar probabilidad">✕ Quitar</button>
           </div>
         </div>
@@ -4148,6 +4149,12 @@ document.addEventListener('DOMContentLoaded', () => {
       `;
 
       cont.appendChild(card);
+    });
+
+    cont.querySelectorAll('.btn-cat-info').forEach(btn => {
+      btn.addEventListener('click', e => {
+        if (REGLAS_MERP.sortilegiosLib) REGLAS_MERP.sortilegiosLib.abrirModal(document, e.currentTarget.dataset.listaInfo);
+      });
     });
 
     // Event listeners para controles en tarjetas
@@ -4262,57 +4269,22 @@ document.addEventListener('DOMContentLoaded', () => {
 
       let estadoHtml = '';
       if (!accesible) {
-        estadoHtml = `
-          <div class="spell-cat-status">
-            <span class="badge-tag" style="background:#fee2e2; color:#991b1b; font-weight:600; width: 100%;">No accesible</span>
-          </div>
-        `;
+        estadoHtml = `<div class="spell-cat-status"><span class="badge-tag" style="background:#fee2e2; color:#991b1b; font-weight:600; width:100%;">No accesible</span></div>`;
       } else if (esHistorial) {
-        estadoHtml = `
-          <div class="spell-cat-status">
-            <span class="badge-tag" style="background:#fef3c7; color:#854d0e; font-weight:bold; width: 100%;">✨ Historial (100%)</span>
-          </div>
-        `;
+        estadoHtml = `<div class="spell-cat-status"><span class="badge-tag" style="background:#fef3c7; color:#854d0e; font-weight:bold; width:100%;">✨ Historial (100%)</span></div>`;
       } else if (aprendida) {
-        estadoHtml = `
-          <div class="spell-cat-status">
-            <span class="badge-tag" style="background:#dcfce7; color:#15803d; font-weight:bold;">✓ Aprendida (${intento ? intento.prob + '%' : '100%'})</span>
-            ${intento ? `<button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button>` : ''}
-          </div>
-        `;
+        estadoHtml = `<div class="spell-cat-status"><span class="badge-tag" style="background:#dcfce7; color:#15803d; font-weight:bold;">✓ Aprendida (${intento ? intento.prob + '%' : '100%'})</span>${intento ? `<button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button>` : ''}</div>`;
       } else if (enEstudio) {
-        estadoHtml = `
-          <div class="spell-cat-status">
-            <span class="badge-tag" style="background:#fef3c7; color:#92400e; font-weight:bold;">⏳ En estudio (${intento.prob}%)</span>
-            <button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button>
-          </div>
-        `;
+        estadoHtml = `<div class="spell-cat-status"><span class="badge-tag" style="background:#fef3c7; color:#92400e; font-weight:bold;">⏳ En estudio (${intento.prob}%)</span><button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button></div>`;
       } else if (fallida) {
-        estadoHtml = `
-          <div class="spell-cat-status">
-            <span class="badge-tag" style="background:#fee2e2; color:#991b1b; font-weight:bold;">❌ Fallo (${intento.prob}%)</span>
-            <button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button>
-          </div>
-        `;
+        estadoHtml = `<div class="spell-cat-status"><span class="badge-tag" style="background:#fee2e2; color:#991b1b; font-weight:bold;">❌ Fallo (${intento.prob}%)</span><button class="btn btn-sm btn-outline btn-cat-quitar" data-lista="${nombre}" title="Quitar lista">✕</button></div>`;
       } else {
         const puedeAnadir = probRestante > 0;
-        estadoHtml = `
-          <button class="btn btn-sm ${puedeAnadir ? 'btn-secondary' : 'btn-outline'} btn-cat-add" data-lista="${nombre}" ${puedeAnadir ? '' : 'disabled'} title="${puedeAnadir ? 'Añadir esta lista a tus intentos de estudio' : 'No queda probabilidad libre disponible'}">
-            + Estudiar lista
-          </button>
-        `;
+        estadoHtml = `<button class="btn btn-sm ${puedeAnadir ? 'btn-secondary' : 'btn-outline'} btn-cat-add" data-lista="${nombre}" ${puedeAnadir ? '' : 'disabled'} title="${puedeAnadir ? 'Añadir esta lista a tus intentos de estudio' : 'No queda probabilidad libre disponible'}">+ Estudiar lista</button>`;
       }
-
-      card.innerHTML = `
-        <div class="spell-cat-header">
-          <strong class="spell-cat-name">${nombre}</strong>
-          <span class="spell-level-badge">${badgeTexto}</span>
-        </div>
-        <div class="spell-cat-action">
-          ${estadoHtml}
-        </div>
-      `;
-
+      const detLista = REGLAS_MERP.sortilegiosLib && REGLAS_MERP.sortilegiosLib.obtenerDetalleLista(nombre);
+      const resumenHtml = detLista && detLista.resumen ? `<p class="spell-cat-summary">${detLista.resumen}</p>` : '';
+      card.innerHTML = `<div class="spell-cat-header"><strong class="spell-cat-name">${nombre}</strong><span class="spell-level-badge">${badgeTexto}</span></div>${resumenHtml}<div class="spell-cat-action"><button type="button" class="btn btn-sm btn-outline btn-cat-info" data-lista-info="${nombre}">📖 Ver sortilegios (1–10)</button>${estadoHtml}</div>`;
       return card;
     }
 
@@ -4402,6 +4374,11 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Event listeners en el catálogo
+    cont.querySelectorAll('.btn-cat-info').forEach(btn => {
+      btn.addEventListener('click', e => {
+        if (REGLAS_MERP.sortilegiosLib) REGLAS_MERP.sortilegiosLib.abrirModal(document, e.currentTarget.dataset.listaInfo);
+      });
+    });
     cont.querySelectorAll('.btn-cat-add').forEach(btn => {
       btn.addEventListener('click', e => {
         const nombre = e.currentTarget.dataset.lista;
@@ -6868,6 +6845,10 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('btn-guardar-py').addEventListener('click', guardarPersonajeServidor);
     document.getElementById('btn-descargar-sheet').addEventListener('click', descargarPython);
     document.getElementById('btn-descargar-py').addEventListener('click', descargarPython);
+    const btnPdfTop = document.getElementById('btn-pdf-pj');
+    const btnPdfSheet = document.getElementById('btn-pdf-sheet');
+    if (btnPdfTop) btnPdfTop.addEventListener('click', descargarHojaPDF);
+    if (btnPdfSheet) btnPdfSheet.addEventListener('click', descargarHojaPDF);
     document.getElementById('btn-print-sheet').addEventListener('click', () => {
       renderizarHojaRS1();
       window.print();
@@ -6876,6 +6857,9 @@ document.addEventListener('DOMContentLoaded', () => {
       renderizarHojaRS1();
       window.print();
     });
+    if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+      window.addEventListener('beforeprint', () => { try { renderizarHojaRS1(); } catch (_) {} });
+    }
 
     const actualizarControlesModoRS1 = () => {
       const esPapel = state.rs1_modo === 'papel';
@@ -6950,6 +6934,19 @@ document.addEventListener('DOMContentLoaded', () => {
         const sel = document.getElementById('select-guardados');
         const arch = sel ? sel.value : "";
         if (arch) borrarPersonajeServidor(arch);
+      });
+    }
+    const inpImportar = document.getElementById('inp-importar-pj');
+    const abrirSelectorImportacion = () => { if (inpImportar) inpImportar.click(); };
+    const btnImpTop = document.getElementById('btn-importar-pj');
+    const btnImpSheet = document.getElementById('btn-importar-sheet');
+    if (btnImpTop) btnImpTop.addEventListener('click', abrirSelectorImportacion);
+    if (btnImpSheet) btnImpSheet.addEventListener('click', abrirSelectorImportacion);
+    if (inpImportar) {
+      inpImportar.addEventListener('change', async e => {
+        const file = e.target.files && e.target.files[0];
+        if (file) await importarFichaDesdeArchivo(file);
+        e.target.value = '';
       });
     }
     actualizarEstadoBotonBorrar();
@@ -9429,6 +9426,7 @@ document.addEventListener('DOMContentLoaded', () => {
       esPlantillaProtegida,
       renderizarModalST3,
       generarPersonajeRapidoST3,
+      abrirModalDetalleLista: (nombre) => REGLAS_MERP.sortilegiosLib && REGLAS_MERP.sortilegiosLib.abrirModal(document, nombre),
       describirEleccionHistorial,
       actualizarSelectoresCulturaHistoria,
       estimarPesoAcordeRaza,
@@ -9616,31 +9614,108 @@ ${nomVar} = {
     btn.title = !arch ? "Selecciona un personaje guardado para borrar (las plantillas oficiales están protegidas)" : (prot ? "Las plantillas oficiales están protegidas y no se pueden borrar" : `Borrar el personaje guardado (${arch})`);
   }
 
+  let _toastTimer = null;
+  function notificarEstado(mensaje, tipo = 'ok') {
+    const toast = document.getElementById('app-status-toast');
+    if (!toast) {
+      if (tipo === 'error') alert(mensaje);
+      return;
+    }
+    toast.textContent = mensaje;
+    toast.classList.toggle('is-error', tipo === 'error');
+    toast.setAttribute('role', tipo === 'error' ? 'alert' : 'status');
+    toast.hidden = false;
+    if (_toastTimer) clearTimeout(_toastTimer);
+    _toastTimer = setTimeout(() => { toast.hidden = true; }, tipo === 'error' ? 6000 : 3800);
+  }
+
+  async function importarFichaDesdeArchivo(file) {
+    try {
+      const texto = await file.text();
+      if (!REGLAS_MERP.parsearFichaArchivo) throw new Error('El lector de fichas no está disponible.');
+      const pj = REGLAS_MERP.parsearFichaArchivo(texto);
+      cargarPersonajeEnEstado(pj, '');
+      const selG = document.getElementById('select-guardados');
+      if (selG) selG.value = '';
+      actualizarEstadoBotonBorrar();
+      const nom = (state.datos_generales && state.datos_generales.nombre) || file.name;
+      notificarEstado(`Ficha de "${nom}" importada correctamente.`);
+    } catch (e) {
+      notificarEstado(`No se pudo importar "${file.name}": ${e.message || e}`, 'error');
+    }
+  }
+
   async function guardarPersonajeServidor() {
     try {
       const resp = await fetch('/api/personajes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ personaje: state }) });
       if (resp.ok) {
         const res = await resp.json();
-        alert(`¡Personaje guardado con éxito como ${res.archivo} en la carpeta personajes/!`);
+        const nom = (state.datos_generales && state.datos_generales.nombre) || res.archivo;
+        notificarEstado(`Personaje "${nom}" guardado en tu lista.`);
         await cargarListaGuardados();
         const sel = document.getElementById('select-guardados');
         if (sel && res.archivo) sel.value = res.archivo;
         actualizarEstadoBotonBorrar();
       } else {
-        let msg = "Error guardando el personaje en el servidor.";
+        let msg = "No se pudo guardar el personaje.";
         try { const err = await resp.json(); if (err && err.error) msg = err.error; } catch (_) {}
-        alert(msg);
+        notificarEstado(msg, 'error');
       }
-    } catch (e) { alert("Error de conexión al guardar personaje: " + e); }
+    } catch (e) { notificarEstado("Error de conexión al guardar personaje: " + e, 'error'); }
   }
 
   function descargarPython() {
+    const arch = ((state.datos_generales && state.datos_generales.nombre) || "personaje").toLowerCase().replace(/\s+/g, '_') + '.py';
     const blob = new Blob([generarCodigoPython()], { type: 'text/x-python' });
     const url = URL.createObjectURL(blob), a = document.createElement('a');
     a.href = url;
-    a.download = (state.datos_generales.nombre || "personaje").toLowerCase().replace(/\s+/g, '_') + '.py';
+    a.download = arch;
     a.click();
     URL.revokeObjectURL(url);
+    notificarEstado(`Ficha descargada como ${arch}.`);
+  }
+
+  async function descargarHojaPDF() {
+    renderizarHojaRS1();
+    const front = document.getElementById('printable-rs1-sheet');
+    const back = document.getElementById('printable-rs1-back');
+    if (!front || !back) return;
+    const btns = [document.getElementById('btn-pdf-pj'), document.getElementById('btn-pdf-sheet')].filter(Boolean);
+    btns.forEach(b => { b.disabled = true; });
+    const nombre = (state.datos_generales && state.datos_generales.nombre) || 'personaje';
+    const slug = nombre.toLowerCase().replace(/\s+/g, '_').replace(/[^a-z0-9_-]/g, '') || 'personaje';
+    try {
+      notificarEstado('Generando PDF de la hoja de personaje...');
+      const resp = await fetch('/api/exportar_pdf', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ html_front: front.outerHTML, html_back: back.outerHTML, nombre, modo: state.rs1_modo }),
+      });
+      if (resp.ok) {
+        const blob = await resp.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `${slug}_RS1.pdf`;
+        a.click();
+        URL.revokeObjectURL(url);
+        notificarEstado(`PDF descargado: ${slug}_RS1.pdf`);
+        return;
+      }
+      if (resp.status === 501) {
+        notificarEstado('Generador directo no disponible; abriendo vista de impresión para guardar en PDF.');
+        window.print();
+        return;
+      }
+      let msg = 'Error generando el PDF.';
+      try { const err = await resp.json(); if (err && err.error) msg = err.error; } catch (_) {}
+      notificarEstado(msg, 'error');
+    } catch (_) {
+      notificarEstado('Sin conexión con el generador de PDF; abriendo diálogo de impresión.');
+      window.print();
+    } finally {
+      btns.forEach(b => { b.disabled = false; });
+    }
   }
 
   async function cargarListaGuardados() {
@@ -9665,7 +9740,7 @@ ${nomVar} = {
         items.forEach(p => {
           const opt = document.createElement('option');
           opt.value = p.archivo;
-          opt.textContent = p.nombre ? `${p.nombre} (${p.archivo})` : p.archivo;
+          opt.textContent = p.nombre || p.archivo.replace(/\.py$/, '').replace(/_/g, ' ');
           if (actualVal && actualVal === p.archivo) opt.selected = true;
           og.appendChild(opt);
         });
@@ -9681,12 +9756,12 @@ ${nomVar} = {
   async function borrarPersonajeServidor(nombreArch) {
     if (!nombreArch) return;
     if (esPlantillaProtegida(nombreArch)) {
-      alert(`La plantilla oficial '${nombreArch}' está protegida y no se puede borrar.`);
+      notificarEstado('Las plantillas oficiales están protegidas y no se pueden borrar.', 'error');
       actualizarEstadoBotonBorrar();
       return;
     }
     const nombreVis = (personajesGuardadosMeta[nombreArch] && personajesGuardadosMeta[nombreArch].nombre) || nombreArch;
-    if (!confirm(`¿Seguro que quieres borrar el personaje "${nombreVis}" (${nombreArch})?`)) return;
+    if (!confirm(`¿Seguro que quieres borrar el personaje "${nombreVis}"?`)) return;
     try {
       const resp = await fetch(`/api/personajes/${encodeURIComponent(nombreArch)}`, { method: 'DELETE' });
       if (resp.ok) {
@@ -9694,13 +9769,13 @@ ${nomVar} = {
         if (sel) sel.value = "";
         await cargarListaGuardados();
         actualizarEstadoBotonBorrar();
-        alert(`Personaje "${nombreVis}" (${nombreArch}) eliminado.`);
+        notificarEstado(`Personaje "${nombreVis}" eliminado.`);
       } else {
         let msg = "No se pudo borrar el personaje.";
         try { const err = await resp.json(); if (err && err.error) msg = err.error; } catch (_) {}
-        alert(msg);
+        notificarEstado(msg, 'error');
       }
-    } catch (e) { alert("Error al borrar personaje: " + e); }
+    } catch (e) { notificarEstado("Error al borrar personaje: " + e, 'error'); }
   }
 
   let _renderST3Fn = () => {};
@@ -9724,6 +9799,7 @@ ${nomVar} = {
     if (REGLAS_MERP.st3Lib && REGLAS_MERP.st3Lib.initModal) {
       _renderST3Fn = REGLAS_MERP.st3Lib.initModal(document, () => ({ profesion: state.profesion, nivel: state.datos_generales && state.datos_generales.nivel }), generarPersonajeRapidoST3);
     }
+    if (REGLAS_MERP.sortilegiosLib && REGLAS_MERP.sortilegiosLib.initModal) REGLAS_MERP.sortilegiosLib.initModal(document);
   }
 
   function _parseBoolEP(val) {
@@ -9982,10 +10058,10 @@ ${nomVar} = {
         const selG = document.getElementById('select-guardados');
         if (selG) selG.value = nombreArch;
         actualizarEstadoBotonBorrar();
-        alert(`¡Personaje ${state.datos_generales.nombre || nombreArch} cargado con éxito!`);
+        notificarEstado(`Personaje "${state.datos_generales.nombre || nombreArch}" cargado.`);
       }
     } catch (e) {
-      alert("Error al cargar personaje: " + e);
+      notificarEstado("No se pudo cargar el personaje: " + e, 'error');
     }
   }
 

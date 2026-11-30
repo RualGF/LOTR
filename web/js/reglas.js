@@ -29,6 +29,7 @@ const REGLAS_MERP = {
         this.profesiones = data.profesiones || {};
         this.armaduras = data.armaduras || [];
         this.listasSortilegios = data.listas_sortilegios || [];
+        this.detallesListasSortilegios = data.detalles_listas_sortilegios || {};
         this.habilidadesRS1 = data.habilidades_rs1 || [];
         this.caracHabilidad = data.caracteristicas_habilidades || {};
         this.habilidadesSinGrados = data.habilidades_sin_grados || [];
@@ -1943,6 +1944,316 @@ REGLAS_MERP.st3Lib = (function () {
 
   return { escapeHtml, renderizarTablaST3Html, construirPersonajeST3, initModal };
 })();
+
+REGLAS_MERP.sortilegiosLib = (function () {
+  function esc(txt) {
+    return String(txt || '').replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+  }
+
+  function obtenerDetalleLista(nombre) {
+    const mapa = REGLAS_MERP.detallesListasSortilegios || {};
+    if (!nombre) return null;
+    if (mapa[nombre]) return mapa[nombre];
+    const target = String(nombre).trim().toLowerCase();
+    const k = Object.keys(mapa).find(x => x.toLowerCase() === target);
+    return k ? mapa[k] : null;
+  }
+
+  function renderizarDetalleListaHtml(nombre, filtroTexto = '') {
+    const det = obtenerDetalleLista(nombre);
+    if (!det) {
+      return {
+        metaHtml: `<div><strong>${esc(nombre)}</strong></div><div class="small-text">No hay detalles cargados para esta lista.</div>`,
+        tableHtml: ''
+      };
+    }
+    const q = String(filtroTexto || '').trim().toLowerCase();
+    const spells = (det.sortilegios || []).filter(sp => {
+      if (!q) return true;
+      return `${sp.nivel} ${sp.nombre} ${sp.efecto} ${sp.clase}`.toLowerCase().includes(q);
+    });
+
+    const metaHtml = `
+      <div><strong>${esc(nombre)}</strong> • <span class="badge-tag">${esc(det.categoria)} (${esc(det.dominio)})</span> • <span class="small-text">Manual Pág. ${esc(det.pagina)}</span></div>
+      <div class="small-text" style="margin-top:4px;">${esc(det.resumen)}</div>
+      <div class="small-text" style="margin-top:3px; opacity:0.85;"><strong>Clases:</strong> <strong>E</strong> Elemental • <strong>F</strong> Fuerza • <strong>P</strong> Pasivo • <strong>U</strong> Utilidad • <strong>I</strong> Información • <strong>*</strong> Instantáneo (1 asalto)</div>
+    `;
+
+    const rowsHtml = spells.map(sp => `
+      <tr>
+        <td class="spell-col-center"><strong>${sp.nivel}.º</strong></td>
+        <th scope="row">${esc(sp.nombre)}</th>
+        <td class="spell-col-center">${esc(sp.clase)}</td>
+        <td class="spell-col-center">${esc(sp.area)}</td>
+        <td class="spell-col-center">${esc(sp.duracion)}</td>
+        <td class="spell-col-center">${esc(sp.alcance)}</td>
+        <td>${esc(sp.efecto)}</td>
+      </tr>
+    `).join('');
+
+    const tableHtml = `
+      <table class="st3-table spell-detail-table">
+        <caption id="spell-detail-caption">${esc(nombre)} — ${spells.length} de ${(det.sortilegios || []).length} sortilegios</caption>
+        <thead>
+          <tr>
+            <th scope="col">Niv.</th>
+            <th scope="col">Sortilegio</th>
+            <th scope="col">Clase</th>
+            <th scope="col">Área</th>
+            <th scope="col">Duración</th>
+            <th scope="col">Alcance</th>
+            <th scope="col">Efecto</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml || '<tr><td colspan="7">Ningún sortilegio coincide con el filtro.</td></tr>'}</tbody>
+      </table>
+    `;
+    return { metaHtml, tableHtml };
+  }
+
+  function poblarSelector(doc, nombreSel) {
+    const sel = doc.getElementById('spell-detail-select');
+    if (!sel) return '';
+    const mapa = REGLAS_MERP.detallesListasSortilegios || {};
+    const nombres = Object.keys(mapa);
+    if (sel.options.length !== nombres.length) {
+      sel.innerHTML = nombres.map(n => `<option value="${esc(n)}">${esc(n)} (${esc(mapa[n].categoria)})</option>`).join('');
+    }
+    if (nombreSel && mapa[nombreSel]) sel.value = nombreSel;
+    else if (!sel.value && nombres.length) sel.value = nombres[0];
+    return sel.value;
+  }
+
+  function renderEnModal(doc, nombreLista) {
+    const sel = doc.getElementById('spell-detail-select');
+    const inp = doc.getElementById('spell-detail-filter');
+    const actual = poblarSelector(doc, nombreLista || (sel && sel.value));
+    const { metaHtml, tableHtml } = renderizarDetalleListaHtml(actual, inp ? inp.value : '');
+    const mEl = doc.getElementById('spell-detail-meta');
+    const rEl = doc.getElementById('spell-detail-region');
+    if (mEl) mEl.innerHTML = metaHtml;
+    if (rEl) rEl.innerHTML = tableHtml;
+  }
+
+  function abrirModal(doc, nombreLista = '') {
+    const dlg = doc.getElementById('spell-detail-modal');
+    if (!dlg) return;
+    const inp = doc.getElementById('spell-detail-filter');
+    if (inp && nombreLista) inp.value = '';
+    renderEnModal(doc, nombreLista);
+    if (!dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
+  }
+
+  function initModal(doc) {
+    const dlg = doc.getElementById('spell-detail-modal');
+    const sel = doc.getElementById('spell-detail-select');
+    const inp = doc.getElementById('spell-detail-filter');
+    const btnAll = doc.getElementById('btn-ver-todas-listas');
+    if (!dlg || dlg.dataset && dlg.dataset.bound) return;
+    if (dlg.dataset) dlg.dataset.bound = '1';
+    if (sel) sel.addEventListener('change', () => renderEnModal(doc, sel.value));
+    if (inp) inp.addEventListener('input', () => renderEnModal(doc));
+    if (btnAll) btnAll.addEventListener('click', () => {
+      renderEnModal(doc);
+      if (!('commandForElement' in HTMLButtonElement.prototype) && !dlg.open && typeof dlg.showModal === 'function') dlg.showModal();
+    });
+    dlg.addEventListener('close', () => { dlg.returnValue = ''; });
+    if (typeof HTMLDialogElement !== 'undefined' && !('closedBy' in HTMLDialogElement.prototype)) {
+      let downOut = false;
+      const isOut = ev => { const r = dlg.getBoundingClientRect(); return ev.clientX < r.left || ev.clientX > r.right || ev.clientY < r.top || ev.clientY > r.bottom; };
+      dlg.addEventListener('pointerdown', ev => { downOut = isOut(ev); });
+      dlg.addEventListener('pointerup', ev => { if (downOut && isOut(ev) && typeof dlg.close === 'function') dlg.close(); });
+    }
+  }
+
+  return { obtenerDetalleLista, renderizarDetalleListaHtml, abrirModal, initModal };
+})();
+
+/**
+ * Parsea de forma segura un archivo de ficha exportado en formato .json o .py
+ * (diccionario Python literal sin usar eval ni Function).
+ */
+REGLAS_MERP.parsearFichaArchivo = function (texto) {
+  const src = String(texto || '').replace(/^\uFEFF/, '').trim();
+  if (!src) throw new Error('El archivo está vacío.');
+
+  const validarFicha = (obj) => {
+    const pj = (obj && typeof obj === 'object' && obj.personaje && typeof obj.personaje === 'object' && obj.personaje.datos_generales)
+      ? obj.personaje
+      : obj;
+    if (!pj || typeof pj !== 'object' || Array.isArray(pj) || !pj.datos_generales || !pj.caracteristicas) {
+      throw new Error('El archivo no contiene una ficha de personaje válida de MERP.');
+    }
+    return pj;
+  };
+
+  if (src.startsWith('{')) {
+    try { return validarFicha(JSON.parse(src)); } catch (_) {}
+  }
+
+  // Localizar inicio del diccionario Python (tras comentarios iniciales y "nombre_var = {")
+  const tokens = [];
+  let i = 0;
+  let inicioDict = -1;
+  while (i < src.length) {
+    const ch = src[i];
+    if (ch === '#') {
+      while (i < src.length && src[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const triple = src.slice(i, i + 3) === ch.repeat(3);
+      i += triple ? 3 : 1;
+      while (i < src.length) {
+        if (triple && src.slice(i, i + 3) === ch.repeat(3)) { i += 3; break; }
+        if (!triple && src[i] === ch) { i++; break; }
+        if (src[i] === '\\') i += 2;
+        else i++;
+      }
+      continue;
+    }
+    if (ch === '{') {
+      inicioDict = i;
+      break;
+    }
+    i++;
+  }
+  if (inicioDict < 0) {
+    throw new Error('No se encontró una ficha de personaje (.py o .json) en el archivo.');
+  }
+
+  i = inicioDict;
+  let depth = 0;
+  while (i < src.length) {
+    const ch = src[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === '#') {
+      while (i < src.length && src[i] !== '\n') i++;
+      continue;
+    }
+    if (ch === '{' || ch === '[' || ch === '(') {
+      depth++;
+      tokens.push({ t: ch });
+      i++;
+      continue;
+    }
+    if (ch === '}' || ch === ']' || ch === ')') {
+      tokens.push({ t: ch });
+      depth--;
+      i++;
+      if (depth === 0) break;
+      continue;
+    }
+    if (ch === ':' || ch === ',') {
+      tokens.push({ t: ch });
+      i++;
+      continue;
+    }
+    if (ch === '"' || ch === "'") {
+      const triple = src.slice(i, i + 3) === ch.repeat(3);
+      const quoteLen = triple ? 3 : 1;
+      i += quoteLen;
+      let val = '';
+      let closed = false;
+      while (i < src.length) {
+        if (triple && src.slice(i, i + 3) === ch.repeat(3)) {
+          i += 3;
+          closed = true;
+          break;
+        }
+        const c = src[i];
+        if (!triple && c === ch) {
+          i++;
+          closed = true;
+          break;
+        }
+        if (c === '\\' && i + 1 < src.length) {
+          const esc = src[i + 1];
+          const map = { n: '\n', r: '\r', t: '\t', '\\': '\\', "'": "'", '"': '"' };
+          if (esc in map) { val += map[esc]; i += 2; continue; }
+          if (esc === 'u' && /^[0-9a-fA-F]{4}/.test(src.slice(i + 2, i + 6))) {
+            val += String.fromCharCode(parseInt(src.slice(i + 2, i + 6), 16));
+            i += 6;
+            continue;
+          }
+          if (esc === 'x' && /^[0-9a-fA-F]{2}/.test(src.slice(i + 2, i + 4))) {
+            val += String.fromCharCode(parseInt(src.slice(i + 2, i + 4), 16));
+            i += 4;
+            continue;
+          }
+          val += esc;
+          i += 2;
+          continue;
+        }
+        val += c;
+        i++;
+      }
+      if (!closed) throw new Error('Cadena sin cerrar en el archivo de ficha.');
+      if (tokens.length && tokens[tokens.length - 1].t === 'STR') {
+        tokens[tokens.length - 1].v += val;
+      } else {
+        tokens.push({ t: 'STR', v: val });
+      }
+      continue;
+    }
+    const numMatch = src.slice(i).match(/^[+-]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][+-]?\d+)?/);
+    if (numMatch) {
+      tokens.push({ t: 'NUM', v: Number(numMatch[0]) });
+      i += numMatch[0].length;
+      continue;
+    }
+    const idMatch = src.slice(i).match(/^(True|False|None)\b/);
+    if (idMatch) {
+      const litMap = { True: true, False: false, None: null };
+      tokens.push({ t: 'LIT', v: litMap[idMatch[1]] });
+      i += idMatch[1].length;
+      continue;
+    }
+    throw new Error(`Contenido no compatible al leer la ficha cerca de "${src.slice(i, i + 18)}".`);
+  }
+
+  let pos = 0;
+  const peek = () => tokens[pos];
+  const next = () => tokens[pos++];
+
+  function parseVal() {
+    const tk = peek();
+    if (!tk) throw new Error('Archivo de ficha incompleto.');
+    if (tk.t === 'STR' || tk.t === 'NUM' || tk.t === 'LIT') { next(); return tk.v; }
+    if (tk.t === '[' || tk.t === '(') {
+      const closeT = tk.t === '[' ? ']' : ')';
+      next();
+      const arr = [];
+      while (peek() && peek().t !== closeT) {
+        arr.push(parseVal());
+        if (peek() && peek().t === ',') next();
+        else break;
+      }
+      if (!peek() || peek().t !== closeT) throw new Error('Lista mal cerrada en la ficha.');
+      next();
+      return arr;
+    }
+    if (tk.t === '{') {
+      next();
+      const obj = {};
+      while (peek() && peek().t !== '}') {
+        const kTk = next();
+        if (!kTk || (kTk.t !== 'STR' && kTk.t !== 'NUM')) throw new Error('Clave inválida en la ficha.');
+        const colon = next();
+        if (!colon || colon.t !== ':') throw new Error('Se esperaba ":" en la ficha.');
+        obj[String(kTk.v)] = parseVal();
+        if (peek() && peek().t === ',') next();
+        else break;
+      }
+      if (!peek() || peek().t !== '}') throw new Error('Bloque de ficha mal cerrado.');
+      next();
+      return obj;
+    }
+    throw new Error('Estructura inesperada en el archivo de ficha.');
+  }
+
+  return validarFicha(parseVal());
+};
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = REGLAS_MERP;
