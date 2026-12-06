@@ -11,9 +11,10 @@ __pycache__/
 *.so
 .pytest_cache/
 
-# Empaquetado PyInstaller
+# Empaquetado PyInstaller y GitHub Pages
 build/
 dist/
+dist_pages/
 *.spec
 
 # IDE y sistema

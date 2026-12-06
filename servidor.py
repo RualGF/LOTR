@@ -113,6 +113,57 @@ PLANTILLAS_PROTEGIDAS = frozenset({
 })
 
 
+def _construir_payload_reglas() -> dict:
+    """Construye el diccionario completo de reglas y tablas oficiales servido a la interfaz web."""
+    return {
+        "abreviaturas_caracs": ABREVIATURAS_CARACS,
+        "caracteristicas_orden": CARACTERISTICAS_ORDEN,
+        "razas": RAZAS,
+        "profesiones": PROFESIONES,
+        "armaduras": ARMADURAS,
+        "listas_sortilegios": LISTAS_SORTILEGIOS,
+        "detalles_listas_sortilegios": DETALLES_LISTAS_SORTILEGIOS,
+        "habilidades_rs1": HABILIDADES_RS1,
+        "habilidades_secundarias": HABILIDADES_SECUNDARIAS,
+        "caracteristicas_habilidades": CARACTERISTICAS_HABILIDADES,
+        "habilidades_sin_grados": list(HABILIDADES_SIN_GRADOS),
+        # Tablas oficiales del manual
+        "tabla_bt1": TABLA_BT1_FILAS,
+        "tabla_bt2": TABLA_BT2,
+        "tabla_bt3": TABLA_BT3,
+        "tabla_bt4": TABLA_BT4,
+        "tabla_bt5": {
+            "columnas_peso": TABLA_BT5_COLUMNAS_PESO,
+            "filas": TABLA_BT5_FILAS,
+        },
+        "tabla_bt6": PROFESIONES,
+        "tabla_cgt1": TABLA_CGT1,
+        "tabla_cgt2": TABLA_CGT2,
+        "tabla_cgt3": TABLA_CGT3,
+        "tabla_cgt4": TABLA_CGT4,
+        "tabla_cgt5": TABLA_CGT5,
+        "tabla_st1": TABLA_ST1,
+        "tabla_st3": TABLA_ST3,
+        "tabla_st4": TABLA_ST4,
+        "tabla_st5": TABLA_ST5,
+        "tabla_venenos": TABLA_VENENOS,
+        "hoja_rs1": HOJA_RS1_ESTRUCTURA,
+    }
+
+
+def _cargar_dict_personaje(file_path: Path):
+    """Carga un módulo .py de personaje y devuelve su diccionario principal o None."""
+    spec = importlib.util.spec_from_file_location(f"pj_mod_{file_path.stem}", file_path)
+    pj_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(pj_mod)
+    for attr_name in dir(pj_mod):
+        if not attr_name.startswith("__") and isinstance(getattr(pj_mod, attr_name), dict):
+            val = getattr(pj_mod, attr_name)
+            if "datos_generales" in val and "caracteristicas" in val:
+                return val
+    return None
+
+
 def _resolver_archivo_personaje(raw_path: str):
     """Valida y resuelve un nombre de archivo .py dentro de PERSONAJES_DIR sin path traversal."""
     nombre_arch = urllib.parse.unquote(raw_path.replace("/api/personajes/", "", 1)).strip()
@@ -155,53 +206,89 @@ def _construir_html_pdf_rs1(html_front: str, html_back: str, titulo: str) -> str
 
 
 def _renderizar_pdf_desde_html(doc_html: str) -> bytes:
-    """Genera un PDF A4 usando WeasyPrint o, en su defecto, un navegador headless local."""
+    """Genera un PDF A4 usando WeasyPrint, Python del sistema o un navegador headless local."""
     try:
         import weasyprint  # type: ignore
         return weasyprint.HTML(string=doc_html, base_url=str(WEB_DIR)).write_pdf()
     except ImportError:
         pass
 
-    navegadores = [
+    # Si se ejecuta desde un .venv sin weasyprint, intentar usar el python3 del sistema si lo tiene
+    exe_actual = Path(sys.executable)
+    for sys_py in dict.fromkeys(
+        p for p in (str(Path(sys.base_prefix) / "bin" / "python3"), "/usr/bin/python3", shutil.which("python3"))
+        if p and os.path.exists(p) and Path(p) != exe_actual
+    ):
+        try:
+            proc = subprocess.run(
+                [
+                    sys_py,
+                    "-c",
+                    "import sys, weasyprint; sys.stdout.buffer.write(weasyprint.HTML(string=sys.stdin.read(), base_url=sys.argv[1]).write_pdf())",
+                    str(WEB_DIR),
+                ],
+                input=doc_html.encode("utf-8"),
+                capture_output=True,
+                timeout=20,
+                check=True,
+            )
+            if proc.stdout.startswith(b"%PDF-"):
+                return proc.stdout
+        except Exception:
+            continue
+
+    candidatos_nav = [
         shutil.which(cmd)
-        for cmd in ("google-chrome", "chromium", "chromium-browser", "msedge")
+        for cmd in (
+            "google-chrome",
+            "chromium",
+            "chromium-browser",
+            "msedge",
+            "brave",
+            "brave-browser",
+            "vivaldi",
+            "vivaldi-stable",
+        )
     ]
-    navegador = next((p for p in navegadores if p), None)
-    if not navegador and os.name == "nt":
+    if os.name == "nt":
         for cand in (
             r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Microsoft\Edge\Application\msedge.exe",
             r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files\BraveSoftware\Brave-Browser\Application\brave.exe",
         ):
             if os.path.exists(cand):
-                navegador = cand
-                break
+                candidatos_nav.append(cand)
 
-    if navegador:
-        with tempfile.TemporaryDirectory() as tmp_dir:
-            html_path = Path(tmp_dir) / "hoja_rs1.html"
-            pdf_path = Path(tmp_dir) / "hoja_rs1.pdf"
-            html_path.write_text(doc_html, encoding="utf-8")
-            sub_kwargs = {}
-            if os.name == "nt" and hasattr(subprocess, "CREATE_NO_WINDOW"):
-                sub_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
-            subprocess.run(
-                [
-                    navegador,
-                    "--headless",
-                    "--disable-gpu",
-                    "--no-pdf-header-footer",
-                    f"--print-to-pdf={pdf_path}",
-                    html_path.as_uri(),
-                ],
-                check=True,
-                stdout=subprocess.DEVNULL,
-                stderr=subprocess.DEVNULL,
-                timeout=20,
-                **sub_kwargs,
-            )
-            if pdf_path.exists():
-                return pdf_path.read_bytes()
+    sub_kwargs = {}
+    if os.name == "nt" and hasattr(subprocess, "CREATE_NO_WINDOW"):
+        sub_kwargs["creationflags"] = subprocess.CREATE_NO_WINDOW
+
+    for navegador in dict.fromkeys(p for p in candidatos_nav if p):
+        try:
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                html_path = Path(tmp_dir) / "hoja_rs1.html"
+                pdf_path = Path(tmp_dir) / "hoja_rs1.pdf"
+                html_path.write_text(doc_html, encoding="utf-8")
+                subprocess.run(
+                    [
+                        navegador,
+                        "--headless",
+                        "--disable-gpu",
+                        "--no-pdf-header-footer",
+                        f"--print-to-pdf={pdf_path}",
+                        html_path.as_uri(),
+                    ],
+                    check=True,
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                    timeout=20,
+                    **sub_kwargs,
+                )
+                if pdf_path.exists():
+                    return pdf_path.read_bytes()
+        except Exception:
+            continue
 
     raise RuntimeError("pdf_engine_unavailable")
 
@@ -223,40 +310,7 @@ class MERPHandler(SimpleHTTPRequestHandler):
         path = parsed.path
 
         if path == "/api/reglas":
-            self.send_json_response({
-                "abreviaturas_caracs": ABREVIATURAS_CARACS,
-                "caracteristicas_orden": CARACTERISTICAS_ORDEN,
-                "razas": RAZAS,
-                "profesiones": PROFESIONES,
-                "armaduras": ARMADURAS,
-                "listas_sortilegios": LISTAS_SORTILEGIOS,
-                "detalles_listas_sortilegios": DETALLES_LISTAS_SORTILEGIOS,
-                "habilidades_rs1": HABILIDADES_RS1,
-                "habilidades_secundarias": HABILIDADES_SECUNDARIAS,
-                "caracteristicas_habilidades": CARACTERISTICAS_HABILIDADES,
-                "habilidades_sin_grados": list(HABILIDADES_SIN_GRADOS),
-                # Tablas oficiales del manual
-                "tabla_bt1": TABLA_BT1_FILAS,
-                "tabla_bt2": TABLA_BT2,
-                "tabla_bt3": TABLA_BT3,
-                "tabla_bt4": TABLA_BT4,
-                "tabla_bt5": {
-                    "columnas_peso": TABLA_BT5_COLUMNAS_PESO,
-                    "filas": TABLA_BT5_FILAS,
-                },
-                "tabla_bt6": PROFESIONES,
-                "tabla_cgt1": TABLA_CGT1,
-                "tabla_cgt2": TABLA_CGT2,
-                "tabla_cgt3": TABLA_CGT3,
-                "tabla_cgt4": TABLA_CGT4,
-                "tabla_cgt5": TABLA_CGT5,
-                "tabla_st1": TABLA_ST1,
-                "tabla_st3": TABLA_ST3,
-                "tabla_st4": TABLA_ST4,
-                "tabla_st5": TABLA_ST5,
-                "tabla_venenos": TABLA_VENENOS,
-                "hoja_rs1": HOJA_RS1_ESTRUCTURA,
-            })
+            self.send_json_response(_construir_payload_reglas())
             return
 
         if path == "/api/personajes":
@@ -304,20 +358,7 @@ class MERPHandler(SimpleHTTPRequestHandler):
                 return
 
             try:
-                # Cargar el módulo Python dinámicamente
-                spec = importlib.util.spec_from_file_location("pj_mod", file_path)
-                pj_mod = importlib.util.module_from_spec(spec)
-                spec.loader.exec_module(pj_mod)
-
-                # Buscar la variable del diccionario del personaje
-                pj_data = None
-                for attr_name in dir(pj_mod):
-                    if not attr_name.startswith("__") and isinstance(getattr(pj_mod, attr_name), dict):
-                        val = getattr(pj_mod, attr_name)
-                        if "datos_generales" in val and "caracteristicas" in val:
-                            pj_data = val
-                            break
-
+                pj_data = _cargar_dict_personaje(file_path)
                 if pj_data is None:
                     self.send_error(500, "No se encontró el diccionario del personaje en el archivo .py")
                     return

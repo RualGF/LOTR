@@ -17,46 +17,64 @@ const REGLAS_MERP = {
   caracHabilidad: {},
   habilidadesSinGrados: [],
   cargado: false,
+  modoEstatico: false,
 
-  // Carga dinámica desde el servidor Python (/api/reglas)
+  _aplicarPayloadReglas(data) {
+    this.ABREVIATURAS_CARACS = data.abreviaturas_caracs || {};
+    this.razas = data.razas || {};
+    this.profesiones = data.profesiones || {};
+    this.armaduras = data.armaduras || [];
+    this.listasSortilegios = data.listas_sortilegios || [];
+    this.detallesListasSortilegios = data.detalles_listas_sortilegios || {};
+    this.habilidadesRS1 = data.habilidades_rs1 || [];
+    this.caracHabilidad = data.caracteristicas_habilidades || {};
+    this.habilidadesSinGrados = data.habilidades_sin_grados || [];
+    // Tablas oficiales completas de MERP 1ª Edición
+    this.tablaBT1 = data.tabla_bt1 || [];
+    this.tablaBT2 = data.tabla_bt2 || [];
+    this.tablaBT3 = data.tabla_bt3 || {};
+    this.tablaBT4 = data.tabla_bt4 || {};
+    this.tablaBT5 = data.tabla_bt5 || {};
+    this.tablaBT6 = data.tabla_bt6 || {};
+    this.tablaCGT1 = data.tabla_cgt1 || {};
+    this.tablaCGT2 = data.tabla_cgt2 || {};
+    this.tablaCGT3 = data.tabla_cgt3 || {};
+    this.tablaCGT4 = data.tabla_cgt4 || {};
+    this.tablaCGT5 = data.tabla_cgt5 || {};
+    this.tablaST1 = data.tabla_st1 || {};
+    this.tablaST3 = data.tabla_st3 || {};
+    this.tablaST4 = data.tabla_st4 || {};
+    this.tablaST5 = data.tabla_st5 || [];
+    this.tablaVenenos = data.tabla_venenos || [];
+    this.habilidadesSecundarias = data.habilidades_secundarias || [];
+    this.hojaRS1 = data.hoja_rs1 || {};
+    this.cargado = true;
+  },
+
+  // Carga dinámica desde el servidor Python (/api/reglas) o fallback estático (data/reglas.json)
   async cargarDesdeServidor() {
+    const esGithubPages = (typeof location !== 'undefined' && location.hostname && location.hostname.endsWith('.github.io'));
+    if (!esGithubPages) {
+      try {
+        const resp = await fetch('/api/reglas');
+        if (resp.ok) {
+          this._aplicarPayloadReglas(await resp.json());
+          this.modoEstatico = false;
+          return true;
+        }
+      } catch (e) {
+        console.warn("No se pudo conectar con /api/reglas:", e);
+      }
+    }
     try {
-      const resp = await fetch('/api/reglas');
-      if (resp.ok) {
-        const data = await resp.json();
-        this.ABREVIATURAS_CARACS = data.abreviaturas_caracs || {};
-        this.razas = data.razas || {};
-        this.profesiones = data.profesiones || {};
-        this.armaduras = data.armaduras || [];
-        this.listasSortilegios = data.listas_sortilegios || [];
-        this.detallesListasSortilegios = data.detalles_listas_sortilegios || {};
-        this.habilidadesRS1 = data.habilidades_rs1 || [];
-        this.caracHabilidad = data.caracteristicas_habilidades || {};
-        this.habilidadesSinGrados = data.habilidades_sin_grados || [];
-        // Tablas oficiales completas de MERP 1ª Edición
-        this.tablaBT1 = data.tabla_bt1 || [];
-        this.tablaBT2 = data.tabla_bt2 || [];
-        this.tablaBT3 = data.tabla_bt3 || {};
-        this.tablaBT4 = data.tabla_bt4 || {};
-        this.tablaBT5 = data.tabla_bt5 || {};
-        this.tablaBT6 = data.tabla_bt6 || {};
-        this.tablaCGT1 = data.tabla_cgt1 || {};
-        this.tablaCGT2 = data.tabla_cgt2 || {};
-        this.tablaCGT3 = data.tabla_cgt3 || {};
-        this.tablaCGT4 = data.tabla_cgt4 || {};
-        this.tablaCGT5 = data.tabla_cgt5 || {};
-        this.tablaST1 = data.tabla_st1 || {};
-        this.tablaST3 = data.tabla_st3 || {};
-        this.tablaST4 = data.tabla_st4 || {};
-        this.tablaST5 = data.tabla_st5 || [];
-        this.tablaVenenos = data.tabla_venenos || [];
-        this.habilidadesSecundarias = data.habilidades_secundarias || [];
-        this.hojaRS1 = data.hoja_rs1 || {};
-        this.cargado = true;
+      const respStatic = await fetch('data/reglas.json');
+      if (respStatic.ok) {
+        this._aplicarPayloadReglas(await respStatic.json());
+        this.modoEstatico = true;
         return true;
       }
     } catch (e) {
-      console.warn("No se pudo conectar con /api/reglas:", e);
+      console.warn("No se pudo cargar data/reglas.json:", e);
     }
     return false;
   },
@@ -2202,9 +2220,9 @@ REGLAS_MERP.parsearFichaArchivo = function (texto) {
       i += numMatch[0].length;
       continue;
     }
-    const idMatch = src.slice(i).match(/^(True|False|None)\b/);
+    const idMatch = src.slice(i).match(/^(True|False|None|true|false|null)\b/);
     if (idMatch) {
-      const litMap = { True: true, False: false, None: null };
+      const litMap = { True: true, False: false, None: null, true: true, false: false, null: null };
       tokens.push({ t: 'LIT', v: litMap[idMatch[1]] });
       i += idMatch[1].length;
       continue;
@@ -2254,6 +2272,102 @@ REGLAS_MERP.parsearFichaArchivo = function (texto) {
 
   return validarFicha(parseVal());
 };
+
+/**
+ * Almacén estático para GitHub Pages / ejecución sin servidor Python:
+ * combina plantillas oficiales (`data/plantillas.json`) con fichas del jugador en `localStorage`.
+ */
+REGLAS_MERP.almacenStatic = (function () {
+  const STORAGE_KEY = 'merp_personajes_guardados_v1';
+  let _cachePlantillas = null;
+
+  function _storage() {
+    try { return (typeof localStorage !== 'undefined' && localStorage) ? localStorage : null; }
+    catch (_) { return null; }
+  }
+
+  function leerLocal() {
+    const st = _storage();
+    if (!st) return {};
+    try {
+      const raw = st.getItem(STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+    } catch (_) { return {}; }
+  }
+
+  function escribirLocal(mapa) {
+    const st = _storage();
+    if (!st) throw new Error('El navegador bloqueó el almacenamiento local (localStorage).');
+    st.setItem(STORAGE_KEY, JSON.stringify(mapa));
+  }
+
+  function slugArchivo(nombre) {
+    const base = String(nombre || 'personaje').trim().replace(/[^\p{L}\p{N}\s_-]+/gu, '').trim().toLowerCase().replace(/\s+/g, '_') || 'personaje';
+    return base.endsWith('.py') ? base : `${base}.py`;
+  }
+
+  async function cargarPlantillas() {
+    if (_cachePlantillas) return _cachePlantillas;
+    try {
+      const resp = await fetch('data/plantillas.json');
+      if (resp.ok) {
+        const data = await resp.json();
+        const porArchivo = {};
+        const lista = (data.personajes || []).map(p => {
+          porArchivo[p.archivo] = p.personaje;
+          return { archivo: p.archivo, nombre_archivo: p.nombre_archivo, nombre: p.nombre, es_plantilla: true };
+        });
+        _cachePlantillas = { lista, porArchivo };
+        return _cachePlantillas;
+      }
+    } catch (_) {}
+    return { lista: [], porArchivo: {} };
+  }
+
+  async function listarTodo(plantillasProtegidas) {
+    const tpls = await cargarPlantillas();
+    const locales = leerLocal();
+    const porArch = {};
+    tpls.lista.forEach(p => { porArch[p.archivo] = p; });
+    Object.values(locales).forEach(entry => {
+      if (!entry || !entry.archivo || plantillasProtegidas.has(entry.archivo)) return;
+      porArch[entry.archivo] = { archivo: entry.archivo, nombre: entry.nombre || entry.archivo.replace(/\.py$/, ''), es_plantilla: false };
+    });
+    return Object.values(porArch).sort((a, b) => (a.es_plantilla === b.es_plantilla ? (a.nombre || '').localeCompare(b.nombre || '', 'es') : (a.es_plantilla ? 1 : -1)));
+  }
+
+  async function cargarUno(archivo) {
+    const locales = leerLocal();
+    if (locales[archivo] && locales[archivo].personaje) return locales[archivo].personaje;
+    const tpls = await cargarPlantillas();
+    return tpls.porArchivo[archivo] || null;
+  }
+
+  function guardarLocal(pj, plantillasProtegidas) {
+    const nombre = (pj && pj.datos_generales && pj.datos_generales.nombre) || 'personaje';
+    const archivo = slugArchivo(nombre);
+    if (plantillasProtegidas.has(archivo)) {
+      return { ok: false, error: `No se puede sobrescribir la plantilla oficial '${archivo}'. Cambia el nombre del personaje para guardar una copia.` };
+    }
+    const locales = leerLocal();
+    locales[archivo] = { archivo, nombre: String(nombre).trim() || archivo.replace(/\.py$/, ''), personaje: pj };
+    escribirLocal(locales);
+    return { ok: true, archivo, nombre: locales[archivo].nombre };
+  }
+
+  function borrarLocal(archivo, plantillasProtegidas) {
+    if (plantillasProtegidas.has(archivo)) {
+      return { ok: false, error: 'Las plantillas oficiales están protegidas y no se pueden borrar.' };
+    }
+    const locales = leerLocal();
+    delete locales[archivo];
+    escribirLocal(locales);
+    return { ok: true };
+  }
+
+  return { listarTodo, cargarUno, guardarLocal, borrarLocal };
+})();
 
 if (typeof module !== 'undefined' && module.exports) {
   module.exports = REGLAS_MERP;

@@ -9645,7 +9645,20 @@ ${nomVar} = {
     }
   }
 
+  let _servidorPersonajesOk = null;
+
   async function guardarPersonajeServidor() {
+    if (_servidorPersonajesOk === false || REGLAS_MERP.modoEstatico) {
+      const pjSnap = REGLAS_MERP.parsearFichaArchivo(generarCodigoPython());
+      const resLocal = REGLAS_MERP.almacenStatic.guardarLocal(pjSnap, PLANTILLAS_PROTEGIDAS);
+      if (!resLocal.ok) { notificarEstado(resLocal.error, 'error'); return; }
+      notificarEstado(`Personaje "${resLocal.nombre}" guardado en este navegador (usa «Exportar» para copiarlo a otro dispositivo).`);
+      await cargarListaGuardados();
+      const sel = document.getElementById('select-guardados');
+      if (sel) sel.value = resLocal.archivo;
+      actualizarEstadoBotonBorrar();
+      return;
+    }
     try {
       const resp = await fetch('/api/personajes', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ personaje: state }) });
       if (resp.ok) {
@@ -9677,6 +9690,11 @@ ${nomVar} = {
 
   async function descargarHojaPDF() {
     renderizarHojaRS1();
+    if (_servidorPersonajesOk === false || REGLAS_MERP.modoEstatico) {
+      notificarEstado('En la versión web, elige «Guardar como PDF» en el diálogo de impresión (ajustado a 2 páginas A4).');
+      window.print();
+      return;
+    }
     const front = document.getElementById('printable-rs1-sheet');
     const back = document.getElementById('printable-rs1-back');
     if (!front || !back) return;
@@ -9707,6 +9725,11 @@ ${nomVar} = {
         window.print();
         return;
       }
+      if (resp.status === 404) {
+        notificarEstado('El servidor activo es de una versión anterior sin PDF directo: reinicia servidor.py o usa Guardar como PDF.', 'error');
+        window.print();
+        return;
+      }
       let msg = 'Error generando el PDF.';
       try { const err = await resp.json(); if (err && err.error) msg = err.error; } catch (_) {}
       notificarEstado(msg, 'error');
@@ -9718,39 +9741,54 @@ ${nomVar} = {
     }
   }
 
-  async function cargarListaGuardados() {
-    try {
-      const resp = await fetch('/api/personajes');
-      if (!resp.ok) return;
-      const data = await resp.json(), sel = document.getElementById('select-guardados');
-      if (!sel) return;
-      const actualVal = sel.value;
-      sel.innerHTML = '<option value="">-- Elegir personaje / plantilla --</option>';
-      Object.keys(personajesGuardadosMeta).forEach(k => delete personajesGuardadosMeta[k]);
-      const propios = [], plantillas = [];
-      (data.personajes || []).forEach(raw => {
-        const p = typeof raw === 'string' ? { archivo: raw, nombre: raw.replace(/\.py$/, ''), es_plantilla: PLANTILLAS_PROTEGIDAS.has(raw) } : Object.assign({ es_plantilla: PLANTILLAS_PROTEGIDAS.has(raw.archivo) }, raw);
-        personajesGuardadosMeta[p.archivo] = p;
-        (p.es_plantilla ? plantillas : propios).push(p);
+  function _renderizarSelectGuardados(lista) {
+    const sel = document.getElementById('select-guardados');
+    if (!sel) return;
+    const actualVal = sel.value;
+    sel.innerHTML = '<option value="">-- Elegir personaje / plantilla --</option>';
+    Object.keys(personajesGuardadosMeta).forEach(k => delete personajesGuardadosMeta[k]);
+    const propios = [], plantillas = [];
+    (lista || []).forEach(raw => {
+      const p = typeof raw === 'string' ? { archivo: raw, nombre: raw.replace(/\.py$/, ''), es_plantilla: PLANTILLAS_PROTEGIDAS.has(raw) } : Object.assign({ es_plantilla: PLANTILLAS_PROTEGIDAS.has(raw.archivo) }, raw);
+      personajesGuardadosMeta[p.archivo] = p;
+      (p.es_plantilla ? plantillas : propios).push(p);
+    });
+    const appendGrupo = (titulo, items) => {
+      if (!items.length) return;
+      const og = document.createElement('optgroup');
+      og.label = titulo;
+      items.forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.archivo;
+        opt.textContent = p.nombre || p.archivo.replace(/\.py$/, '').replace(/_/g, ' ');
+        if (actualVal && actualVal === p.archivo) opt.selected = true;
+        og.appendChild(opt);
       });
-      const appendGrupo = (titulo, items) => {
-        if (!items.length) return;
-        const og = document.createElement('optgroup');
-        og.label = titulo;
-        items.forEach(p => {
-          const opt = document.createElement('option');
-          opt.value = p.archivo;
-          opt.textContent = p.nombre || p.archivo.replace(/\.py$/, '').replace(/_/g, ' ');
-          if (actualVal && actualVal === p.archivo) opt.selected = true;
-          og.appendChild(opt);
-        });
-        sel.appendChild(og);
-      };
-      appendGrupo('Tus personajes guardados', propios);
-      appendGrupo('Plantillas oficiales', plantillas);
-      if (actualVal) sel.value = actualVal;
-      actualizarEstadoBotonBorrar();
-    } catch (e) { console.warn("No se pudo obtener lista de personajes:", e); }
+      sel.appendChild(og);
+    };
+    appendGrupo('Tus personajes guardados', propios);
+    appendGrupo('Plantillas oficiales', plantillas);
+    if (actualVal) sel.value = actualVal;
+    actualizarEstadoBotonBorrar();
+  }
+
+  async function cargarListaGuardados() {
+    if (!REGLAS_MERP.modoEstatico) {
+      try {
+        const resp = await fetch('/api/personajes');
+        if (resp.ok) {
+          const data = await resp.json();
+          _servidorPersonajesOk = true;
+          _renderizarSelectGuardados(data.personajes || []);
+          return;
+        }
+      } catch (e) { console.warn("Modo estático activado para personajes:", e); }
+    }
+    _servidorPersonajesOk = false;
+    if (REGLAS_MERP.almacenStatic) {
+      const listaStatic = await REGLAS_MERP.almacenStatic.listarTodo(PLANTILLAS_PROTEGIDAS);
+      _renderizarSelectGuardados(listaStatic);
+    }
   }
 
   async function borrarPersonajeServidor(nombreArch) {
@@ -9762,6 +9800,15 @@ ${nomVar} = {
     }
     const nombreVis = (personajesGuardadosMeta[nombreArch] && personajesGuardadosMeta[nombreArch].nombre) || nombreArch;
     if (!confirm(`¿Seguro que quieres borrar el personaje "${nombreVis}"?`)) return;
+    if (_servidorPersonajesOk === false || REGLAS_MERP.modoEstatico) {
+      REGLAS_MERP.almacenStatic.borrarLocal(nombreArch, PLANTILLAS_PROTEGIDAS);
+      const sel = document.getElementById('select-guardados');
+      if (sel) sel.value = "";
+      await cargarListaGuardados();
+      actualizarEstadoBotonBorrar();
+      notificarEstado(`Personaje "${nombreVis}" eliminado de este navegador.`);
+      return;
+    }
     try {
       const resp = await fetch(`/api/personajes/${encodeURIComponent(nombreArch)}`, { method: 'DELETE' });
       if (resp.ok) {
@@ -10049,17 +10096,19 @@ ${nomVar} = {
 
   async function cargarPersonajeDesdeServidor(nombreArch) {
     try {
-      const resp = await fetch(`/api/personajes/${nombreArch}`);
-      if (resp.ok) {
-        const data = await resp.json();
-        const pj = data.personaje;
-        if (!pj) return;
-        cargarPersonajeEnEstado(pj, nombreArch);
-        const selG = document.getElementById('select-guardados');
-        if (selG) selG.value = nombreArch;
-        actualizarEstadoBotonBorrar();
-        notificarEstado(`Personaje "${state.datos_generales.nombre || nombreArch}" cargado.`);
+      let pj = null;
+      if (_servidorPersonajesOk !== false && !REGLAS_MERP.modoEstatico) {
+        const resp = await fetch(`/api/personajes/${nombreArch}`);
+        if (resp.ok) pj = (await resp.json()).personaje;
+      } else if (REGLAS_MERP.almacenStatic) {
+        pj = await REGLAS_MERP.almacenStatic.cargarUno(nombreArch);
       }
+      if (!pj) return;
+      cargarPersonajeEnEstado(pj, nombreArch);
+      const selG = document.getElementById('select-guardados');
+      if (selG) selG.value = nombreArch;
+      actualizarEstadoBotonBorrar();
+      notificarEstado(`Personaje "${state.datos_generales.nombre || nombreArch}" cargado.`);
     } catch (e) {
       notificarEstado("No se pudo cargar el personaje: " + e, 'error');
     }
